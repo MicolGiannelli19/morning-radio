@@ -1,14 +1,8 @@
-# Decisions.md
+# Requirements
 
+What the system has to do, in the order I plan to build it. Requirements 1–8 and 14 cover the brief. Requirement 9 (the evaluation dashboard) is my own addition, Requirements 10 and 11 are optional extensions, and 12 and 13 are stretch goals. How I arrived at this list is in [step-by-step-approach.md](step-by-step-approach.md) (Step 1). The detailed pipeline requirements are in [index-pipeline.md](index-pipeline.md) (I1–I12) and [generate-pipeline.md](generate-pipeline.md) (G1–G13). The document ends with my [assumptions](#assumptions) and the [open questions sent to the team](#open-questions-sent-to-the-team).
 
-In this document I plan to detail what my core decisions, tool choices and process as I go about creaating this project. This document should serve the process of sharing my thinking process with the ascessors as Serindipity AI and help them understand how I work as an engineneer
-
-
-## Step 1 high Level plan 
-
-I started by disecting what was asked of me in the project and prepared a first set of requirements. After a second pass over the brief and the data, I added date filtering, relevance ranking, briefing generation, the testing skill, delivery and an evaluation dashboard.
-
-The requirements below are listed in the order I plan to build them. Backend and UI come first as a walking skeleton: a FastAPI endpoint that returns a placeholder briefing, and a minimal UI that shows it. That gives an end-to-end app from day one, and each pipeline requirement after it replaces part of the placeholder with real output.
+Backend and UI come first as a walking skeleton: a FastAPI endpoint that returns a placeholder briefing, and a minimal UI that shows it. That gives an end-to-end app from day one, and each pipeline requirement after it replaces part of the placeholder with real output.
 
 - **Requirement 1 (backend):** required, and it has to be FastAPI. Starts as a skeleton with a briefing endpoint per user that returns placeholder Markdown.
 - **Requirement 2 (UI):** required, though the brief says the frontend won't be judged. I'm keeping the UI minimal. I still want to show that I've thought about **which data each person is allowed to see**: a briefing is built from a person's profile (role, interests, location), so one user shouldn't be able to request or view another user's briefing. Rather than building full login, I'll scope the API per user so that access control can be added in one place later.
@@ -27,12 +21,17 @@ The requirements below are listed in the order I plan to build them. Backend and
   Runs are ranked side by side on these scores. The testing skill (Requirement 8) and the dashboard share the same checks: the skill runs them, and the dashboard shows the results over time.
 - **Requirement 10 (web scraper) — optional:** it is unclear whether `sources_06-05-25.json` is an example of the input format or the complete dataset. If it's an example, the system would need to fetch more sources automatically for each person. Because the brief also says nothing may be more than 1 month older than 06/05/25, new scraping could pull in out-of-range content. I'm treating the scraper as optional, building against the provided file first and designing ingestion so that a scraper could plug in later. I've asked the team which they intended.
 - **Requirement 11 (private user data) — optional:** extend the briefing beyond public sources with information unique to each user, such as their calendar (a briefing on today's meetings), saved reading or their company's internal documents. This would need explicit consent from each user, connectors per data source, and strict per-user isolation in the store and the API. The access scoping from Requirement 2 is designed with this in mind.
-- **Requirement 12 (delivery):** README with run instructions, standard Python (no notebooks), automated tests, private GitHub repo. Tests are written alongside each requirement; the README and repo are finalised last.
+- **Requirement 12 (no repeats across briefings) — stretch goal, with hooks built now:** information a user has already seen in one briefing is not shown again in a later one. That covers the same source, and also the same story reported by another site. Users get briefings at their own cadence (daily, weekdays or weekly), and each briefing contains only what is new since their previous one. I missed this at first. With a 1-month freshness window and a daily briefing, the same top sources would come back every morning. The responsibility belongs to the per-user step of Generate, not to retrieval, because retrieval is shared between users with the same interest. Building the full feature can wait, since the single sample file only shows repeats if you generate twice. Three cheap hooks go in while Generate is built, so the later epic adds code without rewriting any: Generate takes its date window and an exclusion list as inputs, the merge step honours the exclusions, and citations are saved as rows. Details are in [generate-pipeline.md](generate-pipeline.md) (G13 and decisions 22–27).
+- **Requirement 13 (see what was retrieved) — stretch goal:** a user can open a briefing and see the sources that retrieval found for them, not just the ones the briefing cites (citations are already required by the brief). For each interest, the view lists the candidates found, how they ranked, which ones were used, and why the rest were dropped (out of the date window, a near-duplicate, already seen, or below the cut). This builds trust, because the user can check that nothing important was missed, and it makes poor retrieval easy to spot. The data already exists: every run logs its candidates, scores and selections for the evaluation dashboard (Requirement 9, G12). So this adds one read-only endpoint, scoped to the current user like everything else (Requirement 2), and one panel in the UI.
+- **Requirement 14 (delivery):** README with run instructions, standard Python (no notebooks), automated tests, private GitHub repo. Tests are written alongside each requirement; the README and repo are finalised last.
 
 ## Assumptions
 
 - **Briefings are built from public information; personalisation comes from the profile.** All 273 sources are public web pages (`source_type: "web_results"`, from 135 sites such as news outlets, gov.uk, cms.gov, fda.gov and EU institutions), and the task provides no private data such as emails or calendars. The profile (role, interests, location) decides which public sources are selected and how they are framed. Pulling in private data is listed as an optional extension (Requirement 11).
 
+- **Users receive briefings repeatedly, and each one only covers what's new.** The brief describes a single briefing, but a product like this is read every morning (or every week). I assume each user has a cadence, and that a briefing never repeats a source, or a story, that the user was already sent (Requirement 12).
+
 ## Open questions sent to the team
 
 - Is `sources_06-05-25.json` the full input for the briefing, or an example of the format, with the system expected to gather new sources for each person?
+- How often do users expect a briefing (daily, weekdays, weekly, or their choice)? I've assumed users choose, with daily as the default.
