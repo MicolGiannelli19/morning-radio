@@ -11,8 +11,9 @@ Personalised Markdown briefings for many users, built from a continuous feed of 
 - Design principles, the rules every change is checked against: `docs/design-principles.md`. Run `/design-review` before opening a PR; CI runs the same check (`.github/workflows/design-review.yml`)
 - This system should be thought out to be scalable to thousands of users and be able to support thousands of concepts
 - **Design for scale, not for the sample.** `sources_06-05-25.json` (273 sources) shows what raw sources look like, not how many there will be. Two users is not the target either. Size every design choice for many users and a constant stream of sources, and keep the sample only for tests and the demo.
+- Repo is currently private but never work based on the assumption the repo is private make sure information such as secrets and user details is never leaked
 
-- I want to keep track of how I approach this project in `decisions/step-by-step-approach.md` we shoudl keep this slim adn in bullet points so I can go back and report on how I did this task
+- I want to keep track of how I approach this project in `decisions/step-by-step-approach.md` we should keep this slim and in bullet points so I can go back and report on how I did this task
 
 ## Agent skills
 
