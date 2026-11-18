@@ -32,6 +32,16 @@ The reviewer step in [.github/workflows/design-review.yml](../.github/workflows/
 
 `verdict` is `fail` exactly when at least one finding has the tier `rule`.
 
+## The skill runs from the base branch
+
+`claude-code-action` treats the PR head as untrusted. Before Claude starts, it replaces `.claude/`, `CLAUDE.md` and similar config with the base branch's copies. So the review always runs the skill as it is on the base branch, and a PR cannot weaken the skill that reviews it.
+
+What follows from that:
+
+- An edit to `.claude/skills/design-review/` takes effect on PRs opened after it merges, not on its own PR.
+- If the base branch has no skill yet, the workflow skips the review and says so in the PR comment. Without that step, Claude would find no skill and improvise a review.
+- `docs/design-principles.md` is not on that list, so the rulebook is read from the PR. A PR that changes a rule is reviewed against the new rule.
+
 ## Swapping a part
 
 | To change | Edit | Nothing else changes because |
