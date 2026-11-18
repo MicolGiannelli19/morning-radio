@@ -63,3 +63,46 @@ I considered eight layouts, from running everything inside the API to a separate
 - **B3, a task queue, or E, managed cloud jobs,** once there are enough users or regenerations to need retries, several workers or a schedule.
 - **D, an orchestrator for indexing,** if the scraper (Requirement 10) is built.
 - **C, a microservice,** only if a second system needs the pipeline.
+
+## Step 3 walking skeleton: backend and frontend
+
+With the architecture defined, I built Requirements 1 and 2 as a walking skeleton: a FastAPI backend that serves placeholder Markdown briefings, and a React frontend that shows them. Each pipeline requirement after this replaces placeholder data with real output, without changing the API. How to run it and the file layout are in the [README](../README.md#running-the-program).
+
+### 3.1 What I built
+
+- **Backend:** `GET /api/v1/health`, `GET /api/v1/me`, `GET /api/v1/me/briefings`, `GET /api/v1/me/briefings/latest` and `GET /api/v1/me/briefings/{id}`, plus `GET /api/v1/login/users` for the stub login screen.
+- **Frontend:** pick a user, see your profile, read your newest briefing, browse and open past ones, and open cited sources in a new tab.
+- **Tests:** 28 backend tests (pytest) and 11 frontend tests (Vitest and Testing Library). They cover the routes, the per-user scoping, the file store, the seed data, the API client, the Markdown rendering and the main UI flows. Ruff, mypy and the TypeScript build are clean.
+
+### 3.2 Decisions
+
+- **Start from [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template), cut down to what the docs call for.** I kept its layout (`app/api/routes`, `app/core/config.py`, `app/api/deps.py`), its tooling (uv, ruff, mypy, Vite, React, TypeScript) and its `/api/v1` prefix. I left out everything for deployment (Docker, Compose, Traefik, CI workflows, the copier setup) and everything the requirements don't need yet: JWT login, user management, email, Sentry, Postgres and Alembic, the generated API client, the UI component library, the router and Playwright. Each can come back when a requirement needs it.
+- **Files instead of Postgres, behind an interface.** The routes only see `UserStore` and `BriefingStore` ([backend/app/store.py](../backend/app/store.py)). For now they read `backend/data/users.json` and `backend/data/briefings/<user_id>/<YYYY-MM-DD>.md`, and tests use in-memory versions. That makes the skeleton runnable with nothing but uv and Node, and Postgres becomes one more implementation of the same two interfaces. The file store reads the disk on every request, so it is not meant for scale.
+- **Stub login in one place.** `get_current_user` ([backend/app/api/deps.py](../backend/app/api/deps.py)) reads an `X-User-Id` header and rejects unknown users. Every `/me` route depends on it, so a user only ever reaches their own data, and real auth replaces that one function. Until then anyone can name any user, so this must not be exposed beyond a local demo.
+- **The frontend talks to one origin.** The Vite dev server forwards `/api` to FastAPI, so the backend needs no CORS setup.
+- **Briefing Markdown is untrusted.** The writer will quote scraped web pages, so the frontend renders Markdown without raw HTML, and the file store only opens files whose name is a date. Both have tests.
+- **Placeholders are labelled as placeholders.** The seed briefings say they come from the walking skeleton and cite `example.com`, so no invented news can be mistaken for output.
+
+### 3.3 What is still missing
+
+From the routes and screens in [docs/architecture.md](../docs/architecture.md):
+
+- **`PUT /me/profile`** and the frontend form to edit a profile.
+- **`GET /runs`** and the evaluation dashboard (Requirement 9).
+- **Citations and the profile snapshot (G7) in the briefing response.** The response has the Markdown, id, date and headline. Citations are only inside the Markdown for now. Both arrive with the Generate pipeline and the `briefing_citation` rows.
+- **The App DB.** The Postgres versions of `UserStore` and `BriefingStore`, the schema (User, Profile, Briefing, `briefing_citation`, Run) and migrations.
+- **Real auth.** Replaces the `X-User-Id` header in `get_current_user`.
+- **Later routes:** `PUT /me/cadence` and `POST /me/briefings/regenerate`, which needs B2 or B3.
+
+Needed before this serves many users:
+
+- **Briefing ids.** The id is the date, so a user can only have one briefing a day. Ids become opaque once briefings live in the database.
+- **Paging.** `GET /me/briefings` returns the whole history. A daily user builds up hundreds of briefings a year, so the list needs paging.
+- **Deep links.** The frontend keeps the signed-in user and the open briefing in memory. A refresh signs you out, and a past briefing has no URL of its own. A router fixes both once there are more screens.
+- **Serving the built frontend.** Only the dev setup exists. Serving `frontend/dist` (from FastAPI or a CDN) is deferred along with deployment.
+
+The rest of the system:
+
+- **The `brief` CLI and the pipelines** (Requirements 3–7): `brief index`, `brief generate --all` and `make demo`. Until they exist, every briefing is a placeholder file.
+- **The testing skill** (Requirement 8). `GET /health` and the `/me` routes are already in place for it.
+- **Requirements 10–13**, as planned in [requirements.md](requirements.md).
