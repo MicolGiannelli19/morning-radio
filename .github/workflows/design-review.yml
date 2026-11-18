@@ -40,6 +40,9 @@ jobs:
           # Use the workflow's own token so the action skips the Claude GitHub
           # App token exchange (the app is not installed on this repo).
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          # TEMPORARY: logs Claude's turns to debug why /design-review is not
+          # found. Remove once the cause is fixed.
+          show_full_output: true
           prompt: /design-review origin/${{ github.base_ref }}
           claude_args: |
             --model claude-sonnet-5-5
