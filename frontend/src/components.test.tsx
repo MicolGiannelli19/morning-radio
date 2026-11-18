@@ -43,10 +43,31 @@ describe("ProfilePage", () => {
 
   it("discards unsaved changes", async () => {
     render(<ProfilePage profile={profile} onSave={vi.fn()} />)
+    await userEvent.type(screen.getByLabelText("Role"), " lead")
     await userEvent.click(screen.getByRole("button", { name: "Remove Health" }))
     expect(screen.getByText("No interests yet. Add one below.")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Discard" }))
     expect(screen.getByText("Health")).toBeInTheDocument()
+    expect(screen.getByLabelText("Role")).toHaveValue("Analyst")
+  })
+
+  it("will not save an empty location", async () => {
+    render(<ProfilePage profile={profile} onSave={vi.fn()} />)
+    await userEvent.clear(screen.getByLabelText("Location"))
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled()
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Role and location can't be empty.",
+    )
+  })
+
+  it("trims the role and location it saves", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined)
+    render(<ProfilePage profile={profile} onSave={onSave} />)
+    const location = screen.getByLabelText("Location")
+    await userEvent.clear(location)
+    await userEvent.type(location, "  UK ")
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
+    expect(onSave).toHaveBeenCalledWith({ ...profile, location: "UK" })
   })
 
   it("says so when saving fails", async () => {

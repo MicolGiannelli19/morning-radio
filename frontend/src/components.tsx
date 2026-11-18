@@ -4,9 +4,9 @@ import remarkGfm from "remark-gfm"
 
 import type { BriefingSummary, Profile, UserSummary } from "./api"
 
-// Must match MAX_INTERESTS and the Interest length cap in backend/app/models.py.
+// Must match MAX_INTERESTS and the ProfileText length cap in backend/app/models.py.
 export const MAX_INTERESTS = 20
-export const MAX_INTEREST_LENGTH = 80
+export const MAX_PROFILE_TEXT = 80
 
 export function Login({
   users,
@@ -39,7 +39,7 @@ export function ProfileCard({ profile }: { profile: Profile }) {
           <li key={interest}>{interest}</li>
         ))}
       </ul>
-      <a href="#/profile">Edit interests</a>
+      <a href="#/profile">Edit profile</a>
     </section>
   )
 }
@@ -49,8 +49,10 @@ export function ProfilePage({
   onSave,
 }: {
   profile: Profile
-  onSave: (interests: string[]) => Promise<void>
+  onSave: (profile: Profile) => Promise<void>
 }) {
+  const [position, setPosition] = useState(profile.position)
+  const [location, setLocation] = useState(profile.location)
   const [interests, setInterests] = useState(profile.interests)
   const [draft, setDraft] = useState("")
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">(
@@ -58,9 +60,19 @@ export function ProfilePage({
   )
 
   const changed =
+    position !== profile.position ||
+    location !== profile.location ||
     interests.length !== profile.interests.length ||
     interests.some((interest, i) => interest !== profile.interests[i])
+  const valid = position.trim() !== "" && location.trim() !== ""
   const full = interests.length >= MAX_INTERESTS
+
+  function edit<T>(set: (value: T) => void) {
+    return (value: T) => {
+      set(value)
+      setStatus("idle")
+    }
+  }
 
   function add(event: FormEvent) {
     event.preventDefault()
@@ -69,20 +81,25 @@ export function ProfilePage({
     const exists = interests.some(
       (i) => i.toLowerCase() === interest.toLowerCase(),
     )
-    if (!exists) setInterests([...interests, interest])
+    if (!exists) edit(setInterests)([...interests, interest])
     setDraft("")
-    setStatus("idle")
   }
 
-  function remove(interest: string) {
-    setInterests(interests.filter((i) => i !== interest))
+  function discard() {
+    setPosition(profile.position)
+    setLocation(profile.location)
+    setInterests(profile.interests)
     setStatus("idle")
   }
 
   async function save() {
     setStatus("saving")
     try {
-      await onSave(interests)
+      await onSave({
+        position: position.trim(),
+        location: location.trim(),
+        interests,
+      })
       setStatus("saved")
     } catch {
       setStatus("error")
@@ -96,15 +113,33 @@ export function ProfilePage({
       </a>
       <h2 id="profile-heading">Your profile</h2>
       <p className="muted">
-        {profile.position} · {profile.location}
-      </p>
-
-      <h3>Interests</h3>
-      <p className="muted">
-        Your briefings are built around these topics. Changes apply from your
+        Your briefings are built from this profile. Changes apply from your
         next briefing.
       </p>
 
+      <div className="profile-fields">
+        <label>
+          Role
+          <input
+            value={position}
+            maxLength={MAX_PROFILE_TEXT}
+            required
+            onChange={(e) => edit(setPosition)(e.target.value)}
+          />
+        </label>
+        <label>
+          Location
+          <input
+            value={location}
+            maxLength={MAX_PROFILE_TEXT}
+            required
+            placeholder="e.g. USA or London"
+            onChange={(e) => edit(setLocation)(e.target.value)}
+          />
+        </label>
+      </div>
+
+      <h3>Interests</h3>
       {interests.length === 0 ? (
         <p className="muted">No interests yet. Add one below.</p>
       ) : (
@@ -115,7 +150,9 @@ export function ProfilePage({
               <button
                 type="button"
                 aria-label={`Remove ${interest}`}
-                onClick={() => remove(interest)}
+                onClick={() =>
+                  edit(setInterests)(interests.filter((i) => i !== interest))
+                }
               >
                 ×
               </button>
@@ -131,9 +168,11 @@ export function ProfilePage({
         <input
           id="new-interest"
           value={draft}
-          maxLength={MAX_INTEREST_LENGTH}
+          maxLength={MAX_PROFILE_TEXT}
           disabled={full}
-          placeholder={full ? `Up to ${MAX_INTERESTS} interests` : "e.g. Drug pricing"}
+          placeholder={
+            full ? `Up to ${MAX_INTERESTS} interests` : "e.g. Drug pricing"
+          }
           onChange={(e) => setDraft(e.target.value)}
         />
         <button type="submit" disabled={full || !draft.trim()}>
@@ -145,7 +184,7 @@ export function ProfilePage({
         <button
           type="button"
           className="primary"
-          disabled={!changed || status === "saving"}
+          disabled={!changed || !valid || status === "saving"}
           onClick={save}
         >
           {status === "saving" ? "Saving…" : "Save changes"}
@@ -153,11 +192,12 @@ export function ProfilePage({
         <button
           type="button"
           disabled={!changed || status === "saving"}
-          onClick={() => setInterests(profile.interests)}
+          onClick={discard}
         >
           Discard
         </button>
         <span role="status">
+          {!valid && "Role and location can't be empty."}
           {status === "saved" && "Saved."}
           {status === "error" && "Could not save. Try again."}
         </span>

@@ -1,6 +1,6 @@
 # RAG pipeline options
 
-How the pipeline turns `sources_06-05-25.json` into one cited Markdown briefing per profile: where sources are stored, how they are cleaned, dated, searched and ranked, and how the briefing is written. The process layout (commands, not a worker) is already settled in [process-layout-options.md](process-layout-options.md) and [step-by-step-approach.md](step-by-step-approach.md) Step 2. "Requirement N" below means the numbered requirements in [requirements.md](requirements.md); "R1, R2…" are the pipeline requirements in the next section.
+How the pipeline turns `sources_06-05-25.json` into one cited Markdown briefing per profile: where sources are stored, how they are cleaned, dated, searched and ranked, and how the briefing is written. The process layout (commands, not a worker) is already settled in [process-layout-options.md](process-layout-options.md#decision). "Requirement N" below means the numbered requirements in [requirements.md](requirements.md); "R1, R2…" are the pipeline requirements in the next section.
 
 Every fact about a tool, model, price or limit links to the page it comes from. Numbers about our data come from small local scripts run on the sources file. Anything I could not confirm from a primary source is marked **(not verified)**.
 

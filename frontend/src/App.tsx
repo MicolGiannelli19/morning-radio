@@ -4,6 +4,7 @@ import {
   api,
   type Briefing,
   type BriefingSummary,
+  type Profile,
   type User,
   type UserSummary,
 } from "./api"
@@ -72,9 +73,9 @@ export default function App() {
     }
   }, [userId, selectedId])
 
-  async function saveInterests(interests: string[]) {
+  async function saveProfile(profile: Profile) {
     if (!userId) return
-    setMe(await api.updateInterests(userId, interests))
+    setMe(await api.updateProfile(userId, profile))
   }
 
   function signOut() {
@@ -90,7 +91,10 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <h1 className="brand">Morning brief</h1>
+        <div className="title">
+          <h1 className="brand">Morning brief</h1>
+          {me && <span className="user-name">{me.name}</span>}
+        </div>
         {me && (
           <div className="whoami">
             <nav aria-label="Pages" className="pages">
@@ -107,7 +111,6 @@ export default function App() {
                 Profile
               </a>
             </nav>
-            <span>{me.name}</span>
             <button type="button" onClick={signOut}>
               Sign out
             </button>
@@ -123,7 +126,7 @@ export default function App() {
         me && (
           <ProfilePage
             profile={me.profile}
-            onSave={saveInterests}
+            onSave={saveProfile}
           />
         )
       ) : (

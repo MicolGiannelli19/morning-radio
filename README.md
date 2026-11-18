@@ -23,6 +23,9 @@ Issues live there; code and pull requests stay on GitHub.
 | [decisions/step-by-step-approach.md](decisions/step-by-step-approach.md) | How I worked through the project, step by step, and the reasoning behind each decision |
 | [decisions/](decisions/) | Options considered and open decisions: process layout, RAG pipeline, Index and Generate requirements |
 | [docs/architecture.md](docs/architecture.md) | One-page architecture: diagrams, what's decided, what's open |
+| [docs/backend.md](docs/backend.md) | Backend layout, conventions, testing, and the status of each core backend decision |
+| [docs/data-model.md](docs/data-model.md) | The data model, with decisions; its model reference is generated from the code |
+| [docs/adr/](docs/adr/) | Architecture decision records |
 | [code-strucure.md](code-strucure.md) | Engineering preferences: every module tested, every pipeline component swappable |
 | `sources_06-05-25.json` | The 273 scraped web sources the briefings are built from |
 | [docs/agents/](docs/agents/) | How coding agents work with this repo (issue tracker, triage labels, domain docs) |
@@ -50,7 +53,7 @@ Open http://localhost:5173 and pick a user. The Vite dev server forwards `/api` 
 ### Tests
 
 ```bash
-cd backend && uv run pytest && uv run ruff check . && uv run mypy app tests
+cd backend && uv run pytest && uv run ruff check . && uv run mypy app tests scripts
 cd frontend && npm test && npm run build
 ```
 
@@ -62,8 +65,10 @@ The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full
 | --- | --- |
 | `backend/app/api/routes/` | `GET /api/v1/health`, `GET /api/v1/login/users` (stub login), `GET /api/v1/me`, `GET /api/v1/me/briefings`, `GET /api/v1/me/briefings/latest`, `GET /api/v1/me/briefings/{id}` |
 | `backend/app/api/deps.py` | `get_current_user`, the one place access control lives. For now it trusts an `X-User-Id` header (stub login), and real auth replaces it later |
+| `backend/app/models.py` | The data model. [docs/data-model.md](docs/data-model.md) is generated from it: run `uv run python -m scripts.gen_data_model_doc` after changing a model |
 | `backend/app/store.py` | `UserStore` and `BriefingStore` interfaces, with file-backed and in-memory implementations. The App DB slots in here later |
 | `backend/data/` | `users.json` (the two profiles from the brief) and `briefings/<user_id>/<YYYY-MM-DD>.md` |
+| `backend/tests/` | Route, store-contract, OpenAPI and doc-freshness tests. `pytest` fails below 95% coverage |
 | `frontend/src/` | `api.ts` (typed client), `App.tsx`, `components.tsx` (login, profile, briefing list, Markdown view) |
 
 The OpenAI API key goes in a `.env` file in the repo root. It is git-ignored, so it won't be committed.

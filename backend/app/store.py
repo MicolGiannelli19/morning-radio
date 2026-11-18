@@ -17,7 +17,7 @@ from datetime import date
 from pathlib import Path
 from typing import Protocol
 
-from app.models import Briefing, BriefingSummary, User
+from app.models import Briefing, BriefingSummary, Profile, User
 
 BRIEFING_ID = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -27,8 +27,8 @@ class UserStore(Protocol):
 
     def get_user(self, user_id: str) -> User | None: ...
 
-    def update_interests(self, user_id: str, interests: list[str]) -> User | None:
-        """Replace the user's interests; `None` if there is no such user."""
+    def update_profile(self, user_id: str, profile: Profile) -> User | None:
+        """Replace the user's profile; `None` if there is no such user."""
         ...
 
 
@@ -58,11 +58,10 @@ class InMemoryUserStore:
     def get_user(self, user_id: str) -> User | None:
         return self._users.get(user_id)
 
-    def update_interests(self, user_id: str, interests: list[str]) -> User | None:
+    def update_profile(self, user_id: str, profile: Profile) -> User | None:
         user = self._users.get(user_id)
         if user is None:
             return None
-        profile = user.profile.model_copy(update={"interests": interests})
         self._users[user_id] = user.model_copy(update={"profile": profile})
         return self._users[user_id]
 
@@ -96,14 +95,14 @@ class FileUserStore:
     def get_user(self, user_id: str) -> User | None:
         return next((u for u in self.list_users() if u.id == user_id), None)
 
-    def update_interests(self, user_id: str, interests: list[str]) -> User | None:
+    def update_profile(self, user_id: str, profile: Profile) -> User | None:
         # Read-modify-write of one file: fine for the walking skeleton, not for
         # concurrent writers. The App DB store replaces this with a row update.
         users = self.list_users()
         user = next((u for u in users if u.id == user_id), None)
         if user is None:
             return None
-        user.profile.interests = interests
+        user.profile = profile
         payload = json.dumps([u.model_dump() for u in users], indent=2) + "\n"
         tmp = self._path.with_suffix(".json.tmp")
         tmp.write_text(payload, encoding="utf-8")

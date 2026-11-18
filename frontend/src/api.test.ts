@@ -44,13 +44,14 @@ describe("api", () => {
     expect((error as ApiError).status).toBe(404)
   })
 
-  it("saves interests with a PUT as the current user", async () => {
+  it("saves the profile with a PUT as the current user", async () => {
     const fetchMock = mockFetch(200, {})
-    await api.updateInterests("alice", ["AI"])
-    expect(fetchMock).toHaveBeenCalledWith("/api/v1/me/profile/interests", {
+    const profile = { position: "Analyst", location: "UK", interests: ["AI"] }
+    await api.updateProfile("alice", profile)
+    expect(fetchMock).toHaveBeenCalledWith("/api/v1/me/profile", {
       method: "PUT",
       headers: { "X-User-Id": "alice", "Content-Type": "application/json" },
-      body: JSON.stringify({ interests: ["AI"] }),
+      body: JSON.stringify(profile),
     })
   })
 })

@@ -14,6 +14,7 @@ dev = [
     "pytest<10.0.0,>=7.4.3",
     "mypy<3.0.0,>=1.8.0",
     "ruff<1.0.0,>=0.16.0",
+    "pytest-cov>=6.0.0",
 ]
 
 [build-system]
@@ -46,3 +47,11 @@ ignore = [
 
 [tool.fastapi]
 entrypoint = "app.main:app"
+
+[tool.pytest.ini_options]
+# Coverage runs on every `uv run pytest`, and the run fails below the floor.
+addopts = "--cov=app --cov=scripts --cov-report=term-missing:skip-covered"
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true

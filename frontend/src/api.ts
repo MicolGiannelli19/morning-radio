@@ -46,6 +46,6 @@ export const api = {
     get<BriefingSummary[]>("/me/briefings", userId),
   getBriefing: (userId: string, briefingId: string) =>
     get<Briefing>(`/me/briefings/${encodeURIComponent(briefingId)}`, userId),
-  updateInterests: (userId: string, interests: string[]) =>
-    request<User>("/me/profile/interests", userId, { interests }),
+  updateProfile: (userId: string, profile: Profile) =>
+    request<User>("/me/profile", userId, profile),
 }

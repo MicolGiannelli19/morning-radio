@@ -11,7 +11,7 @@ vi.mock("./api", () => ({
     getMe: vi.fn(),
     listBriefings: vi.fn(),
     getBriefing: vi.fn(),
-    updateInterests: vi.fn(),
+    updateProfile: vi.fn(),
   },
 }))
 
@@ -92,11 +92,11 @@ describe("App", () => {
     )
   })
 
-  it("edits interests on a separate profile page", async () => {
-    mocked.updateInterests.mockImplementation(async (_user, interests) => ({
+  it("edits the profile on a separate page", async () => {
+    mocked.updateProfile.mockImplementation(async (_user, profile) => ({
       id: "alice",
       name: "Alice",
-      profile: { position: "Analyst", interests, location: "USA" },
+      profile,
     }))
     await signInAsAlice()
     await userEvent.click(await screen.findByRole("link", { name: "Profile" }))
@@ -106,15 +106,30 @@ describe("App", () => {
     ).toBeInTheDocument()
     expect(screen.queryByRole("article")).not.toBeInTheDocument()
 
+    const location = screen.getByLabelText("Location")
+    await userEvent.clear(location)
+    await userEvent.type(location, "Canada")
     await userEvent.click(screen.getByRole("button", { name: "Remove Health" }))
     await userEvent.type(screen.getByLabelText("New interest"), "Vaccines{Enter}")
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
 
-    expect(mocked.updateInterests).toHaveBeenCalledWith("alice", ["Vaccines"])
+    expect(mocked.updateProfile).toHaveBeenCalledWith("alice", {
+      position: "Analyst",
+      location: "Canada",
+      interests: ["Vaccines"],
+    })
     expect(await screen.findByRole("status")).toHaveTextContent("Saved.")
 
     await userEvent.click(screen.getByRole("link", { name: "Briefings" }))
     expect(await screen.findByText("Vaccines")).toBeInTheDocument()
+    expect(screen.getByText(/Canada/)).toBeInTheDocument()
     expect(screen.queryByText("Health")).not.toBeInTheDocument()
+  })
+
+  it("shows the signed-in name next to the title", async () => {
+    await signInAsAlice()
+    const title = (await screen.findByRole("heading", { name: "Morning brief" }))
+      .parentElement as HTMLElement
+    expect(title).toHaveTextContent("Alice")
   })
 })

@@ -1,12 +1,16 @@
 :root {
-  --bg: #fbfaf8;
-  --fg: #1c1917;
-  --muted: #78716c;
-  --line: #e7e5e4;
-  --accent: #6d28d9;
-  --accent-bg: #ede9fe;
+  /* Black and white: pure neutrals carry the page; red is only for
+     highlights (links, the open briefing, focus, the primary action). */
+  --bg: #f2f2f2;
   --surface: #ffffff;
-  --shadow: 0 1px 2px rgb(28 25 23 / 0.06), 0 8px 24px rgb(28 25 23 / 0.08);
+  --fg: #0d0d0d;
+  --muted: #5c5c5c;
+  --line: #dddddd;
+  --chip: #ebebeb;
+  --accent: #c8102e;
+  --accent-bg: #fbe5e8;
+  --on-accent: #ffffff;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 24px rgb(0 0 0 / 0.07);
   color-scheme: light dark;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   line-height: 1.55;
@@ -14,15 +18,32 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1c1917;
-    --fg: #f5f5f4;
-    --muted: #a8a29e;
-    --line: #44403c;
-    --accent: #c4b5fd;
-    --accent-bg: #2e1065;
-    --surface: #292524;
+    /* Dark is composed, not inverted: a lifted card on a near-black page,
+       and a lighter red so links keep their contrast. */
+    --bg: #0a0a0a;
+    --surface: #171717;
+    --fg: #f2f2f2;
+    --muted: #a6a6a6;
+    --line: #2e2e2e;
+    --chip: #262626;
+    --accent: #ff5c6c;
+    --accent-bg: #3d0d14;
+    --on-accent: #0a0a0a;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
   }
+}
+
+::selection {
+  background: var(--accent-bg);
+  color: var(--fg);
+}
+
+input {
+  caret-color: var(--accent);
+}
+
+a {
+  text-underline-offset: 0.18em;
 }
 
 * {
@@ -61,8 +82,18 @@ header {
   border-bottom: 1px solid var(--line);
 }
 
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
 .brand {
   font-size: 1.1rem;
+}
+
+.user-name {
+  color: var(--muted);
 }
 
 .whoami {
@@ -105,7 +136,7 @@ main {
 }
 
 .tags li {
-  background: var(--accent-bg);
+  background: var(--chip);
   padding: 0.1rem 0.6rem;
 }
 
@@ -188,9 +219,9 @@ main {
 
 .markdown blockquote {
   margin: 1rem 0;
-  padding: 0.5rem 1rem;
-  border-left: 3px solid var(--accent);
-  background: var(--accent-bg);
+  padding: 0.25rem 1rem;
+  border-left: 1px solid var(--fg);
+  color: var(--muted);
 }
 
 .markdown code {
@@ -244,7 +275,7 @@ input:disabled {
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--surface);
+  color: var(--on-accent);
 }
 
 :focus-visible {
@@ -285,6 +316,25 @@ button.primary {
 
 .profile-page h2 {
   margin-bottom: 0.25rem;
+}
+
+.profile-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.profile-fields label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.profile-fields input {
+  font-size: 1rem;
+  color: var(--fg);
 }
 
 .profile-page h3 {
