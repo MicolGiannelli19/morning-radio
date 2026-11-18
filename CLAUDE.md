@@ -11,6 +11,8 @@ Personalised Markdown briefings for many users, built from a continuous feed of 
 - This system should be thought out to be scalable to thousands of users and be able to support thousands of concepts
 - **Design for scale, not for the sample.** `sources_06-05-25.json` (273 sources) shows what raw sources look like, not how many there will be. Two users is not the target either. Size every design choice for many users and a constant stream of sources, and keep the sample only for tests and the demo.
 
+- I want to keep track of how I approach this project in `decisions/step-by-step-approach.md` we shoudl keep this slim adn in bullet points so I can go back and report on how I did this task
+
 ## Agent skills
 
 ### Issue tracker

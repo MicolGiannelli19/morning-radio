@@ -31,27 +31,105 @@ Issues live there; code and pull requests stay on GitHub.
 
 The walking skeleton runs: a FastAPI backend serves Markdown briefings, and a React frontend displays them. The briefings are placeholders for now (Requirement 1). The pipeline will replace them.
 
-Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.14 for you) and Node.js 20 or later.
+### Prerequisites
+
+| Tool | Version | Why |
+| --- | --- | --- |
+| [uv](https://docs.astral.sh/uv/getting-started/installation/) | any recent | Installs Python 3.14 and the backend dependencies |
+| [Node.js](https://nodejs.org/) | 20.19+ or 22.12+ (Vite's minimum) | Runs the frontend |
+| `make`, `curl` | system | Preinstalled on macOS and most Linux distributions |
+
+Check with `uv --version` and `node --version`.
+
+### Quick start
 
 ```bash
-# Backend: http://localhost:8000, interactive docs at /docs
-cd backend
-uv sync
-uv run fastapi dev
-
-# Frontend: http://localhost:5173 (in a second terminal)
-cd frontend
-npm install
-npm run dev
+make install   # backend (uv sync) and frontend (npm ci) dependencies
+make dev       # backend and frontend together; Ctrl-C stops both
 ```
 
-Open http://localhost:5173 and pick a user. The Vite dev server forwards `/api` to the backend. To use another backend port, set `VITE_API_URL=http://localhost:8011` before `npm run dev`.
+Then open http://localhost:5173 and pick a user (stub login: Person 1 or Person 2). You'll see their profile, their newest briefing, and the list of past briefings. The API's interactive docs are at http://127.0.0.1:8000/docs.
+
+`make dev` runs [scripts/dev.sh](scripts/dev.sh). The script:
+
+- installs dependencies on first run if `make install` was skipped,
+- refuses to start if a port is already in use, and says how to pick another,
+- waits for the backend's health check, then prints the URLs,
+- prefixes each log line with `[backend]` or `[frontend]`, and stops both servers when either one exits or you press Ctrl-C.
+
+If ports 8000 or 5173 are taken, choose others:
+
+```bash
+make dev BACKEND_PORT=8011 FRONTEND_PORT=5183
+```
+
+### All commands
+
+Run `make help` to list them.
+
+| Command | What it does |
+| --- | --- |
+| `make install` | Install backend and frontend dependencies |
+| `make dev` | Run backend and frontend together |
+| `make backend` | Run only the backend, reloading on code changes |
+| `make frontend` | Run only the frontend. It forwards `/api` to `BACKEND_PORT` |
+| `make test` | Backend tests (pytest) and frontend tests (Vitest) |
+| `make lint` | Ruff, mypy and the TypeScript type-check |
+| `make check` | `lint`, then `test` |
+| `make build` | Production build of the frontend into `frontend/dist` |
+| `make clean` | Remove `.venv`, `node_modules`, build output and caches |
+
+To run the two servers in separate terminals instead, use `make backend` in one and `make frontend` in the other, passing the same `BACKEND_PORT` to both.
+
+Without `make`, these are the underlying commands:
+
+```bash
+cd backend && uv sync && uv run fastapi dev --host 127.0.0.1 --port 8000
+cd frontend && npm ci && VITE_API_URL=http://127.0.0.1:8000 npm run dev -- --port 5173
+```
+
+### Configuration
+
+| Setting | Where | Default | What it does |
+| --- | --- | --- | --- |
+| `BACKEND_PORT`, `FRONTEND_PORT` | `make` variables or environment | `8000`, `5173` | Ports for `make dev`, `make backend` and `make frontend` |
+| `VITE_API_URL` | environment, frontend | `http://127.0.0.1:8000` | Where the Vite dev server forwards `/api` |
+| `DATA_DIR` | `.env` or environment, backend | `backend/data` | Folder holding `users.json` and `briefings/` |
+| `OPENAI_API_KEY` | `.env` | none | Not used yet. The pipeline will read it |
+
+Copy [.env.example](.env.example) to `.env` in the repo root. Put one `KEY=value` per line: a bare key with no name can't be read, and the backend logs `python-dotenv could not parse statement`. `.env` is git-ignored, so it won't be committed.
+
+### Calling the API directly
+
+Every `/me` route needs the stub-login header `X-User-Id`. Without it, or with an unknown user, the API answers `401`.
+
+```bash
+curl http://127.0.0.1:8000/api/v1/health
+curl http://127.0.0.1:8000/api/v1/login/users
+curl -H "X-User-Id: policy-analyst" http://127.0.0.1:8000/api/v1/me
+curl -H "X-User-Id: policy-analyst" http://127.0.0.1:8000/api/v1/me/briefings
+curl -H "X-User-Id: startup-founder" http://127.0.0.1:8000/api/v1/me/briefings/latest
+curl -H "X-User-Id: startup-founder" http://127.0.0.1:8000/api/v1/me/briefings/2025-05-05
+```
+
+### Adding or changing briefings
+
+Until the pipeline writes them, briefings are plain files. Users and profiles are in `backend/data/users.json`. To add a briefing, create `backend/data/briefings/<user_id>/<YYYY-MM-DD>.md`: the file name is the id and date, and the first `# ` heading is the headline. The backend reads the files on every request, so new briefings appear without a restart.
+
+### Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| `error: port 8000 is already in use` | Another app holds the port. Run `make dev BACKEND_PORT=8011 FRONTEND_PORT=5183` |
+| The page loads but shows "Could not load users." | The backend isn't running, or the frontend forwards to the wrong port. Use `make dev`, or pass the same `BACKEND_PORT` to `make backend` and `make frontend` |
+| `401 Unknown or missing user` | Send `X-User-Id` with an id from `GET /api/v1/login/users` |
+| `python-dotenv could not parse statement` | A line in `.env` isn't `KEY=value`. See [.env.example](.env.example) |
+| Vite says the Node.js version is unsupported | Upgrade Node.js to 20.19+ or 22.12+ |
 
 ### Tests
 
 ```bash
-cd backend && uv run pytest && uv run ruff check . && uv run mypy app tests
-cd frontend && npm test && npm run build
+make test    # or: make check, to lint and type-check as well
 ```
 
 ### Layout
@@ -65,5 +143,5 @@ The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full
 | `backend/app/store.py` | `UserStore` and `BriefingStore` interfaces, with file-backed and in-memory implementations. The App DB slots in here later |
 | `backend/data/` | `users.json` (the two profiles from the brief) and `briefings/<user_id>/<YYYY-MM-DD>.md` |
 | `frontend/src/` | `api.ts` (typed client), `App.tsx`, `components.tsx` (login, profile, briefing list, Markdown view) |
-
-The OpenAI API key goes in a `.env` file in the repo root. It is git-ignored, so it won't be committed.
+| `Makefile`, `scripts/dev.sh` | The local commands above. `dev.sh` starts and stops both servers together |
+| `.env.example` | The settings the root `.env` can hold |
