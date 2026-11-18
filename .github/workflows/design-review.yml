@@ -1,0 +1,69 @@
+# Runs the design-review skill (.claude/skills/design-review) on every PR.
+# Rules in docs/design-principles.md fail the check; preferences only comment.
+# Runs on your Claude subscription, not the API: needs the repository secret
+# CLAUDE_CODE_OAUTH_TOKEN, created with `claude setup-token`.
+
+name: Design review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "backend/**"
+      - "frontend/src/**"
+      - "docs/design-principles.md"
+      - ".claude/skills/design-review/**"
+
+concurrency:
+  group: design-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  design-review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Review the diff against the design principles
+        id: review
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: /design-review origin/${{ github.base_ref }}
+          claude_args: |
+            --model claude-sonnet-5-5
+            --max-turns 40
+            --permission-mode default
+            --allowedTools "Skill,Read,Glob,Grep,Bash(git diff:*),Bash(git rev-parse:*),Bash(git log:*),Bash(git show:*)"
+            --json-schema '{"type":"object","required":["verdict","report","findings"],"properties":{"verdict":{"type":"string","enum":["pass","fail"]},"report":{"type":"string","description":"The Markdown report from step 4 of the skill"},"findings":{"type":"array","items":{"type":"object","required":["tier","id","file","line","message"],"properties":{"tier":{"type":"string","enum":["rule","preference"]},"id":{"type":"string","description":"Rule id (R1..R8) or preference heading"},"file":{"type":"string"},"line":{"type":"integer"},"message":{"type":"string"}}}}}}'
+
+      - name: Annotate the diff and set the result
+        id: result
+        env:
+          OUTPUT: ${{ steps.review.outputs.structured_output }}
+        run: |
+          printf '%s' "$OUTPUT" | jq -r '.findings[] |
+            "::\(if .tier == "rule" then "error" else "notice" end) file=\(.file),line=\(.line),title=\(.id)::\(.message)"'
+          printf '%s' "$OUTPUT" | jq -r '.report' > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          echo "verdict=$(printf '%s' "$OUTPUT" | jq -r '.verdict')" >> "$GITHUB_OUTPUT"
+
+      - name: Post the report on the PR
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: design-review
+          path: report.md
+
+      - name: Fail on rule findings
+        if: steps.result.outputs.verdict == 'fail'
+        run: |
+          echo "Design review found rule findings. See the PR comment or the annotations on the diff."
+          exit 1

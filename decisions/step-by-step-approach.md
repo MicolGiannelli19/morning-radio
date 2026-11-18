@@ -40,6 +40,16 @@ What I did, in order, and why. The detail is in the linked documents.
 - Built test-first at each interface, and reviewed against the standards and the spec before opening the PR.
 - On the sample: 273 sources loaded, 268 indexed, and 5 skipped as duplicates.
 
+## 7. Design review in CI
+
+- Wrote the design principles down as rules that can be checked against a diff ([design-principles.md](../docs/design-principles.md)). They come from patterns already in the code: interfaces with offline fakes, contract tests, the checks registry, sizing for scale, and names from `CONTEXT.md`.
+- A `design-review` Claude skill checks each PR against them. Breaking a rule fails the check; preferences only get a comment. Linters and tests cover what tools can check, and the review covers only what they can't.
+- Considered a third-party review app (such as CodeRabbit or Copilot code review), a ready-made review action with its default prompt, linters and tests alone, and a local-only check ([design-review-options.md](design-review-options.md)). The ready-made options review against general good practice, not my rules, and give no pass/fail to block a merge on. Linters can't judge design. So I kept the ready-made action only to run Claude, with my own skill and rules.
+- Linters and tests run in CI too (`make check`, free and exact), so each rule sits in the cheapest check that can enforce it, and the review covers only design.
+- It runs on my Claude subscription instead of the API, so it costs nothing extra.
+- Every part can be swapped: the rules, the model, how it's paid for, the reviewer itself, and where the report goes. They connect only through one JSON verdict ([design-review.md](../docs/design-review.md)).
+- Its first run, on the MIC-31 commit, found 4 rule findings: missing contract tests for the loader and the embedder, paid calls that aren't batched, and `cluster_id` breaking the naming rule.
+
 ## Next
 
 - The real Index stores (MIC-32), the checks package (MIC-33), then real cleaning, dating and enrichment.

@@ -24,6 +24,7 @@ Issues live there; code and pull requests stay on GitHub.
 | [decisions/](decisions/) | Options considered and open decisions: process layout, RAG pipeline, Index and Generate requirements |
 | [docs/architecture.md](docs/architecture.md) | One-page architecture: diagrams, what's decided, what's open |
 | [code-strucure.md](code-strucure.md) | Engineering preferences: every module tested, every pipeline component swappable |
+| [docs/design-principles.md](docs/design-principles.md) | The design rules every change is checked against, by `/design-review` and in CI |
 | `sources_06-05-25.json` | The 273 scraped web sources the briefings are built from |
 | [docs/agents/](docs/agents/) | How coding agents work with this repo (issue tracker, triage labels, domain docs) |
 
@@ -132,9 +133,26 @@ Until the pipeline writes them, briefings are plain files. Users and profiles ar
 make test    # or: make check, to lint and type-check as well
 ```
 
+CI runs `make check` on every push to `main` and on every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+
+### Design review
+
+Every pull request is checked against [docs/design-principles.md](docs/design-principles.md) by the `design-review` Claude skill ([.claude/skills/design-review/](.claude/skills/design-review/SKILL.md)). Breaking a **rule** (R1–R8) fails the check. **Preferences** only get a comment. The findings appear as one PR comment, which updates in place, and as notes on the lines of the diff.
+
+Run the same check locally before opening a PR, from Claude Code in the repo:
+
+```
+/design-review            # compares HEAD against origin/main
+/design-review <base>     # or against any branch or commit
+```
+
+The CI job ([.github/workflows/design-review.yml](.github/workflows/design-review.yml)) runs on a Claude subscription rather than the API, so it costs nothing extra but counts against the subscription's usage limits. To set it up, create a token with `claude setup-token` and store it as the repository secret `CLAUDE_CODE_OAUTH_TOKEN` (`gh secret set CLAUDE_CODE_OAUTH_TOKEN`). If the limit runs out, the check fails; re-run it once the limit resets.
+
+To change what is checked, edit `docs/design-principles.md`. The skill and the CI job read the rules from there. To swap the model, the payment method or the reviewer itself, see [docs/design-review.md](docs/design-review.md).
+
 ### Layout
 
-The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template), cut down to what the docs call for so far: no deployment files, Docker, Traefik, CI, JWT auth, email, Postgres, Alembic or Playwright.
+The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template), cut down to what the docs call for so far: no deployment files, Docker, Traefik, JWT auth, email, Postgres, Alembic or Playwright.
 
 | Path | What it holds |
 | --- | --- |
@@ -145,3 +163,5 @@ The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full
 | `frontend/src/` | `api.ts` (typed client), `App.tsx`, `components.tsx` (login, profile, briefing list, Markdown view) |
 | `Makefile`, `scripts/dev.sh` | The local commands above. `dev.sh` starts and stops both servers together |
 | `.env.example` | The settings the root `.env` can hold |
+| `.github/workflows/ci.yml` | CI: `make check` (lint, type-check, tests) on every push and pull request |
+| `.github/workflows/design-review.yml`, `.claude/skills/design-review/` | The design review: the CI job and the skill it runs |
