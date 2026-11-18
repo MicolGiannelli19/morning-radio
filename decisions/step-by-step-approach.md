@@ -48,6 +48,7 @@ What I did, in order, and why. The detail is in the linked documents.
 - Linters and tests run in CI too (`make check`, free and exact), so each rule sits in the cheapest check that can enforce it, and the review covers only design.
 - It runs on my Claude subscription instead of the API, so it costs nothing extra.
 - Every part can be swapped: the rules, the model, how it's paid for, the reviewer itself, and where the report goes. They connect only through one JSON verdict ([design-review.md](../docs/design-review.md)).
+- Challenge: in CI the skill silently wasn't found and Claude improvised a review of the wrong diff. A debug run showed that the action, for security, swaps the PR's `.claude/` for the base branch's copy, and the base didn't have the skill yet. So the workflow now skips the review until the skill is on the base branch.
 - Its first run, on the MIC-31 commit, found 4 rule findings: missing contract tests for the loader and the embedder, paid calls that aren't batched, and `cluster_id` breaking the naming rule.
 
 ## Next
