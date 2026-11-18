@@ -1,7 +1,12 @@
+import { type FormEvent, useState } from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 
 import type { BriefingSummary, Profile, UserSummary } from "./api"
+
+// Must match MAX_INTERESTS and the Interest length cap in backend/app/models.py.
+export const MAX_INTERESTS = 20
+export const MAX_INTEREST_LENGTH = 80
 
 export function Login({
   users,
@@ -34,6 +39,129 @@ export function ProfileCard({ profile }: { profile: Profile }) {
           <li key={interest}>{interest}</li>
         ))}
       </ul>
+      <a href="#/profile">Edit interests</a>
+    </section>
+  )
+}
+
+export function ProfilePage({
+  profile,
+  onSave,
+}: {
+  profile: Profile
+  onSave: (interests: string[]) => Promise<void>
+}) {
+  const [interests, setInterests] = useState(profile.interests)
+  const [draft, setDraft] = useState("")
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">(
+    "idle",
+  )
+
+  const changed =
+    interests.length !== profile.interests.length ||
+    interests.some((interest, i) => interest !== profile.interests[i])
+  const full = interests.length >= MAX_INTERESTS
+
+  function add(event: FormEvent) {
+    event.preventDefault()
+    const interest = draft.trim()
+    if (!interest || full) return
+    const exists = interests.some(
+      (i) => i.toLowerCase() === interest.toLowerCase(),
+    )
+    if (!exists) setInterests([...interests, interest])
+    setDraft("")
+    setStatus("idle")
+  }
+
+  function remove(interest: string) {
+    setInterests(interests.filter((i) => i !== interest))
+    setStatus("idle")
+  }
+
+  async function save() {
+    setStatus("saving")
+    try {
+      await onSave(interests)
+      setStatus("saved")
+    } catch {
+      setStatus("error")
+    }
+  }
+
+  return (
+    <section className="profile-page" aria-labelledby="profile-heading">
+      <a href="#/" className="back">
+        ← Back to briefings
+      </a>
+      <h2 id="profile-heading">Your profile</h2>
+      <p className="muted">
+        {profile.position} · {profile.location}
+      </p>
+
+      <h3>Interests</h3>
+      <p className="muted">
+        Your briefings are built around these topics. Changes apply from your
+        next briefing.
+      </p>
+
+      {interests.length === 0 ? (
+        <p className="muted">No interests yet. Add one below.</p>
+      ) : (
+        <ul className="tags editable" aria-label="Interests">
+          {interests.map((interest) => (
+            <li key={interest}>
+              {interest}
+              <button
+                type="button"
+                aria-label={`Remove ${interest}`}
+                onClick={() => remove(interest)}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <form className="add-interest" onSubmit={add}>
+        <label htmlFor="new-interest" className="visually-hidden">
+          New interest
+        </label>
+        <input
+          id="new-interest"
+          value={draft}
+          maxLength={MAX_INTEREST_LENGTH}
+          disabled={full}
+          placeholder={full ? `Up to ${MAX_INTERESTS} interests` : "e.g. Drug pricing"}
+          onChange={(e) => setDraft(e.target.value)}
+        />
+        <button type="submit" disabled={full || !draft.trim()}>
+          Add
+        </button>
+      </form>
+
+      <div className="profile-actions">
+        <button
+          type="button"
+          className="primary"
+          disabled={!changed || status === "saving"}
+          onClick={save}
+        >
+          {status === "saving" ? "Saving…" : "Save changes"}
+        </button>
+        <button
+          type="button"
+          disabled={!changed || status === "saving"}
+          onClick={() => setInterests(profile.interests)}
+        >
+          Discard
+        </button>
+        <span role="status">
+          {status === "saved" && "Saved."}
+          {status === "error" && "Could not save. Try again."}
+        </span>
+      </div>
     </section>
   )
 }

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, status
 
-from app.api.deps import BriefingStoreDep, CurrentUser
-from app.models import Briefing, BriefingSummary, User
+from app.api.deps import BriefingStoreDep, CurrentUser, UserStoreDep
+from app.models import Briefing, BriefingSummary, InterestsUpdate, User
 
 router = APIRouter(prefix="/me", tags=["me"])
 
@@ -10,6 +10,17 @@ router = APIRouter(prefix="/me", tags=["me"])
 def read_me(user: CurrentUser) -> User:
     """The current user and their profile."""
     return user
+
+
+@router.put("/profile/interests")
+def update_my_interests(
+    update: InterestsUpdate, user: CurrentUser, users: UserStoreDep
+) -> User:
+    """Replace the current user's interests. New briefings use them."""
+    updated = users.update_interests(user.id, update.interests)
+    if updated is None:  # the user was removed between auth and the write
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="User not found")
+    return updated
 
 
 @router.get("/briefings")

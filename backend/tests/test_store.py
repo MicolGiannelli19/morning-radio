@@ -5,7 +5,13 @@ from pathlib import Path
 import pytest
 
 from app.core.config import settings
-from app.store import FileBriefingStore, FileUserStore, headline_of
+from app.store import (
+    FileBriefingStore,
+    FileUserStore,
+    InMemoryUserStore,
+    headline_of,
+)
+from tests.conftest import ALICE
 
 
 @pytest.fixture
@@ -69,3 +75,24 @@ def test_shipped_seed_data_is_valid() -> None:
     assert {u.id for u in users} == {"policy-analyst", "startup-founder"}
     for user in users:
         assert briefings.list_briefings(user.id), user.id
+
+
+def test_file_user_store_updates_interests(tmp_path: Path) -> None:
+    path = tmp_path / "users.json"
+    profile = {"position": "Analyst", "interests": ["Health"], "location": "USA"}
+    path.write_text(json.dumps([{"id": "alice", "name": "Alice", "profile": profile}]))
+    store = FileUserStore(path)
+    updated = store.update_interests("alice", ["Vaccines"])
+    assert updated is not None and updated.profile.interests == ["Vaccines"]
+    reread = FileUserStore(path).get_user("alice")
+    assert reread is not None and reread.profile.interests == ["Vaccines"]
+    assert store.update_interests("nobody", ["x"]) is None
+    assert not path.with_suffix(".json.tmp").exists()
+
+
+def test_in_memory_user_store_updates_interests() -> None:
+    store = InMemoryUserStore([ALICE])
+    updated = store.update_interests("alice", ["Vaccines"])
+    assert updated is not None and updated.profile.interests == ["Vaccines"]
+    assert ALICE.profile.interests == ["Health"]  # the original is not mutated
+    assert store.update_interests("nobody", ["x"]) is None

@@ -87,7 +87,7 @@ With the architecture defined, I built Requirements 1 and 2 as a walking skeleto
 
 From the routes and screens in [docs/architecture.md](../docs/architecture.md):
 
-- **`PUT /me/profile`** and the frontend form to edit a profile.
+- **Editing position and location.** Interests can be edited (see 3.4); the rest of `PUT /me/profile` is not built.
 - **`GET /runs`** and the evaluation dashboard (Requirement 9).
 - **Citations and the profile snapshot (G7) in the briefing response.** The response has the Markdown, id, date and headline. Citations are only inside the Markdown for now. Both arrive with the Generate pipeline and the `briefing_citation` rows.
 - **The App DB.** The Postgres versions of `UserStore` and `BriefingStore`, the schema (User, Profile, Briefing, `briefing_citation`, Run) and migrations.
@@ -106,3 +106,11 @@ The rest of the system:
 - **The `brief` CLI and the pipelines** (Requirements 3–7): `brief index`, `brief generate --all` and `make demo`. Until they exist, every briefing is a placeholder file.
 - **The testing skill** (Requirement 8). `GET /health` and the `/me` routes are already in place for it.
 - **Requirements 10–13**, as planned in [requirements.md](requirements.md).
+
+### 3.4 Editing interests
+
+- **What:** `PUT /api/v1/me/profile/interests` and a separate Profile page (`#/profile`) to add and remove interest tags, then save or discard.
+- **Interests only, not the whole `PUT /me/profile`.** Interests drive retrieval, so they are what users need to change; position and location can follow on the same pattern.
+- **Limits on the server:** at most 20 interests of up to 80 characters each, trimmed, repeats dropped ignoring case. Each interest is a retrieval per briefing, so an uncapped list would grow the cost of every run.
+- **The file store rewrites `users.json` atomically.** It is not safe with concurrent writers; the Postgres store replaces it with a row update.
+- **UI:** the briefing sits in its own framed card, and the UI uses square corners throughout.

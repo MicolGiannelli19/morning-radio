@@ -7,7 +7,20 @@ import {
   type User,
   type UserSummary,
 } from "./api"
-import { BriefingList, Login, Markdown, ProfileCard } from "./components"
+import {
+  BriefingList,
+  Login,
+  Markdown,
+  ProfileCard,
+  ProfilePage,
+} from "./components"
+
+type Page = "briefings" | "profile"
+
+// The page lives in the URL hash, so the back button and reloads keep it.
+function pageFromHash(): Page {
+  return window.location.hash === "#/profile" ? "profile" : "briefings"
+}
 
 export default function App() {
   const [users, setUsers] = useState<UserSummary[]>([])
@@ -17,6 +30,13 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [briefing, setBriefing] = useState<Briefing | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [page, setPage] = useState<Page>(pageFromHash)
+
+  useEffect(() => {
+    const onHashChange = () => setPage(pageFromHash())
+    window.addEventListener("hashchange", onHashChange)
+    return () => window.removeEventListener("hashchange", onHashChange)
+  }, [])
 
   useEffect(() => {
     api.listUsers().then(setUsers, () => setError("Could not load users."))
@@ -52,7 +72,13 @@ export default function App() {
     }
   }, [userId, selectedId])
 
+  async function saveInterests(interests: string[]) {
+    if (!userId) return
+    setMe(await api.updateInterests(userId, interests))
+  }
+
   function signOut() {
+    window.location.hash = ""
     setUserId(null)
     setMe(null)
     setBriefings(null)
@@ -67,6 +93,20 @@ export default function App() {
         <h1 className="brand">Morning brief</h1>
         {me && (
           <div className="whoami">
+            <nav aria-label="Pages" className="pages">
+              <a
+                href="#/"
+                aria-current={page === "briefings" ? "page" : undefined}
+              >
+                Briefings
+              </a>
+              <a
+                href="#/profile"
+                aria-current={page === "profile" ? "page" : undefined}
+              >
+                Profile
+              </a>
+            </nav>
             <span>{me.name}</span>
             <button type="button" onClick={signOut}>
               Sign out
@@ -79,6 +119,13 @@ export default function App() {
 
       {!userId ? (
         <Login users={users} onPick={setUserId} />
+      ) : page === "profile" ? (
+        me && (
+          <ProfilePage
+            profile={me.profile}
+            onSave={saveInterests}
+          />
+        )
       ) : (
         <main>
           <aside>

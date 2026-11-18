@@ -1,10 +1,13 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.deps import get_briefing_store
+from app.api.deps import get_briefing_store, get_user_store
 from app.main import app
-from app.store import InMemoryBriefingStore
-from tests.conftest import as_user
+from app.models import MAX_INTERESTS
+from app.store import InMemoryBriefingStore, InMemoryUserStore
+from tests.conftest import ALICE, BOB, as_user
+
+INTERESTS = "/api/v1/me/profile/interests"
 
 ME_ROUTES = [
     "/api/v1/me",
@@ -78,3 +81,49 @@ def test_same_id_resolves_to_each_users_own_briefing(client: TestClient) -> None
     assert response.json()["markdown"] == "# Bob newest"
     response = client.get("/api/v1/me/briefings", headers=as_user("bob"))
     assert [b["id"] for b in response.json()] == ["2025-05-06"]
+
+
+def test_updating_interests_requires_a_user(client: TestClient) -> None:
+    assert client.put(INTERESTS, json={"interests": ["AI"]}).status_code == 401
+
+
+def test_updates_own_interests_only(client: TestClient) -> None:
+    users = InMemoryUserStore([ALICE, BOB])
+    app.dependency_overrides[get_user_store] = lambda: users
+    response = client.put(
+        INTERESTS,
+        json={"interests": ["Vaccines", "Drug pricing"]},
+        headers=as_user("alice"),
+    )
+    assert response.status_code == 200
+    assert response.json()["profile"]["interests"] == ["Vaccines", "Drug pricing"]
+    me = client.get("/api/v1/me", headers=as_user("alice")).json()
+    assert me["profile"]["interests"] == ["Vaccines", "Drug pricing"]
+    bob = client.get("/api/v1/me", headers=as_user("bob")).json()
+    assert bob["profile"]["interests"] == ["AI"]
+
+
+def test_interests_are_trimmed_and_deduplicated(client: TestClient) -> None:
+    response = client.put(
+        INTERESTS,
+        json={"interests": [" AI ", "ai", "Fintech"]},
+        headers=as_user("bob"),
+    )
+    assert response.json()["profile"]["interests"] == ["AI", "Fintech"]
+
+
+def test_an_empty_interest_list_is_allowed(client: TestClient) -> None:
+    response = client.put(INTERESTS, json={"interests": []}, headers=as_user("bob"))
+    assert response.status_code == 200
+    assert response.json()["profile"]["interests"] == []
+
+
+@pytest.mark.parametrize(
+    "interests",
+    [["  "], ["x" * 81], [f"topic {i}" for i in range(MAX_INTERESTS + 1)]],
+)
+def test_rejects_invalid_interests(client: TestClient, interests: list[str]) -> None:
+    response = client.put(
+        INTERESTS, json={"interests": interests}, headers=as_user("bob")
+    )
+    assert response.status_code == 422

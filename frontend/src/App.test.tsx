@@ -11,6 +11,7 @@ vi.mock("./api", () => ({
     getMe: vi.fn(),
     listBriefings: vi.fn(),
     getBriefing: vi.fn(),
+    updateInterests: vi.fn(),
   },
 }))
 
@@ -23,6 +24,7 @@ const markdownById: Record<string, string> = {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  window.location.hash = ""
   mocked.listUsers.mockResolvedValue([{ id: "alice", name: "Alice" }])
   mocked.getMe.mockResolvedValue({
     id: "alice",
@@ -88,5 +90,31 @@ describe("App", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Could not load users.",
     )
+  })
+
+  it("edits interests on a separate profile page", async () => {
+    mocked.updateInterests.mockImplementation(async (_user, interests) => ({
+      id: "alice",
+      name: "Alice",
+      profile: { position: "Analyst", interests, location: "USA" },
+    }))
+    await signInAsAlice()
+    await userEvent.click(await screen.findByRole("link", { name: "Profile" }))
+
+    expect(
+      await screen.findByRole("heading", { name: "Your profile" }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("article")).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove Health" }))
+    await userEvent.type(screen.getByLabelText("New interest"), "Vaccines{Enter}")
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
+
+    expect(mocked.updateInterests).toHaveBeenCalledWith("alice", ["Vaccines"])
+    expect(await screen.findByRole("status")).toHaveTextContent("Saved.")
+
+    await userEvent.click(screen.getByRole("link", { name: "Briefings" }))
+    expect(await screen.findByText("Vaccines")).toBeInTheDocument()
+    expect(screen.queryByText("Health")).not.toBeInTheDocument()
   })
 })
