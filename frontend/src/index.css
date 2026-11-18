@@ -1,0 +1,143 @@
+:root {
+  --bg: #fbfaf8;
+  --fg: #1c1917;
+  --muted: #78716c;
+  --line: #e7e5e4;
+  --accent: #6d28d9;
+  --accent-bg: #ede9fe;
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.55;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1917;
+    --fg: #f5f5f4;
+    --muted: #a8a29e;
+    --line: #44403c;
+    --accent: #c4b5fd;
+    --accent-bg: #2e1065;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.4rem 0.8rem;
+  cursor: pointer;
+}
+
+a {
+  color: var(--accent);
+}
+
+.app {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 16px 48px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  font-size: 1.1rem;
+}
+
+.whoami {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.login {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 320px;
+  margin: 3rem auto;
+}
+
+main {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 2rem;
+  padding-top: 1.5rem;
+}
+
+@media (max-width: 720px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.tags li {
+  background: var(--accent-bg);
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+}
+
+.briefing-list {
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.briefing-list button {
+  width: 100%;
+  text-align: left;
+  display: grid;
+}
+
+.briefing-list button[aria-current="page"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.briefing-list time {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.markdown {
+  max-width: 70ch;
+  overflow-wrap: anywhere;
+}
+
+.markdown blockquote {
+  margin: 0;
+  padding-left: 1rem;
+  border-left: 3px solid var(--line);
+  color: var(--muted);
+}
