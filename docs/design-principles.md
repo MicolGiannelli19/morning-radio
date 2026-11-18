@@ -17,7 +17,7 @@ Every pipeline component (source loader, cleaner, dater, enricher, chunker, embe
 
 Concrete adapters are constructed in one composition root (`backend/app/cli.py` today; the API's equivalent lives in `backend/app/api/deps.py`). A violation is a module outside a composition root that constructs or imports a concrete adapter of another component.
 
-_Why_: each component can be swapped for another (`code-strucure.md`), and tests can run every stage offline.
+_Why_: each component can be swapped for another (`code-structure.md`), and tests can run every stage offline.
 
 ### R2. Every interface has an offline fake and a contract test
 
