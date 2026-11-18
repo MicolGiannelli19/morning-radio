@@ -17,7 +17,7 @@ flowchart LR
     classDef file fill:#f5f5f4,stroke:#78716c,color:#1c1917
 ```
 
-The Index is proposed as pgvector inside Postgres (Index #2), so it may physically be the same server as the App DB. It is drawn as a vector store because similarity search is its job, and it sits behind a `SourceStore` interface so it can move to a dedicated vector database.
+The Index has two stores ([ADR 0001](adr/0001-postgres-records-qdrant-vectors.md)): source records in their own Postgres server, separate from the App DB, and vectors in Qdrant. Both sit behind interfaces (`SourceRecordStore`, `VectorStore`) with shared contract tests, so either can be swapped.
 
 ## 1. Full system (B1: the pipeline runs as commands)
 
@@ -37,7 +37,8 @@ flowchart LR
         GENC --> GP
     end
 
-    STORE[("Index · VECTOR STORE<br/>Source · Chunk + embeddings · Run<br/>pgvector proposed")]
+    STORE[("Index vectors · VECTOR STORE<br/>Chunk + source embeddings<br/>Qdrant")]
+    IDB[("Index DB · POSTGRES relational<br/>Source records · statuses · checks")]
     DB[("App DB · POSTGRES relational<br/>User · Profile · Briefing · briefing_citation")]
     OAI["OpenAI<br/>gpt-5.6-luna · embeddings"]
 
@@ -48,7 +49,8 @@ flowchart LR
 
     OP -.->|runs| IDXC & GENC
     SRC --> IP --> STORE
-    STORE --> GP
+    IP --> IDB
+    STORE & IDB --> GP
     DB -->|profiles + history| GENC
     GENC -->|briefing + citations| DB
     IP & GP <--> OAI
@@ -59,7 +61,7 @@ flowchart LR
     class UI,DASH ui
     class API api
     class IDXC,GENC,IP,GP pipe
-    class DB store
+    class DB,IDB store
     class STORE vector
     class SRC file
     class OP trigger
@@ -79,9 +81,10 @@ flowchart LR
 | **Sources** | Raw scraped web pages: the sample JSON now, a stream from the Collect pipeline (scraper) later. They are only read, and only through a `SourceLoader`. |
 | **Trigger** (operator, `make demo`, scheduler later) | Decides *when* indexing and generation run. It holds no logic of its own. |
 | **brief CLI** | The only bridge between the pipeline and the app's database. It loads profiles and history, calls the pipeline, and saves briefings, citations and run records. |
-| **Index pipeline** | Turns each raw source into clean, dated, enriched, chunked and embedded records, once per source. It is incremental, gives the same result when re-run, and one bad source never stops a run. |
+| **Index pipeline** | Runs once a day. Checks each raw source, then turns it into clean, dated, enriched, chunked and embedded records, once per source. It is incremental, gives the same result when re-run, and one bad source never stops a run. |
 | **Generate pipeline** | Takes a profile, a date window and an exclusion set, and returns one checked, cited Markdown briefing. It never touches the database. |
-| **Index (store)** | Holds Sources, Chunks and their embeddings. It answers "similar chunks inside a date window" quickly at any history size. |
+| **Index DB** (Postgres) | The source of truth for Source records, statuses and check results. Only the last month is kept. |
+| **Index vectors** (Qdrant) | Chunk and source embeddings with the fields searches filter on. Answers "similar chunks inside a date window, in these regions" at about 700 searches a second at peak. |
 | **App DB** | The app's record of users, profiles, briefings, `briefing_citation` rows (which are the Briefing history) and runs. |
 | **OpenAI** | An external service: embeddings at index time and for queries, plus `gpt-5.6-luna` for enrichment, reranking and writing. Rate limits and cost are its constraints. |
 | **FastAPI** | Serves stored briefings and profile edits in milliseconds, scoped to the current user. It never starts a pipeline run. |
@@ -94,11 +97,11 @@ flowchart LR
 ```mermaid
 flowchart LR
     subgraph IDX["Index · once per source"]
-        L["Load<br/>SourceLoader"] --> C["Clean"] --> D["Date<br/>URL, then LLM + quote"] --> EN["Enrich<br/>summary · region · topics"] --> CH["Chunk"] --> EM["Embed"] --> DUP["Group near-duplicates<br/>cluster_id"] --> S[("Index · VECTOR STORE<br/>Source + Chunk embeddings")]
+        L["Load + checks<br/>SourceLoader"] --> C["Clean + checks"] --> D["Date by rules<br/>loader · URL · text"] --> EN["Enrich<br/>Batch API · summary · regions · topics<br/>date + quote if rules found none"] --> CH["Chunk"] --> EM["Embed"] --> DUP["Group near-duplicates<br/>cluster_id"] --> S[("Index · VECTOR STORE<br/>Qdrant")]
     end
 
-    subgraph SH["Generate · once per interest per day"]
-        Q["Query per interest"] --> R["Search inside window"] --> RR["Rerank"] --> CA[/"Per-interest cache<br/>backend open (Gen #8)"/]
+    subgraph SH["Generate · per user, one query per interest"]
+        Q["Query per interest"] --> R["Search inside window"] --> RR["Rerank<br/>reopened (Gen #11)"] --> CA[/"Per-interest cache<br/>reopened (Gen #8)"/]
     end
 
     subgraph PU["Generate · once per user"]
@@ -123,16 +126,16 @@ flowchart LR
     classDef file fill:#f5f5f4,stroke:#78716c,color:#1c1917
     classDef trigger fill:#fce7f3,stroke:#be185d,color:#500724
     classDef api fill:#dcfce7,stroke:#15803d,color:#052e16
-    style EN stroke-dasharray: 5 5
     style RR stroke-dasharray: 5 5
+    style CA stroke-dasharray: 5 5
     style H stroke-dasharray: 5 5
 ```
 
-Every box sits behind an interface and has an offline fake for tests. Enrich and Rerank are proposals, and the Briefing history comes with the later cadence epic.
+Every box sits behind an interface and has an offline fake for tests. The Index stages are settled ([index-pipeline.md](../decisions/index-pipeline.md)). Retrieval runs per user; whether reranking and a cache are still shared per interest is reopened for the Generate session. The Briefing history comes with the later cadence epic.
 
 ## 3. Backend (FastAPI)
 
-The routes are a proposal. They live under `/me`, so a user can only ever reach their own data. Access control is one `current_user` dependency, a stub now and real auth later.
+The routes live under `/me`, so a user can only ever reach their own data. Access control is one `current_user` dependency: for now a stub that reads an `X-User-Id` header, with real auth later. All routes are served under the `/api/v1` prefix. The walking skeleton (see [step-by-step-approach.md](../decisions/step-by-step-approach.md), Step 3) builds the read-only routes. Until the App DB exists, they read files through `UserStore` and `BriefingStore` interfaces, and Postgres replaces the files behind the same interfaces.
 
 ```mermaid
 flowchart LR
@@ -157,17 +160,18 @@ flowchart LR
     style LATER stroke-dasharray: 5 5
 ```
 
-| Endpoint | What it does |
-|---|---|
-| `GET /health` | Liveness check, used by the testing skill and Compose |
-| `GET /me` | The current user and their profile |
-| `PUT /me/profile` | Edit position, interests and location. Applies from the next briefing |
-| `GET /me/briefings` | List past briefings: date and headline |
-| `GET /me/briefings/latest` | Today's briefing: Markdown, citations and profile snapshot |
-| `GET /me/briefings/:id` | One past briefing |
-| `GET /runs` | Index and generate runs with scores, cost and time, for the dashboard |
-| *later* `PUT /me/cadence` | Daily, weekdays or weekly, plus a timezone (MIC-25) |
-| *later* `POST /me/briefings/regenerate` | Queue a new briefing. Needs B2 or B3 |
+| Endpoint | What it does | Status |
+|---|---|---|
+| `GET /health` | Liveness check, used by the testing skill | Built |
+| `GET /login/users` | Stub login only: the ids and names you can sign in as. Removed with real auth | Built |
+| `GET /me` | The current user and their profile | Built |
+| `PUT /me/profile` | Edit position, interests and location. Applies from the next briefing | Not built |
+| `GET /me/briefings` | List past briefings: date and headline | Built, no paging yet |
+| `GET /me/briefings/latest` | Today's briefing: Markdown, citations and profile snapshot | Built, Markdown only. Citations and snapshot come with Generate |
+| `GET /me/briefings/:id` | One past briefing | Built. The id is the date for now |
+| `GET /runs` | Index and generate runs with scores, cost and time, for the dashboard | Not built |
+| *later* `PUT /me/cadence` | Daily, weekdays or weekly, plus a timezone (MIC-25) | Later |
+| *later* `POST /me/briefings/regenerate` | Queue a new briefing. Needs B2 or B3 | Later |
 
 ## 4. Frontend
 
@@ -193,6 +197,8 @@ flowchart LR
 
 User actions: choose a user, read today's briefing, open a cited source, browse and read past briefings, view and edit the profile. Later: set cadence, regenerate.
 
+Built in the walking skeleton (React, Vite and TypeScript): every action except editing the profile. A refresh signs you out, and past briefings have no URL of their own yet.
+
 ## Decided
 
 - **Process layout B1.** `brief index` and `brief generate --all` are commands, and the API only reads. Workers or managed jobs (B3/E) come later and are loops around the same functions.
@@ -200,9 +206,11 @@ User actions: choose a user, read today's briefing, open a cited source, browse 
 - **Swappable components.** Every component sits behind an interface with an offline fake, and every module is tested.
 - **Models.** `gpt-5.6-luna` for writing, and an OpenAI embedding model.
 - **Generated ahead of time.** Briefings are generated ahead of time and users never wait for one. Nothing in the first UI starts a generation.
-- **Shared work happens once.** Per-source work happens in Index. Per-interest retrieval happens once a day and is shared by every user with that interest. The per-user step is a merge plus one LLM call.
+- **Per-source work happens once.** Checking, cleaning, dating, enrichment, embedding and grouping happen in Index, once per source. Retrieval runs per user, one query per interest, and the store is sized for it (1M users, about 5M searches a day).
+- **Index.** Runs once a day with the Batch API. Postgres for records and Qdrant for vectors, each behind an interface. Only the last month is kept. Every source passes a checks package and ends with one status. Details in [index-pipeline.md](../decisions/index-pipeline.md) and [docs/adr/](adr/).
 - **The briefing.** Fresh (G1), cited (G4), grounded (G5), one page of Markdown (G6), with a profile snapshot (G7), and one check before saving (G8).
-- **Dates.** Every Source gets a dated method or is marked undated, and a date is never guessed.
+- **Dates.** Dates come from rules first, the LLM last. Every Source gets a date method or is marked undated, a date is never guessed, and undated sources are left out of briefings.
+- **One clock.** Every run takes an `as_of` date. The demo moves the clock back to 6 May 2025.
 - **No-repeat hooks.** `window_start` and `exclude` are inputs, and citations are saved as rows (G13).
 - **Per-user API.** Every route is scoped to the current user, so access control lives in one place.
 
@@ -212,21 +220,16 @@ Numbers refer to the "Still to define" lists in [index-pipeline.md](../decisions
 
 **Scope**
 - Is the sources file the whole input, or a sample of a stream? (asked to the team)
-- Target scale: number of users, sources a day, history kept (Index #1, Gen #1)
+- Briefing deadline and time zones (Gen #1–2). The Index target is set: 1M users, 100k sources a day, one month kept.
 - How often users expect a briefing (Gen #22)
 
 **Index**
-- Store: pgvector in the app's Postgres or a separate database, who owns the schema, how long data is kept (Index #2–5)
-- Source identity, and the near-duplicate threshold (Index #6–7)
-- Cleaning rules, and chunk size (Index #8–9)
-- Order of date methods, and undated sources (Index #10–11)
-- What to extract in the LLM read, direct calls or the Batch API, region values (Index #12–14)
-- Embedding model, and when to re-index (Index #15–16)
+- None. All settled in [index-pipeline.md](../decisions/index-pipeline.md). Later work is under Additional features in [requirements.md](../decisions/requirements.md).
 
 **Generate**
 - Schedule, cut-off and time zones, parallel calls or the Batch API (Gen #2–3)
 - `as_of` for the demo, whether position counts as an interest, normalising interests (Gen #4–6)
-- Queries, cache key, merging, location boost, reranking, keyword search (Gen #7–12)
+- Queries, merging, location boost, keyword search (Gen #7–12). The per-interest cache (Gen #8) and shared reranking (Gen #11) are reopened by the move to per-user retrieval
 - Length, personal or shared sections, layout, JSON output, what the writer sees, the prompt (Gen #13–18)
 - A failed check, too few sources (Gen #19–20)
 - How relevance and grounding are scored (Gen #21)
@@ -234,4 +237,6 @@ Numbers refer to the "Still to define" lists in [index-pipeline.md](../decisions
 
 **Backend and frontend**
 - The final route list, and when stub login becomes real auth
+- When the file stores give way to the App DB, and what a briefing id is once there can be more than one a day
+- How the built frontend is served (from FastAPI or a CDN), once deployment is in scope
 - Whether the dashboard lives in the frontend or is its own app

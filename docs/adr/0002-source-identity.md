@@ -1,0 +1,20 @@
+# 0002: A Source is its normalised URL, and changes are detected on cleaned text
+
+**Status:** Accepted, 18 Nov 2026
+
+## Context
+
+Sources arrive repeatedly: the same page is scraped again, sometimes with different page clutter, sometimes with real edits. Re-processing a source costs an LLM call and embeddings, so the pipeline must know when a source is new, unchanged or changed (requirement I6). In the sample, 5 URLs appear twice. Each pair is the same article scraped with different amounts of navigation, not a real revision.
+
+## Decision
+
+- A Source is identified by its **normalised URL**: lowercase host, no tracking parameters, no `#fragment`, no trailing slash.
+- Changes are detected with a **hash of the cleaned text**, not the raw text. A re-scrape that only changes clutter has the same hash and is skipped at no cost.
+- **Latest wins.** A new hash replaces the old version, which is processed again, and the old hash is logged. Old versions are not kept.
+- When both versions arrive in the same run, there is no "latest", so the one with the **longer cleaned text** wins.
+
+## Consequences
+
+- A change to the cleaner can change hashes. That is why a new cleaner version is only applied by an explicit backfill, never automatically.
+- There is no version history. If one is ever needed, it is a new table, not a change to identity.
+- The same story on different URLs is a separate concern, handled by near-duplicate grouping (`cluster_id`).

@@ -1,14 +1,14 @@
 # Requirements
 
-What the system has to do, in the order I plan to build it. Requirements 1–8 and 14 cover the brief. Requirement 9 (the evaluation dashboard) is my own addition, Requirements 10 and 11 are optional extensions, and 12 and 13 are stretch goals. How I arrived at this list is in [step-by-step-approach.md](step-by-step-approach.md) (Step 1). The detailed pipeline requirements are in [index-pipeline.md](index-pipeline.md) (I1–I12) and [generate-pipeline.md](generate-pipeline.md) (G1–G13). The document ends with my [assumptions](#assumptions) and the [open questions sent to the team](#open-questions-sent-to-the-team).
+What the system has to do, in the order I plan to build it. Requirements 1–8 and 14 cover the brief. Requirement 9 (the evaluation dashboard) is my own addition, Requirements 10 and 11 are optional extensions, and 12 and 13 are stretch goals. How I arrived at this list is in [step-by-step-approach.md](step-by-step-approach.md) (Step 1). The detailed pipeline requirements are in [index-pipeline.md](index-pipeline.md) (I1–I14) and [generate-pipeline.md](generate-pipeline.md) (G1–G13). The document ends with my [assumptions](#assumptions), the [additional features](#additional-features) noted for later, and the [open questions sent to the team](#open-questions-sent-to-the-team).
 
 Backend and UI come first as a walking skeleton: a FastAPI endpoint that returns a placeholder briefing, and a minimal UI that shows it. That gives an end-to-end app from day one, and each pipeline requirement after it replaces part of the placeholder with real output.
 
-- **Requirement 1 (backend):** required, and it has to be FastAPI. Starts as a skeleton with a briefing endpoint per user that returns placeholder Markdown.
-- **Requirement 2 (UI):** required, though the brief says the frontend won't be judged. I'm keeping the UI minimal. I still want to show that I've thought about **which data each person is allowed to see**: a briefing is built from a person's profile (role, interests, location), so one user shouldn't be able to request or view another user's briefing. Rather than building full login, I'll scope the API per user so that access control can be added in one place later.
-- **Requirement 3 (ingestion and cleaning):** this is the core of the task. The sources file holds 273 already-scraped web pages, but the text is raw markdown full of navigation links and iframes, so it needs cleaning and parsing before anything else.
-- **Requirement 4 (date extraction and filtering):** the sources have no published-date field, and only 39 of the 273 have a date in the URL. Dates must be extracted (from the URL, the page text, or with the LLM), anything older than 06/04/25 dropped, and a rule set for sources whose date can't be found.
-- **Requirement 5 (store):** in practice this will be an embeddings store, since the task asks for an OpenAI embedding model.
+- **Requirement 1 (backend):** required, and it has to be FastAPI. Starts as a skeleton with a briefing endpoint per user that returns placeholder Markdown. *Status: skeleton built. What's done and what's missing is in [step-by-step-approach.md](step-by-step-approach.md), Step 3.*
+- **Requirement 2 (UI):** required, though the brief says the frontend won't be judged. I'm keeping the UI minimal. I still want to show that I've thought about **which data each person is allowed to see**: a briefing is built from a person's profile (role, interests, location), so one user shouldn't be able to request or view another user's briefing. Rather than building full login, I'll scope the API per user so that access control can be added in one place later. *Status: skeleton built. Editing the profile is still missing (see [step-by-step-approach.md](step-by-step-approach.md), Step 3).*
+- **Requirement 3 (ingestion and cleaning):** this is the core of the task. The sources file holds 273 already-scraped web pages, but the text is raw markdown full of navigation links and iframes, so it needs cleaning and parsing before anything else. Every source also passes a set of checks (invalid input, unsafe links, unsafe content, prompt injection, failed extraction) that live in one package and can be changed without touching the pipeline.
+- **Requirement 4 (date extraction and filtering):** the sources have no published-date field, and only 39 of the 273 have a date in the URL. Dates are extracted by rules first (the URL, then the page text) and by the LLM only when the rules find nothing. Sources already older than the one-month window are rejected before any paid step, and Generate filters every briefing to the window. Sources whose date can't be found are excluded from briefings.
+- **Requirement 5 (store):** source records in Postgres and their embeddings in a vector store (Qdrant), both behind interfaces so either can be swapped. Only the last month is kept. See [ADR 0001](../docs/adr/0001-postgres-records-qdrant-vectors.md).
 - **Requirement 6 (relevance ranking per profile):** embed each profile's interests and location, then retrieve and rank sources against them (US health policy for Person 1, UK/London startup and AI news for Person 2).
 - **Requirement 7 (briefing generation):** GPT-5.6 luna writes a Markdown briefing in which every claim is cited back to its source URL. This replaces the placeholder from Requirement 1.
 - **Requirement 8 (testing skill):** an [Agent Skill](https://agentskills.io/home) that a coding agent can use to start the server and check the output: valid Markdown, citations present, no out-of-range sources.
@@ -30,6 +30,30 @@ Backend and UI come first as a walking skeleton: a FastAPI endpoint that returns
 - **Briefings are built from public information; personalisation comes from the profile.** All 273 sources are public web pages (`source_type: "web_results"`, from 135 sites such as news outlets, gov.uk, cms.gov, fda.gov and EU institutions), and the task provides no private data such as emails or calendars. The profile (role, interests, location) decides which public sources are selected and how they are framed. Pulling in private data is listed as an optional extension (Requirement 11).
 
 - **Users receive briefings repeatedly, and each one only covers what's new.** The brief describes a single briefing, but a product like this is read every morning (or every week). I assume each user has a cadence, and that a briefing never repeats a source, or a story, that the user was already sent (Requirement 12).
+
+- **The system is built for a large scale, not for the sample.** The design target is 1,000,000 users with about 5 interests each, retrieved per user, and 100,000 new sources a day kept for one month. Sizing is in [index-pipeline.md](index-pipeline.md).
+
+- **Data older than one month is no longer relevant.** Briefings only use the last month, so both the source records and their embeddings are deleted once they fall outside the window.
+
+- **The demo runs on a shifted clock.** The sample's newest source is from 6 May 2025. Every run takes an `as_of` date, and for the demo the clock is moved back so that today lands on 6 May 2025. In production `as_of` is the real date.
+
+- **Sources with no date are left out of briefings, for now.** One option is to treat the day a source was first seen as its date. That works for new pages in a live scraper stream, but is wrong for old pages found late, and with the sample it would make every undated page look like today's news. This needs a closer look (see [Additional features](#additional-features)).
+
+## Additional features
+
+Things noted while designing that are worth doing later, but are not built now. Each one fits behind an interface that already exists, so adding it doesn't mean rewriting what's there.
+
+**Index pipeline**
+
+- **Investigate undated sources.** Measure how often "first seen" is a wrong date before using it, and decide whether undated sources can appear in briefings marked "date unknown".
+- **Remember expired URLs (stretch goal).** A slim `seen_url` table (URL hash, content hash, published date, final status, last seen) kept for 6 months, so a page that comes back after it expires isn't checked and enriched again.
+- **Per-site cleaning rules.** Rules for sites that the generic cleaner handles badly, chosen by each domain's `extraction_failed` rate.
+- **Continuous batches.** Index runs once a day and uses the Batch API, with direct calls after a deadline. If news from the same day matters later, a worker can send batches every few hours instead.
+- **Batch API for enrichment.** Already the production default (about half the cost of direct calls), so it's listed here only so the demo's use of direct calls isn't mistaken for the production setup.
+- **Non-English sources.** They are kept, summarised in English, and their language is recorded. A config switch can reject them if briefing quality suffers.
+- **URL reputation.** Google Web Risk checks every source URL, behind the checks package. It needs a paid key; without one the check is skipped and recorded.
+- **More vector stores.** pgvector (for small setups) and Pinecone implementations of `VectorStore`, each passing the shared contract tests.
+- **Virus scanning.** Only needed once the Collect pipeline downloads files such as PDFs, and it belongs there, not in Index.
 
 ## Open questions sent to the team
 

@@ -29,3 +29,67 @@ _Avoid_: brief, report, digest, summary
 **Briefing history**:
 The sources and stories a user has already been sent, taken from the citations of their past briefings. A new briefing never repeats them.
 _Avoid_: seen list, read history, impressions
+
+## Sources
+
+**Source**:
+One public web page that briefings can draw on, known by its web address. A newer copy of the same page replaces the older one.
+_Avoid_: document, article, page, reference
+
+**Chunk**:
+A passage of a source's cleaned text that is searched on its own. Every chunk belongs to exactly one source.
+_Avoid_: passage, segment, split
+
+**Story**:
+The piece of news a source reports. Sources from different sites that report the same news belong to the same story.
+_Avoid_: cluster, event, duplicate group
+
+**Primary source**:
+The earliest source in a story, and the one a briefing cites for it.
+_Avoid_: canonical source, main source
+
+**Published date**:
+The date a source was first published, taken from the page itself and never guessed.
+_Avoid_: date, timestamp, created date
+
+**Undated source**:
+A source whose published date can't be found. It is never used in a briefing.
+_Avoid_: unknown-date source, missing date
+
+**Region**:
+A country, or a group of countries such as the EU, that a source is about. A source can have several. A user's location is matched to the same regions.
+_Avoid_: location (for sources), geography, market
+
+## Indexing
+
+**Index**:
+Every source and chunk that briefings can currently draw on. It only holds the last month.
+_Avoid_: database, corpus, store, library
+
+**As-of date**:
+The date a run treats as today. Every freshness rule is measured from it.
+_Avoid_: now, today, run date, current date
+
+**Window**:
+The period a briefing may draw sources from, ending on the as-of date and never more than one month long.
+_Avoid_: range, lookback, period
+
+**Check**:
+A rule a source must pass before it can appear in a briefing, such as "the link is safe" or "an article was found in the page".
+_Avoid_: filter, validator, guard, rule
+
+**Status**:
+Where a source ended up after indexing: indexed, skipped, rejected, flagged, failed or dead. Every source has exactly one.
+_Avoid_: state, outcome, result
+
+**Rejected source**:
+A source with a permanent problem, such as an unsafe link or no article in the page. It is never retried and never shown.
+_Avoid_: dropped, discarded, invalid
+
+**Flagged source**:
+A source that is indexed but held back from briefings until someone reviews it, such as one with suspected prompt injection.
+_Avoid_: quarantined, suspicious, held
+
+**Run**:
+One execution of indexing or briefing generation, with its settings, counts, cost and time.
+_Avoid_: job, batch, execution
