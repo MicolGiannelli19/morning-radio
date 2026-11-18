@@ -12,3 +12,6 @@ __pycache__/
 node_modules/
 dist/
 *.tsbuildinfo
+
+# Index run records written by `brief index`
+backend/data/runs/
