@@ -38,11 +38,15 @@ BRIEFINGS = {
 
 @pytest.fixture
 def client() -> Generator[TestClient]:
-    """A client wired to in-memory stores, so tests never read backend/data."""
-    app.dependency_overrides[get_user_store] = lambda: InMemoryUserStore([ALICE, BOB])
-    app.dependency_overrides[get_briefing_store] = lambda: InMemoryBriefingStore(
-        BRIEFINGS
-    )
+    """A client wired to in-memory stores, so tests never read backend/data.
+
+    Each store is built once per test and shared by every request, so a save
+    made by one request is seen by the next, as with the real stores.
+    """
+    users = InMemoryUserStore([ALICE, BOB])
+    briefings = InMemoryBriefingStore(BRIEFINGS)
+    app.dependency_overrides[get_user_store] = lambda: users
+    app.dependency_overrides[get_briefing_store] = lambda: briefings
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

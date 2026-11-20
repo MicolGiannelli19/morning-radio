@@ -181,6 +181,17 @@ def test_file_store_ignores_files_not_named_like_a_date(tmp_path: Path) -> None:
     assert ids == ["2025-05-06", "2025-05-05"]
 
 
+def test_file_store_ignores_files_named_like_an_impossible_date(
+    tmp_path: Path,
+) -> None:
+    write_briefing_files(tmp_path, BRIEFING_TEXT)
+    (tmp_path / "alice" / "2025-13-45.md").write_text("# Bad", encoding="utf-8")
+    store = FileBriefingStore(tmp_path)
+    ids = [s.id for s in store.list_briefings("alice")]
+    assert ids == ["2025-05-06", "2025-05-05"]
+    assert store.get_briefing("alice", "2025-13-45") is None
+
+
 @pytest.mark.parametrize("briefing_id", ["notes", "../secret", "../../etc/passwd"])
 def test_file_store_never_opens_unsafe_ids(tmp_path: Path, briefing_id: str) -> None:
     write_briefing_files(tmp_path, BRIEFING_TEXT)
@@ -194,7 +205,22 @@ def test_file_user_store_writes_atomically(tmp_path: Path) -> None:
     store.update_profile("alice", NEW_PROFILE)
     reread = FileUserStore(tmp_path / "users.json").get_user("alice")
     assert reread is not None and reread.profile == NEW_PROFILE
-    assert not (tmp_path / "users.json.tmp").exists()
+    assert [p.name for p in tmp_path.iterdir()] == ["users.json"]  # no temp left
+
+
+def test_file_user_store_cleans_up_when_the_rename_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = file_user_store(tmp_path, [ALICE])
+
+    def fail(_self: Path, _target: Path) -> Path:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(Path, "replace", fail)
+    with pytest.raises(OSError, match="disk full"):
+        store.update_profile("alice", NEW_PROFILE)
+    assert [p.name for p in tmp_path.iterdir()] == ["users.json"]
+    assert store.get_user("alice") == ALICE  # the old file is untouched
 
 
 def test_shipped_seed_data_is_valid() -> None:

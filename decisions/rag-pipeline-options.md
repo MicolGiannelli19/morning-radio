@@ -33,7 +33,7 @@ Functional:
 
 Non-functional:
 
-- **R6 Swappable.** Source loader, cleaner, date extractor, embedder, store and LLM each sit behind an interface ([code-strucure.md](../code-strucure.md)).
+- **R6 Swappable.** Source loader, cleaner, date extractor, embedder, store and LLM each sit behind an interface ([code-structure.md](../code-structure.md)).
 - **R7 Testable offline.** Every module has unit tests that run with fakes and no network.
 - **R8 Cost and time per unit, not per file.** Indexing costs a fraction of a cent per source, and a briefing costs cents and takes seconds. Total cost grows in line with sources and users, never faster. See "Designing for scale" below.
 - **R9 Reproducible, logged runs.** Each index and generate run records its config (models, prompt version, retrieval settings), selected sources, token usage and latency, for the evaluation dashboard (Requirement 9).
@@ -80,6 +80,8 @@ Generating briefings is about 90% of the cost and nearly all of the time, and it
 ## 2. Options
 
 ### a. Source storage
+
+> **Superseded by [ADR 0001](../docs/adr/0001-postgres-records-qdrant-vectors.md).** Source records go in a Postgres server of their own, separate from the app's database, and vectors go in Qdrant. The recommendation below is kept as the reasoning at the time.
 
 Where cleaned sources, their metadata (date, region, summary) and their chunks live.
 
@@ -142,6 +144,8 @@ erDiagram
 **When to switch:** add a Parquet export (read with DuckDB) or a warehouse when analytical queries over a long history of sources start competing with the app for the database. Postgres stays the live store.
 
 ### b. Vector store and search
+
+> **Superseded by [ADR 0001](../docs/adr/0001-postgres-records-qdrant-vectors.md).** Vectors go in Qdrant, not pgvector. pgvector stays a possible `VectorStore` for small setups. The recommendation below is kept as the reasoning at the time.
 
 At ~1,500–2,500 chunks, any option is fast. The choice is about operations, filtering and testability.
 
@@ -307,6 +311,8 @@ Cost per briefing, estimated: ~40k input + ~5k output tokens ≈ $0.008 + $0.006
 **When to switch:** if the pipeline grows agentic steps (tool use, multi-step research per profile) or needs many connectors (Requirement 11), Haystack's component model is the closest match to our interface-per-stage design.
 
 ## 3. Recommended end-to-end pipeline
+
+> **Storage superseded by [ADR 0001](../docs/adr/0001-postgres-records-qdrant-vectors.md).** Read "pgvector" below as Qdrant, and the source tables as a Postgres server of their own. The stages are unchanged.
 
 ```mermaid
 flowchart LR

@@ -4,7 +4,8 @@ import remarkGfm from "remark-gfm"
 
 import type { BriefingSummary, Profile, UserSummary } from "./api"
 
-// Must match MAX_INTERESTS and the ProfileText length cap in backend/app/models.py.
+// Copies of the caps in backend/app/models.py; backend/tests/test_openapi.py
+// fails if they drift apart.
 export const MAX_INTERESTS = 20
 export const MAX_PROFILE_TEXT = 80
 

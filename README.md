@@ -26,8 +26,8 @@ Issues live there; code and pull requests stay on GitHub.
 | [docs/backend.md](docs/backend.md) | Backend layout, conventions, testing, and the status of each core backend decision |
 | [docs/data-model.md](docs/data-model.md) | The data model, with decisions; its model reference is generated from the code |
 | [docs/adr/](docs/adr/) | Architecture decision records |
-| [code-strucure.md](code-strucure.md) | Engineering preferences: every module tested, every pipeline component swappable |
-| `sources_06-05-25.json` | The 273 scraped web sources the briefings are built from |
+| [code-structure.md](code-structure.md) | Engineering preferences: every module tested, every pipeline component swappable |
+| `sample-data/sources_06-05-25.json` | A sample of 273 scraped web sources: the source format, used for tests and the demo. Not committed: put the file from the task here |
 | [docs/agents/](docs/agents/) | How coding agents work with this repo (issue tracker, triage labels, domain docs) |
 
 ## Running the program

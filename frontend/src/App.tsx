@@ -64,6 +64,7 @@ export default function App() {
   useEffect(() => {
     if (!userId || !selectedId) return
     let stale = false
+    setError(null) // a new load, so the last one's error no longer applies
     api.getBriefing(userId, selectedId).then(
       (b) => !stale && setBriefing(b),
       () => !stale && setError("Could not load this briefing."),
@@ -142,7 +143,11 @@ export default function App() {
             )}
           </aside>
           {briefings?.length === 0 && <p>No briefings yet.</p>}
-          {briefing && <Markdown>{briefing.markdown}</Markdown>}
+          {/* Only the selected briefing: never the last one while the next
+              loads, or under the error if it fails. */}
+          {briefing?.id === selectedId && (
+            <Markdown>{briefing.markdown}</Markdown>
+          )}
         </main>
       )}
     </div>

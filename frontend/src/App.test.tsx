@@ -71,6 +71,30 @@ describe("App", () => {
     ).toHaveAttribute("aria-current", "page")
   })
 
+  it("clears a failed load's error once another briefing loads", async () => {
+    mocked.getBriefing.mockRejectedValueOnce(new Error("offline"))
+    await signInAsAlice()
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not load this briefing.",
+    )
+    await userEvent.click(screen.getByRole("button", { name: /Older briefing/ }))
+    await screen.findByRole("heading", { name: "Older briefing" })
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
+  it("never shows the previous briefing under the one being opened", async () => {
+    await signInAsAlice()
+    await screen.findByRole("heading", { name: "Newest briefing" })
+    mocked.getBriefing.mockRejectedValueOnce(new Error("offline"))
+    await userEvent.click(screen.getByRole("button", { name: /Older briefing/ }))
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not load this briefing.",
+    )
+    expect(
+      screen.queryByRole("heading", { name: "Newest briefing" }),
+    ).not.toBeInTheDocument()
+  })
+
   it("says so when there are no briefings yet", async () => {
     mocked.listBriefings.mockResolvedValue([])
     await signInAsAlice()

@@ -3,11 +3,15 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
+# The frontend copies these caps (frontend/src/components.tsx); a test in
+# tests/test_openapi.py fails if the two drift apart.
 MAX_INTERESTS = 20
+MAX_PROFILE_TEXT = 80
 
 # Trimmed, non-empty and short: these strings are embedded and sent to the LLM.
 ProfileText = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_PROFILE_TEXT),
 ]
 
 

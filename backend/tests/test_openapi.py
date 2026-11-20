@@ -1,10 +1,13 @@
 """The OpenAPI schema is the API's contract: check it says what the code does."""
 
+import re
 from typing import Any
 
 import pytest
 
+from app.core.config import BACKEND_DIR
 from app.main import app
+from app.models import MAX_INTERESTS, MAX_PROFILE_TEXT
 
 SCHEMA = app.openapi()
 OPERATIONS = [
@@ -63,3 +66,18 @@ def test_routes_outside_me_are_public() -> None:
 )
 def test_routes_that_can_404_declare_it(method: str, path: str) -> None:
     assert "404" in SCHEMA["paths"][path][method.lower()]["responses"]
+
+
+def test_profile_caps_are_in_the_schema_and_match_the_frontend() -> None:
+    """The frontend copies these caps to stop typing early; keep them in step."""
+    fields = SCHEMA["components"]["schemas"]["ProfileUpdate"]["properties"]
+    assert fields["interests"]["maxItems"] == MAX_INTERESTS
+    texts = [fields["position"], fields["location"], fields["interests"]["items"]]
+    assert all(text["maxLength"] == MAX_PROFILE_TEXT for text in texts)
+
+    source = (BACKEND_DIR.parent / "frontend/src/components.tsx").read_text()
+    frontend = dict(re.findall(r"export const (MAX_\w+) = (\d+)", source))
+    assert frontend == {
+        "MAX_INTERESTS": str(MAX_INTERESTS),
+        "MAX_PROFILE_TEXT": str(MAX_PROFILE_TEXT),
+    }

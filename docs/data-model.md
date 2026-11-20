@@ -111,9 +111,11 @@ For now a briefing's id is its date. That allows one briefing per user per day, 
 
 `GET /me/briefings` returns `BriefingSummary` (id, date, headline) so the list stays small, however long the briefings are.
 
+The list must not read the bodies either. In the App DB, `headline` is a column written once when the briefing is saved, so listing is an index scan on `(user_id, as_of)` that never touches `markdown`, and `/me/briefings/latest` is the same query with `LIMIT 1`. The file store parses the headline out of every file on each list call, and `/latest` then reads the newest file a second time. That is fine for the demo's handful of files only.
+
 ### Briefing Markdown is untrusted
 
-It quotes scraped web pages. Clients render it without raw HTML, and the file store only opens files named like a date.
+It quotes scraped web pages. Clients render it without raw HTML, and the file store only opens files named after a real date (YYYY-MM-DD).
 
 ### Every error has the same shape
 

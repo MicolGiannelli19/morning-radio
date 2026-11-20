@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 from app.api.deps import get_briefing_store, get_user_store
 from app.main import app
-from app.models import MAX_INTERESTS, Profile, User
+from app.models import MAX_INTERESTS, MAX_PROFILE_TEXT, Profile, User
 from app.store import InMemoryBriefingStore, InMemoryUserStore
 from tests.conftest import ALICE, BOB, as_user
 
@@ -97,8 +97,6 @@ def test_updating_the_profile_requires_a_user(client: TestClient) -> None:
 
 
 def test_updates_own_profile_only(client: TestClient) -> None:
-    users = InMemoryUserStore([ALICE, BOB])
-    app.dependency_overrides[get_user_store] = lambda: users
     new = profile(position="Editor", location="Canada", interests=["Vaccines"])
     response = client.put(PROFILE, json=new, headers=as_user("alice"))
     assert response.status_code == 200
@@ -127,9 +125,9 @@ def test_an_empty_interest_list_is_allowed(client: TestClient) -> None:
     [
         {"position": "  "},
         {"location": ""},
-        {"location": "x" * 81},
+        {"location": "x" * (MAX_PROFILE_TEXT + 1)},
         {"interests": ["  "]},
-        {"interests": ["x" * 81]},
+        {"interests": ["x" * (MAX_PROFILE_TEXT + 1)]},
         {"interests": [f"topic {i}" for i in range(MAX_INTERESTS + 1)]},
     ],
 )

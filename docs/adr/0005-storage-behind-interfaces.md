@@ -4,7 +4,7 @@
 
 ## Context
 
-The app's data (Users, Profiles, Briefings) will live in Postgres (the App DB). But the walking skeleton had to run with nothing more than `uv` and Node, before the Generate pipeline or the database exists. The project also asks that every component can be swapped and that every module is tested ([code-strucure.md](../../code-strucure.md)).
+The app's data (Users, Profiles, Briefings) will live in Postgres (the App DB). But the walking skeleton had to run with nothing more than `uv` and Node, before the Generate pipeline or the database exists. The project also asks that every component can be swapped and that every module is tested ([code-structure.md](../../code-structure.md)).
 
 Options considered:
 

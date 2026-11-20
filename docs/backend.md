@@ -109,7 +109,7 @@ uv run mypy app tests scripts
 Rules for tests:
 
 - Tests never call the network and never write to `backend/data`. Files go in `tmp_path`.
-- Every module is tested ([code-strucure.md](../code-strucure.md)). `pytest` fails if coverage of `app` and `scripts` drops below 95% (`[tool.coverage.report]` in `pyproject.toml`).
+- Every module is tested ([code-structure.md](../code-structure.md)). `pytest` fails if coverage of `app` and `scripts` drops below 95% (`[tool.coverage.report]` in `pyproject.toml`).
 - Test names state the behaviour (`test_cannot_read_another_users_briefing`), using the terms in [CONTEXT.md](../CONTEXT.md).
 - Pipeline components (embeddings, LLM, vector store, source loader) get offline fakes and their own contract tests, the same way the stores do.
 
