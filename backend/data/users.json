@@ -1,0 +1,33 @@
+[
+  {
+    "id": "policy-analyst",
+    "name": "Person 1",
+    "profile": {
+      "position": "Healthcare Policy Analyst",
+      "interests": [
+        "Healthcare reform",
+        "Public health data",
+        "Telemedicine",
+        "Pharmaceutical innovation",
+        "Health equity",
+        "Government policy updates"
+      ],
+      "location": "USA"
+    }
+  },
+  {
+    "id": "startup-founder",
+    "name": "Person 2",
+    "profile": {
+      "position": "Tech Startup Founder",
+      "interests": [
+        "Artificial intelligence",
+        "Venture capital",
+        "Startup funding",
+        "SaaS trends",
+        "Product management"
+      ],
+      "location": "London"
+    }
+  }
+]
