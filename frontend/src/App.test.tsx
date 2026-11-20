@@ -11,6 +11,7 @@ vi.mock("./api", () => ({
     getMe: vi.fn(),
     listBriefings: vi.fn(),
     getBriefing: vi.fn(),
+    updateProfile: vi.fn(),
   },
 }))
 
@@ -23,6 +24,7 @@ const markdownById: Record<string, string> = {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  window.location.hash = ""
   mocked.listUsers.mockResolvedValue([{ id: "alice", name: "Alice" }])
   mocked.getMe.mockResolvedValue({
     id: "alice",
@@ -69,6 +71,30 @@ describe("App", () => {
     ).toHaveAttribute("aria-current", "page")
   })
 
+  it("clears a failed load's error once another briefing loads", async () => {
+    mocked.getBriefing.mockRejectedValueOnce(new Error("offline"))
+    await signInAsAlice()
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not load this briefing.",
+    )
+    await userEvent.click(screen.getByRole("button", { name: /Older briefing/ }))
+    await screen.findByRole("heading", { name: "Older briefing" })
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
+  it("never shows the previous briefing under the one being opened", async () => {
+    await signInAsAlice()
+    await screen.findByRole("heading", { name: "Newest briefing" })
+    mocked.getBriefing.mockRejectedValueOnce(new Error("offline"))
+    await userEvent.click(screen.getByRole("button", { name: /Older briefing/ }))
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not load this briefing.",
+    )
+    expect(
+      screen.queryByRole("heading", { name: "Newest briefing" }),
+    ).not.toBeInTheDocument()
+  })
+
   it("says so when there are no briefings yet", async () => {
     mocked.listBriefings.mockResolvedValue([])
     await signInAsAlice()
@@ -88,5 +114,46 @@ describe("App", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Could not load users.",
     )
+  })
+
+  it("edits the profile on a separate page", async () => {
+    mocked.updateProfile.mockImplementation(async (_user, profile) => ({
+      id: "alice",
+      name: "Alice",
+      profile,
+    }))
+    await signInAsAlice()
+    await userEvent.click(await screen.findByRole("link", { name: "Profile" }))
+
+    expect(
+      await screen.findByRole("heading", { name: "Your profile" }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("article")).not.toBeInTheDocument()
+
+    const location = screen.getByLabelText("Location")
+    await userEvent.clear(location)
+    await userEvent.type(location, "Canada")
+    await userEvent.click(screen.getByRole("button", { name: "Remove Health" }))
+    await userEvent.type(screen.getByLabelText("New interest"), "Vaccines{Enter}")
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }))
+
+    expect(mocked.updateProfile).toHaveBeenCalledWith("alice", {
+      position: "Analyst",
+      location: "Canada",
+      interests: ["Vaccines"],
+    })
+    expect(await screen.findByRole("status")).toHaveTextContent("Saved.")
+
+    await userEvent.click(screen.getByRole("link", { name: "Briefings" }))
+    expect(await screen.findByText("Vaccines")).toBeInTheDocument()
+    expect(screen.getByText(/Canada/)).toBeInTheDocument()
+    expect(screen.queryByText("Health")).not.toBeInTheDocument()
+  })
+
+  it("shows the signed-in name next to the title", async () => {
+    await signInAsAlice()
+    const title = (await screen.findByRole("heading", { name: "Morning brief" }))
+      .parentElement as HTMLElement
+    expect(title).toHaveTextContent("Alice")
   })
 })

@@ -1,6 +1,6 @@
 # Process layout options
 
-Where the slow pipeline jobs run relative to the FastAPI app. The decision and the reasoning behind it are in [step-by-step-approach.md](step-by-step-approach.md) (Step 2).
+Where the slow pipeline jobs run relative to the FastAPI app. **Decided: B1, commands** (see [Decision](#decision)); the options compared are below it.
 
 The app has three workloads:
 
@@ -9,6 +9,24 @@ The app has three workloads:
 | Index the sources (clean, date, embed) | incoming sources only (the sample file for now) | for now when the file changes; at scale continuously, as sources arrive | minutes for the sample; per source at scale |
 | Generate a briefing | one profile plus the index | per user, per run | about 15–20 s per user (measured, see below), costs money |
 | Serve (login, read, edit profile) | the database | constantly | milliseconds |
+
+## Decision
+
+**Start with B1: the pipeline runs as commands.** `brief index` and `brief generate --all` run in the backend image and write briefings to the database. The API only reads them. The aim is to keep the first version as simple as possible and add to it once there is a reason to.
+
+- **Nothing in the first UI starts a generation.** Regenerating after a profile edit is a stretch goal, so there is nothing yet for a background worker to listen for.
+- **Indexing is an explicit command.** It doesn't run when the app starts, because that would make startup take minutes and spend money on embeddings without saying so. `make demo` runs index, then generate, then serve, so the whole thing is still one command.
+- **Nothing is scheduled.** The input is one fixed file dated 06/05/25, so a daily run would pay for nearly the same briefings every day. In production, `brief generate --all` runs daily from a scheduler.
+- **The pipeline is its own package that never imports FastAPI or the app's database models.** It takes a profile and the index and returns a briefing, and the `brief` command saves it. That keeps the pipeline testable without a database, and it is what makes each later layout an addition rather than a rewrite.
+
+**Rejected for now:** A, inside the API (a restart silently loses a run, and slow LLM calls tie up API workers). C, a microservice (service auth, an API contract, retries and a second deployment, for no current need). D, an orchestrator (too heavy for one sources file). F, precomputing at build time (profile edits would change nothing).
+
+**When to move on from B1:**
+
+- **B2, a worker picking up `pending` briefings from the database**, once a Regenerate or "Generate for everyone" button exists.
+- **B3, a task queue, or E, managed cloud jobs**, once there are enough users or regenerations to need retries, several workers or a schedule.
+- **D, an orchestrator for indexing**, if the scraper (Requirement 10) is built.
+- **C, a microservice**, only if a second system needs the pipeline.
 
 ### How long a briefing takes
 

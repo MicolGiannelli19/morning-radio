@@ -3,106 +3,63 @@
 
 In this document I plan to detail what my core decisions, tool choices and process as I go about creaating this project. This document should serve the process of sharing my thinking process with the ascessors as Serindipity AI and help them understand how I work as an engineneer
 
+Each step is a short summary. The details live in the linked documents.
 
 ## Step 1 high Level plan 
 
-I started by dissecting what was asked of me in the project and prepared a first set of requirements. After a second pass over the brief and the data, I added date filtering, relevance ranking, briefing generation, the testing skill, delivery and an evaluation dashboard. Later I added two stretch goals: no repeats across briefings, and letting users see what retrieval found for them.
+I read the brief and the data, and wrote the requirements in the order I plan to build them. Backend and UI come first, as a walking skeleton that returns a placeholder briefing, so the app works end to end from day one. Each pipeline requirement after that replaces part of the placeholder with real output. Later I added an evaluation dashboard and two stretch goals: no repeats across briefings, and letting users see what retrieval found for them.
 
-**The requirements are in [requirements.md](requirements.md).** They are listed in the order I plan to build them. Backend and UI come first as a walking skeleton: a FastAPI endpoint that returns a placeholder briefing, and a minimal UI that shows it. That gives an end-to-end app from day one, and each pipeline requirement after it replaces part of the placeholder with real output. "Requirement N" in this document refers to that list. The assumptions I made and the open questions I sent to the team are in the same document.
+**Details:** [requirements.md](requirements.md), including my assumptions and the questions I sent to the team. "Requirement N" refers to that list.
 
 ## Step 2 defining the architecture, from high level to low level
 
-With the requirements in place, I first defined the high-level architecture. Then I broke each part of it down into its own lower-level design.
+I defined the high-level architecture first, then broke each part down. Each document lists what's decided, the requirements that part must meet, and the open decisions, with a proposal for each.
 
-**The high-level architecture is in [docs/architecture.md](../docs/architecture.md).** It is one page. It has a diagram of the whole system, of the RAG pipeline, of the backend endpoints and of the frontend actions, a description of each service and what it owns, and lists of what's decided and what's open. The system splits into these parts:
+| Part | Document |
+|---|---|
+| The whole system on one page | [docs/architecture.md](../docs/architecture.md) |
+| Where the pipelines run | [process-layout-options.md](process-layout-options.md) |
+| The RAG pipeline as a whole | [rag-pipeline-options.md](rag-pipeline-options.md) |
+| Index pipeline | [index-pipeline.md](index-pipeline.md) |
+| Generate pipeline | [generate-pipeline.md](generate-pipeline.md) |
+| Domain language | [CONTEXT.md](../CONTEXT.md) |
+| Decisions that are hard to reverse | [docs/adr/](../docs/adr/) |
 
-- **Index pipeline:** turns raw sources into a searchable store.
-- **Generate pipeline:** turns one profile plus that store into a cited briefing.
-- **Backend:** FastAPI, serving stored briefings to each user.
-- **Frontend:** reading briefings and editing a profile.
-- **Storage:** a vector store for sources, and Postgres for the app's data.
-
-I then broke each part down in the order below. Each document lists what is already decided, the requirements that part must meet, and the decisions still open, with a proposal for each:
-
-| Part | What I worked out | Document |
-|---|---|---|
-| Where the pipelines run | Commands, workers, a queue or managed jobs, compared and decided (2.1 below) | [process-layout-options.md](process-layout-options.md) |
-| The RAG pipeline as a whole | Measurements of the sample data, designing for scale, and options for storage, vector search, cleaning, dating, retrieval, generation and frameworks, ending in a recommended pipeline | [rag-pipeline-options.md](rag-pipeline-options.md) |
-| Index pipeline | Input and output, requirements I1–I12, and open decisions on storage, duplicates, cleaning, dates, enrichment and embeddings | [index-pipeline.md](index-pipeline.md) |
-| Generate pipeline | Input and output, measured timings, requirements G1–G13, and open decisions on schedule, retrieval, the briefing format, failures, evaluation, and cadence and repeats | [generate-pipeline.md](generate-pipeline.md) |
-| Backend and frontend | Proposed endpoints, all under `/me` so each user only reaches their own data, and the user's actions | [docs/architecture.md](../docs/architecture.md) sections 3–4 |
-| Domain language | The terms used across code and docs: User, Profile, Interest, Cadence, Briefing, Briefing history | [CONTEXT.md](../CONTEXT.md) |
-
-### 2.1 Where the pipelines run (process layout)
-
-The first part I broke down was where the slow parts of the pipeline run relative to the FastAPI app. The app has three workloads with very different shapes:
-
-- **Indexing the sources** (clean, date, embed) depends only on the sources file, runs when that file changes and takes minutes.
-- **Generating a briefing** needs one profile plus the index, runs once per user and takes seconds to minutes. It is also the step that costs money.
-- **Serving** (login, reading briefings, editing a profile) only needs the database and has to answer in milliseconds.
-
-I considered eight layouts, from running everything inside the API to a separate pipeline microservice. Each one is drawn and compared in [process-layout-options.md](process-layout-options.md).
-
-**Decision: start with B1, the pipeline runs as commands.** `brief index` and `brief generate --all` run in the backend image and write briefings to the database. The API only reads them. My aim is to keep the first version as simple as possible and add to it once there is a reason to.
-
-- **Nothing in the first version of the UI starts a generation.** Regenerating after a profile edit is a stretch goal, so there is nothing for a background worker to listen for yet.
-- **Indexing is an explicit command.** It doesn't run automatically when the app starts, because that would make startup take minutes and spend money on embeddings without saying so. A `make demo` target runs index, then generate, then serve, so there is still a one-command way to see the whole thing.
-- **Nothing is scheduled.** The input is one fixed file dated 06/05/25, so a daily run would produce nearly the same briefings every day and pay for each one. In production, `brief generate --all` would run daily, and I've noted that we'll need a scheduler later.
-- **The pipeline is its own package that never imports FastAPI or the app's database models.** It takes a profile and the index and returns a briefing. The `brief` command saves that briefing to the database. This keeps the pipeline testable without a database and lets each part be swapped, and it is what makes the later steps below additions rather than rewrites.
-
-**Rejected for now:**
-
-- **A, inside the API (`BackgroundTasks`):** a restart loses a run in progress without any error, and slow LLM calls tie up the API's workers.
-- **C, a pipeline microservice:** adds service-to-service authentication, an API contract, retries and a second deployment, all for two users.
-- **D, a workflow orchestrator:** too heavy for a single sources file.
-- **F, precomputing at build time:** briefings would be fixed, so profile edits would change nothing.
-
-**When I'd move on from B1:**
-
-- **B2, a worker service that picks up `pending` briefings from the database,** once a Regenerate or "Generate for everyone" button exists. It is a loop around the same `generate` function, so it adds to B1 without changing it.
-- **B3, a task queue, or E, managed cloud jobs,** once there are enough users or regenerations to need retries, several workers or a schedule.
-- **D, an orchestrator for indexing,** if the scraper (Requirement 10) is built.
-- **C, a microservice,** only if a second system needs the pipeline.
+**The key decision: the pipeline runs as commands.** `brief index` and `brief generate --all` write briefings to the database, and the API only reads them. It is the simplest layout that keeps the pipeline apart from the API, and every later layout (a worker, a queue, managed jobs) adds to it rather than replacing it. [Why, and when I'd move on](process-layout-options.md#decision).
 
 ## Step 3 walking skeleton: backend and frontend
 
-With the architecture defined, I built Requirements 1 and 2 as a walking skeleton: a FastAPI backend that serves placeholder Markdown briefings, and a React frontend that shows them. Each pipeline requirement after this replaces placeholder data with real output, without changing the API. How to run it and the file layout are in the [README](../README.md#running-the-program).
+I built Requirements 1 and 2 as a walking skeleton. FastAPI serves placeholder Markdown briefings, a React frontend shows them, and users can edit their profile on its own page. The pipeline will later replace the placeholders without changing the API.
 
-### 3.1 What I built
+The main decisions:
 
-- **Backend:** `GET /api/v1/health`, `GET /api/v1/me`, `GET /api/v1/me/briefings`, `GET /api/v1/me/briefings/latest` and `GET /api/v1/me/briefings/{id}`, plus `GET /api/v1/login/users` for the stub login screen.
-- **Frontend:** pick a user, see your profile, read your newest briefing, browse and open past ones, and open cited sources in a new tab.
-- **Tests:** 28 backend tests (pytest) and 11 frontend tests (Vitest and Testing Library). They cover the routes, the per-user scoping, the file store, the seed data, the API client, the Markdown rendering and the main UI flows. Ruff, mypy and the TypeScript build are clean.
+- **Start from full-stack-fastapi-template, cut down** to what the requirements need. See [backend.md](../docs/backend.md#layout).
+- **Every user route is under `/me`,** with access control in one dependency and a stub login for now. See [ADR 0004](../docs/adr/0004-per-user-api-under-me.md).
+- **Storage sits behind interfaces, with files first.** Postgres will be one more implementation that passes the same contract tests. See [ADR 0005](../docs/adr/0005-storage-behind-interfaces.md).
+- **The Pydantic models are the data model,** and their reference is generated so it can't drift. See [data-model.md](../docs/data-model.md).
+- **Every module is tested,** and `pytest` enforces coverage and keeps the docs current. See [backend.md](../docs/backend.md#testing).
 
-### 3.2 Decisions
+| To find | Look in |
+|---|---|
+| How to run it | [README](../README.md#running-the-program) |
+| Endpoints and screens, and what's built | [architecture.md, sections 3–4](../docs/architecture.md#3-backend-fastapi) |
+| Backend conventions and the status of each concern | [backend.md](../docs/backend.md) |
+| What's still missing | [backend.md, Core backend decisions](../docs/backend.md#core-backend-decisions) and [architecture.md, Open questions](../docs/architecture.md#open-questions) |
 
-- **Start from [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template), cut down to what the docs call for.** I kept its layout (`app/api/routes`, `app/core/config.py`, `app/api/deps.py`), its tooling (uv, ruff, mypy, Vite, React, TypeScript) and its `/api/v1` prefix. I left out everything for deployment (Docker, Compose, Traefik, CI workflows, the copier setup) and everything the requirements don't need yet: JWT login, user management, email, Sentry, Postgres and Alembic, the generated API client, the UI component library, the router and Playwright. Each can come back when a requirement needs it.
-- **Files instead of Postgres, behind an interface.** The routes only see `UserStore` and `BriefingStore` ([backend/app/store.py](../backend/app/store.py)). For now they read `backend/data/users.json` and `backend/data/briefings/<user_id>/<YYYY-MM-DD>.md`, and tests use in-memory versions. That makes the skeleton runnable with nothing but uv and Node, and Postgres becomes one more implementation of the same two interfaces. The file store reads the disk on every request, so it is not meant for scale.
-- **Stub login in one place.** `get_current_user` ([backend/app/api/deps.py](../backend/app/api/deps.py)) reads an `X-User-Id` header and rejects unknown users. Every `/me` route depends on it, so a user only ever reaches their own data, and real auth replaces that one function. Until then anyone can name any user, so this must not be exposed beyond a local demo.
-- **The frontend talks to one origin.** The Vite dev server forwards `/api` to FastAPI, so the backend needs no CORS setup.
-- **Briefing Markdown is untrusted.** The writer will quote scraped web pages, so the frontend renders Markdown without raw HTML, and the file store only opens files whose name is a date. Both have tests.
-- **Placeholders are labelled as placeholders.** The seed briefings say they come from the walking skeleton and cite `example.com`, so no invented news can be mistaken for output.
+## Step 4 designing the data model for scale
 
-### 3.3 What is still missing
+With the skeleton working on files, I designed the App DB that will replace them, sized for 1M users rather than the two sample profiles. It isn't built yet. The file stores keep working until the Postgres stores pass the same contract tests.
 
-From the routes and screens in [docs/architecture.md](../docs/architecture.md):
+The main decisions:
 
-- **`PUT /me/profile`** and the frontend form to edit a profile.
-- **`GET /runs`** and the evaluation dashboard (Requirement 9).
-- **Citations and the profile snapshot (G7) in the briefing response.** The response has the Markdown, id, date and headline. Citations are only inside the Markdown for now. Both arrive with the Generate pipeline and the `briefing_citation` rows.
-- **The App DB.** The Postgres versions of `UserStore` and `BriefingStore`, the schema (User, Profile, Briefing, `briefing_citation`, Run) and migrations.
-- **Real auth.** Replaces the `X-User-Id` header in `get_current_user`.
-- **Later routes:** `PUT /me/cadence` and `POST /me/briefings/regenerate`, which needs B2 or B3.
+- **Postgres 18 with SQLAlchemy 2.0 and Alembic.** The row types stay inside the store module, so the API models don't change. See [data-model.md](../docs/data-model.md#postgres-18-with-sqlalchemy-and-alembic).
+- **Interests are shared rows, linked to each profile,** so users with the same interest can later share retrieval and caching. When two interests count as the same is still open (MIC-47).
+- **One briefing per user per day,** enforced by a unique rule, so re-running Generate replaces the day's briefing instead of adding one.
+- **Citations are rows,** each copying its source's URL, title and date. They are the Briefing history that the no-repeat goal needs (Requirement 12), and they keep a past briefing readable after its sources expire.
+- **Briefings are stored as rendered Markdown in Postgres, not in S3,** partitioned by day and kept for one month, so each night the expired day is dropped in one step instead of deleting millions of rows. I researched the options and tested them on a local Postgres 18. The result is about 8 GB a day at 1M users, which one server holds easily. A 5 KB object per briefing suits S3 poorly, and it would lose the single transaction that saves a briefing with its citations.
 
-Needed before this serves many users:
-
-- **Briefing ids.** The id is the date, so a user can only have one briefing a day. Ids become opaque once briefings live in the database.
-- **Paging.** `GET /me/briefings` returns the whole history. A daily user builds up hundreds of briefings a year, so the list needs paging.
-- **Deep links.** The frontend keeps the signed-in user and the open briefing in memory. A refresh signs you out, and a past briefing has no URL of its own. A router fixes both once there are more screens.
-- **Serving the built frontend.** Only the dev setup exists. Serving `frontend/dist` (from FastAPI or a CDN) is deferred along with deployment.
-
-The rest of the system:
-
-- **The `brief` CLI and the pipelines** (Requirements 3–7): `brief index`, `brief generate --all` and `make demo`. Until they exist, every briefing is a placeholder file.
-- **The testing skill** (Requirement 8). `GET /health` and the `/me` routes are already in place for it.
-- **Requirements 10–13**, as planned in [requirements.md](requirements.md).
+| To find | Look in |
+|---|---|
+| The schema and the reasons for it | [data-model.md](../docs/data-model.md#app-db-schema-decided-not-built-yet) |
+| The storage research, the numbers and what would change the decision | [briefing-storage-options.md](briefing-storage-options.md) |
+| What's still open | [data-model.md, Still open](../docs/data-model.md#still-open) |

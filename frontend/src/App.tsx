@@ -4,10 +4,24 @@ import {
   api,
   type Briefing,
   type BriefingSummary,
+  type Profile,
   type User,
   type UserSummary,
 } from "./api"
-import { BriefingList, Login, Markdown, ProfileCard } from "./components"
+import {
+  BriefingList,
+  Login,
+  Markdown,
+  ProfileCard,
+  ProfilePage,
+} from "./components"
+
+type Page = "briefings" | "profile"
+
+// The page lives in the URL hash, so the back button and reloads keep it.
+function pageFromHash(): Page {
+  return window.location.hash === "#/profile" ? "profile" : "briefings"
+}
 
 export default function App() {
   const [users, setUsers] = useState<UserSummary[]>([])
@@ -17,6 +31,13 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [briefing, setBriefing] = useState<Briefing | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [page, setPage] = useState<Page>(pageFromHash)
+
+  useEffect(() => {
+    const onHashChange = () => setPage(pageFromHash())
+    window.addEventListener("hashchange", onHashChange)
+    return () => window.removeEventListener("hashchange", onHashChange)
+  }, [])
 
   useEffect(() => {
     api.listUsers().then(setUsers, () => setError("Could not load users."))
@@ -43,6 +64,7 @@ export default function App() {
   useEffect(() => {
     if (!userId || !selectedId) return
     let stale = false
+    setError(null) // a new load, so the last one's error no longer applies
     api.getBriefing(userId, selectedId).then(
       (b) => !stale && setBriefing(b),
       () => !stale && setError("Could not load this briefing."),
@@ -52,7 +74,13 @@ export default function App() {
     }
   }, [userId, selectedId])
 
+  async function saveProfile(profile: Profile) {
+    if (!userId) return
+    setMe(await api.updateProfile(userId, profile))
+  }
+
   function signOut() {
+    window.location.hash = ""
     setUserId(null)
     setMe(null)
     setBriefings(null)
@@ -64,10 +92,26 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <h1 className="brand">Morning brief</h1>
+        <div className="title">
+          <h1 className="brand">Morning brief</h1>
+          {me && <span className="user-name">{me.name}</span>}
+        </div>
         {me && (
           <div className="whoami">
-            <span>{me.name}</span>
+            <nav aria-label="Pages" className="pages">
+              <a
+                href="#/"
+                aria-current={page === "briefings" ? "page" : undefined}
+              >
+                Briefings
+              </a>
+              <a
+                href="#/profile"
+                aria-current={page === "profile" ? "page" : undefined}
+              >
+                Profile
+              </a>
+            </nav>
             <button type="button" onClick={signOut}>
               Sign out
             </button>
@@ -79,6 +123,13 @@ export default function App() {
 
       {!userId ? (
         <Login users={users} onPick={setUserId} />
+      ) : page === "profile" ? (
+        me && (
+          <ProfilePage
+            profile={me.profile}
+            onSave={saveProfile}
+          />
+        )
       ) : (
         <main>
           <aside>
@@ -92,7 +143,11 @@ export default function App() {
             )}
           </aside>
           {briefings?.length === 0 && <p>No briefings yet.</p>}
-          {briefing && <Markdown>{briefing.markdown}</Markdown>}
+          {/* Only the selected briefing: never the last one while the next
+              loads, or under the error if it fails. */}
+          {briefing?.id === selectedId && (
+            <Markdown>{briefing.markdown}</Markdown>
+          )}
         </main>
       )}
     </div>

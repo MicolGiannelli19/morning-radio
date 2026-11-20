@@ -43,4 +43,15 @@ describe("api", () => {
     expect(error).toBeInstanceOf(ApiError)
     expect((error as ApiError).status).toBe(404)
   })
+
+  it("saves the profile with a PUT as the current user", async () => {
+    const fetchMock = mockFetch(200, {})
+    const profile = { position: "Analyst", location: "UK", interests: ["AI"] }
+    await api.updateProfile("alice", profile)
+    expect(fetchMock).toHaveBeenCalledWith("/api/v1/me/profile", {
+      method: "PUT",
+      headers: { "X-User-Id": "alice", "Content-Type": "application/json" },
+      body: JSON.stringify(profile),
+    })
+  })
 })

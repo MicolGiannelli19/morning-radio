@@ -31,6 +31,7 @@ What the sample shows about the raw text:
 - `text` is raw scraped Markdown full of navigation links and iframes. A simple line filter keeps about 60% of the tokens.
 - Some pages are longer than the embedding model's limit of 8,192 tokens (56 of 273).
 - The same URL can appear more than once with different text (5 of 273). In the sample these are the same article scraped twice with different amounts of page clutter, not real revisions.
+- Not every source is a web page. 17 of 273 are documents, mostly PDFs (GAO, CDC and CMS reports, bills, an EU regulation proposal, arXiv and medRxiv preprints), found by the URL alone, so a few more may be hidden behind URLs that don't say so. Their `text` is already extracted to Markdown, with headings, image links and some LaTeX, so Index treats them as text like any other source. They are about five times longer (median 68K characters against 14K for web pages), and about 9 of the 17 run past the 15-chunk cap (decision 14), so only their first part is indexed (estimate, at about 4 characters a token).
 - There is no published-date field. Some sources have the date in the URL (39 of 273), and many more have it near the top of the text (142 of 273).
 
 **Output:**

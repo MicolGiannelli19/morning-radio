@@ -31,7 +31,7 @@ The target is decision 1 below: 1,000,000 users. [rag-pipeline-options.md](rag-p
 - A snapshot of the profile it was built from.
 - `as_of`, the run config, and usage: tokens, cost and time.
 
-The pipeline returns the Briefing. The command or worker that runs it saves it, so the pipeline never touches the app's database. Saving writes one `briefing_citation` row per cited source (user, source id, cluster id, date). This lets the dashboard query citations and later serves as the Briefing history.
+The pipeline returns the Briefing. The command or worker that runs it saves it, so the pipeline never touches the app's database. Saving writes one `briefing_citation` row per cited source: the user, the date, the citation number, and the source's id, URL, title, published date and cluster id ([data-model.md](../docs/data-model.md#citations-are-rows-not-just-links-in-the-markdown)). This lets the dashboard query citations and later serves as the Briefing history.
 
 ## Already decided
 
