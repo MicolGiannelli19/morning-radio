@@ -56,7 +56,7 @@ The main decisions:
 - **Interests are shared rows, linked to each profile,** so users with the same interest can later share retrieval and caching. When two interests count as the same is still open (MIC-47).
 - **One briefing per user per day,** enforced by a unique rule, so re-running Generate replaces the day's briefing instead of adding one.
 - **Citations are rows,** each copying its source's URL, title and date. They are the Briefing history that the no-repeat goal needs (Requirement 12), and they keep a past briefing readable after its sources expire.
-- **Briefings are stored as rendered Markdown in Postgres, not in S3,** partitioned by month and kept for one month. I researched the options and tested them on a local Postgres 18. The result is about 8 GB a day at 1M users, which one server holds easily. A 5 KB object per briefing suits S3 poorly, and it would lose the single transaction that saves a briefing with its citations.
+- **Briefings are stored as rendered Markdown in Postgres, not in S3,** partitioned by day and kept for one month, so each night the expired day is dropped in one step instead of deleting millions of rows. I researched the options and tested them on a local Postgres 18. The result is about 8 GB a day at 1M users, which one server holds easily. A 5 KB object per briefing suits S3 poorly, and it would lose the single transaction that saves a briefing with its citations.
 
 | To find | Look in |
 |---|---|

@@ -24,15 +24,14 @@ The [API models](#api-models) are built. Their diagram and the [Model reference]
 
 - [Store the rendered Markdown, not the writer's JSON](#store-the-rendered-markdown-not-the-writers-json)
 - [Store briefings in Postgres, not in object storage](#store-briefings-in-postgres-not-in-object-storage)
-- [Partition by month from the first migration](#partition-by-month-from-the-first-migration)
-- [Keep briefings and citations for one month](#keep-briefings-and-citations-for-one-month)
+- [Clear out data older than one month](#clear-out-data-older-than-one-month): keep one month, partitioned by day so the nightly cleanup is one drop
 
 ## Where data lives
 
 | Data | Model | Stored today | Stored later |
 | --- | --- | --- | --- |
 | A User and their Profile | `User`, which contains `Profile` | `backend/data/users.json`, one list | App DB (Postgres): an `app_user` row, a `profile` row, and the interests as shared `interest` rows linked through `profile_interest` |
-| A Briefing | `Briefing` | `backend/data/briefings/<user_id>/<YYYY-MM-DD>.md`. The id, date and headline come from the file name and its first `# ` heading | App DB: a `briefing` row holding the rendered Markdown, with `briefing_citation` rows. Both tables are partitioned by month ([Briefing storage](#briefing-storage)) |
+| A Briefing | `Briefing` | `backend/data/briefings/<user_id>/<YYYY-MM-DD>.md`. The id, date and headline come from the file name and its first `# ` heading | App DB: a `briefing` row holding the rendered Markdown, with `briefing_citation` rows. Both tables are partitioned by day ([Briefing storage](#briefing-storage)) |
 
 Everything else is an **API shape**, never stored:
 
@@ -159,7 +158,7 @@ erDiagram
         text label "exactly as the user typed it"
     }
     BRIEFING {
-        date as_of PK "partition key, one partition a month"
+        date as_of PK "partition key, one partition a day"
         uuid id PK "uuidv7()"
         uuid user_id FK "UNIQUE (user_id, as_of)"
         uuid run_id FK "its settings hold the prompt and renderer versions"
@@ -169,7 +168,7 @@ erDiagram
         timestamptz created_at
     }
     BRIEFING_CITATION {
-        date as_of PK, FK "partition key, same months as briefing"
+        date as_of PK, FK "partition key, same days as briefing"
         uuid briefing_id PK, FK
         smallint position PK
         uuid user_id "copied, for the history lookup"
@@ -235,7 +234,7 @@ The morning peak is about 150 reads a second at 1M users, which one indexed Post
 
 ## Briefing storage
 
-A briefing is stored as its rendered Markdown, in a `text` column on the `briefing` row in Postgres. `briefing` and `briefing_citation` are partitioned by month on `as_of` from the first migration. There is no object storage (S3) for now. The full research, with sources and a local test on Postgres 18, is in [briefing-storage-options.md](../decisions/briefing-storage-options.md).
+A briefing is stored as its rendered Markdown, in a `text` column on the `briefing` row in Postgres. `briefing` and `briefing_citation` are partitioned by day on `as_of` from the first migration. There is no object storage (S3) for now. The full research, with sources and a local test on Postgres 18, is in [briefing-storage-options.md](../decisions/briefing-storage-options.md).
 
 ### Store the rendered Markdown, not the writer's JSON
 
@@ -248,29 +247,47 @@ The writer returns JSON, and code renders it to Markdown (Gen #16).
 ### Store briefings in Postgres, not in object storage
 
 - The briefing and its citations save in one transaction. With S3 there are two writes and no shared transaction, so a crash can leave a file with no row or a row with no file.
-- It fits. Measured on Postgres 18, the Markdown compresses to 55–60% of its size, and a briefing with its 10 citation rows took about 7 KB on disk. Copying each Source's title (75 bytes on average in the sample) and date into the citation rows adds about 0.8 KB, so about 7.8 KB in all (estimate). At 1M briefings a day that is about **8 GB a day and 235 GB a month**. With one month kept ([Retention](#keep-briefings-and-citations-for-one-month)), the App DB holds 235–470 GB of briefings at any time, which one Postgres server holds easily.
+- It fits. Measured on Postgres 18, the Markdown compresses to 55–60% of its size, and a briefing with its 10 citation rows took about 7 KB on disk. Copying each Source's title (75 bytes on average in the sample) and date into the citation rows adds about 0.8 KB, so about 7.8 KB in all (estimate). At 1M briefings a day that is about **8 GB a day and 235 GB a month**. With one month kept ([Retention](#keep-briefings-and-citations-for-one-month)), the App DB holds about 245 GB of briefings at any time, which one Postgres server holds easily.
 - S3 is a poor fit for 5 KB files. One object per briefing costs about $165 a month in requests whatever the retention. The cheaper storage classes bill anything under 128 KB as 128 KB, and lifecycle rules won't move such small objects. S3 only becomes cheaper if briefings are kept longer than about 6.5 months on a Multi-AZ database (estimates from AWS list prices).
 - It keeps local development simple: no S3-compatible server in Compose. MinIO archived its open-source repository in April 2026.
 - Other systems with small text records read by key do the same. Discord, Slack and Notion keep message and document text in their databases, split by owner and time.
 - Storage cost doesn't drive this anyway. Both options cost a few hundred dollars a month at most, next to about $20,000 a day for generation.
 
-### Partition by month from the first migration
+### Clear out data older than one month
 
-- Retention becomes dropping a month's partition, which is instant, instead of deleting millions of rows.
-- Each partition stays small (about 117 GB of briefings and 117 GB of citations a month at the target), so vacuum and indexes stay manageable.
-- Partitioning a large table later means rewriting it. At the start it costs nothing.
+Briefings and citations older than one month are deleted every night. **This cleanup is the reason `briefing` and `briefing_citation` are partitioned.** Partitioning doesn't make the usual reads faster: "this user's briefing for this date" and "this user's recent citations" are index lookups on `user_id` and `as_of`, which are as fast on one table. Without the nightly cleanup, these would be plain tables.
+
+#### Keep briefings and citations for one month
+
+Briefings and citations follow the same one-month window as sources ([requirements.md](../decisions/requirements.md#assumptions)). The no-repeat history only needs one month of citations (Gen #26), and one rule for both tables means one drop removes a day of each.
+
+A day's partitions are dropped once that day is more than one month before `as_of`. So one month plus the current day is stored at any time, about 245 GB at the target: on 20 November, 20 October to 20 November are kept and 19 October is dropped. A citation always sits in the same day's partition as its briefing, so the foreign key never points at a dropped row.
+
+Keeping briefings longer is a product decision that needs no rework: the nightly job drops days later. Past about 6 months, see [What would change this decision](#what-would-change-this-decision).
+
+#### Partition by day, so the cleanup is one drop
+
+Every night a day of data expires: about 1M briefings and 10M citation rows at the target, roughly 8 GB. Dropping that day's partition takes milliseconds and leaves nothing behind. Deleting the same rows from one large table writes every row to the WAL (and so to replicas and backups) a second time, leaves dead rows and index entries for vacuum to clean, and runs every night. Partitioning a 245 GB table later means rewriting it, so the tables are partitioned from the first migration.
+
+Why daily rather than monthly: a partition can only be dropped once all of it has expired. Monthly partitions would hold between one and two months (up to about 470 GB), and a user's history would show anywhere from one to two months. Daily partitions hold one month plus one day. Hatchet partitions its Postgres task payloads by day for the same reason ([briefing-storage-options.md](../decisions/briefing-storage-options.md#6-what-established-systems-do)).
+
+Smaller side benefits, none of which would justify partitioning on its own:
+
+- Vacuum, freezing and index rebuilds work on small daily tables (about 4 GB of briefings and 4 GB of citations a day at the target) instead of one 245 GB table.
+- A failed day can be re-run cleanly: `TRUNCATE` that day's partitions, then generate again.
+- If briefings are ever kept long enough to archive ([What would change this decision](#what-would-change-this-decision)), a day's partition is a ready-made unit to detach and move.
+
+#### What partitioning costs
+
 - Postgres requires every primary key and unique rule on a partitioned table to include the partition key. So the primary key is `(as_of, id)` rather than `id`, and citations carry `as_of` so their foreign key can point at it. `UNIQUE (user_id, as_of)` already qualifies.
-- A lookup by `id` alone checks every month's index. That is fine here: with one month kept there are only two or three partitions, so it is two or three quick index lookups.
-- The migration creates the partitioned tables but no monthly partitions. A nightly job makes sure the partitions for the `as_of` month and the month after exist, and drops expired months ([Retention](#keep-briefings-and-citations-for-one-month)). The seed command runs it once before loading the demo briefings.
-- The job takes the same `as_of` as every run, from the shared clock ([index-pipeline.md](../decisions/index-pipeline.md), decision 2), not the wall-clock date. In the demo the clock sits in May 2025, so the demo's months are the current ones and are never dropped.
+- A query without a date range checks every partition's index, about 32 of them. The API's briefing id is its date, so fetching one briefing hits one partition. The history list, the latest briefing and the no-repeat lookup must filter `as_of` to the one-month window, so Postgres skips the partitions outside it when planning. Postgres handles a few thousand partitions when queries are filtered like this.
+- Partitions must exist before rows arrive, or inserts fail. The migration creates the partitioned tables but no partitions. A nightly job creates the partitions for the next 7 days, so one missed night doesn't stop generation, and drops expired days ([Retention](#keep-briefings-and-citations-for-one-month)). The seed command runs it once before loading the demo briefings. Its tests cover a missed night and a run on the day a partition expires.
+- Alembic can't generate partitioning, so these tables are written by hand in the first migration.
+- The job takes the same `as_of` as every run, from the shared clock ([index-pipeline.md](../decisions/index-pipeline.md), decision 2), not the wall-clock date. In the demo the clock sits in May 2025, so the demo's days are the current ones and are never dropped.
 
-### Keep briefings and citations for one month
+#### Considered instead: one plain table with nightly deletes
 
-Briefings and citations follow the same one-month window as sources ([requirements.md](../decisions/requirements.md#assumptions)). The no-repeat history only needs one month of citations (Gen #26), and one rule for both tables means one drop removes a month of each.
-
-A month's partitions are dropped once every day in it is more than one month before `as_of`. So between one and two months are stored at any time: on 20 November, October and November are kept and September is dropped. The partition for a citation's month always holds its briefing too, so the foreign key never points at a dropped row.
-
-Keeping briefings longer is a product decision that needs no rework: the nightly job drops months later. Past about 6 months, see [What would change this decision](#what-would-change-this-decision).
+One plain table with a BRIN index on `as_of` and a nightly batched `DELETE`. It is simpler to build: a normal primary key, a generated migration and no partition job. Rows arrive in date order, so a BRIN index stays tiny and finds the expired range quickly. It would work at the target. It was not chosen because its cost comes back every night (about 11M row deletes, then vacuum, competing with morning reads) and grows with the user count, while partitioning costs a little once.
 
 ### Compress with lz4
 

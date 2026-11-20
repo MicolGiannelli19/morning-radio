@@ -37,7 +37,7 @@ Backend and UI come first as a walking skeleton: a FastAPI endpoint that returns
 
 - **Data older than one month is no longer relevant.** Briefings only use the last month, so both the source records and their embeddings are deleted once they fall outside the window.
 
-- **Briefings and their citations are kept for one month too.** One window for everything keeps the job simple: a user's history shows about the last month of briefings, and the no-repeat check only looks back that far anyway (Gen #26). Briefings are stored in monthly partitions, so a month is dropped once all of it is older than the window. Between one and two months are stored at any time, about 235–470 GB at the target. Keeping them longer is a product decision that needs no rework, only dropping months later ([data-model.md](../docs/data-model.md#briefing-storage)).
+- **Briefings and their citations are kept for one month too.** One window for everything keeps the job simple: a user's history shows about the last month of briefings, and the no-repeat check only looks back that far anyway (Gen #26). Briefings are stored in daily partitions, so each night the day that has left the window is dropped in one step instead of deleting millions of rows. One month plus a day is stored at any time, about 245 GB at the target. Keeping them longer is a product decision that needs no rework, only dropping days later ([data-model.md](../docs/data-model.md#briefing-storage)).
 
 - **The demo runs on a shifted clock.** The sample's newest source is from 6 May 2025. Every run takes an `as_of` date, and for the demo the clock is moved back so that today lands on 6 May 2025. In production `as_of` is the real date.
 

@@ -1,6 +1,6 @@
 # Briefing storage options
 
-Where generated briefings are stored, and in what format. **Proposal: rendered Markdown in a Postgres `text` column, in tables partitioned by month on `as_of`. No object storage for now.** The reasoning, the numbers and what would change it are below. Nothing here is built yet; [data-model.md](../docs/data-model.md) has the planned schema this refines.
+Where generated briefings are stored, and in what format. **Proposal: rendered Markdown in a Postgres `text` column, in tables partitioned by day on `as_of`. No object storage for now.** The reasoning, the numbers and what would change it are below. Nothing here is built yet; [data-model.md](../docs/data-model.md) has the planned schema this refines.
 
 Every fact about Postgres or S3 links to its official page. Numbers about our own data come from a local test against the `postgres:18` Docker image (PostgreSQL 18.7), described in [The test](#the-test). Anything else that is my own estimate is marked **(estimate)**.
 
@@ -113,18 +113,20 @@ What decides it:
 - **Setting it.** `markdown text COMPRESSION lz4` when the table is created, or `ALTER TABLE … ALTER COLUMN … SET COMPRESSION lz4`, which only affects "values inserted in future". Existing values are not rewritten ([ALTER TABLE](https://www.postgresql.org/docs/current/sql-altertable.html)).
 - **pglz skips text that doesn't compress.** It gives up if it saves less than 25%, or finds nothing to compress in the first 1 KB ([pg_lzcompress.c](https://github.com/postgres/postgres/blob/master/src/common/pg_lzcompress.c)). Briefings are well above that threshold.
 - **Optional tuning:** `SET STORAGE MAIN` with a higher `toast_tuple_target` keeps the compressed value in the main table (4.2 KB per row in the test, with no TOAST lookup). Measure it before adopting it. It isn't needed.
-- **Why the TOAST table needs care at scale.** Hatchet reports an anti-wraparound autovacuum (Postgres's background clean-up) on one TOAST table that ran for nearly 18 hours ([Hatchet, Supertoast tables](https://hatchet.run/blog/supertoast-tables)). Briefings are insert-only, so they leave no dead rows. Monthly partitions also keep each TOAST table small and let old ones be frozen once and left alone.
+- **Why the TOAST table needs care at scale.** Hatchet reports an anti-wraparound autovacuum (Postgres's background clean-up) on one TOAST table that ran for nearly 18 hours ([Hatchet, Supertoast tables](https://hatchet.run/blog/supertoast-tables)). Briefings are insert-only, so they leave no dead rows. Daily partitions also keep each TOAST table small and let old ones be frozen once and left alone.
 
 ### Partitioning by date
 
-The plan is to partition `briefing` and `briefing_citation` by range on `as_of`, one partition per month. That matches the Index DB, which already drops weekly partitions ([ADR 0001](../docs/adr/0001-postgres-records-qdrant-vectors.md)).
+The plan is to partition `briefing` and `briefing_citation` by range on `as_of`, one partition per day. The Index DB drops weekly partitions of sources ([ADR 0001](../docs/adr/0001-postgres-records-qdrant-vectors.md)), but on a different date (`published_at`), so the two never needed to line up.
+
+- **Why daily, not monthly.** A partition can only be dropped once all of it has expired. With one month kept, monthly partitions hold between one and two months (up to about 470 GB at the target), while daily partitions hold one month plus a day (about 245 GB). Each `as_of` is also one generation run, so a failed day can be emptied with `TRUNCATE` and run again. Hatchet partitions by day too (section 6).
 
 - **Keys must include `as_of`.** "The constraint's columns must include all of the partition key columns" ([partitioning limitations](https://www.postgresql.org/docs/current/ddl-partitioning.html#DDL-PARTITIONING-DECLARATIVE-LIMITATIONS)). The test confirmed it: `PRIMARY KEY (id)` was refused with "unique constraint on partitioned table must include all partitioning columns". So:
   - Primary key `(as_of, id)`, with `id uuid DEFAULT uuidv7()`. `uuidv7()` is built in from PostgreSQL 18 and is "temporally sortable" ([18 release notes](https://www.postgresql.org/docs/18/release-18.html), [UUID functions](https://www.postgresql.org/docs/current/functions-uuid.html)). Uniqueness of `id` alone isn't enforced across partitions. A UUIDv7 clash is practically impossible.
   - The planned `UNIQUE (user_id, as_of)` already includes the partition key, so it works unchanged. It also serves the hot query, "this user's briefing for this date", which the test plan showed hitting one partition's index.
   - `briefing_citation` carries `as_of` too, so a foreign key can point at `(as_of, id)` and both tables drop together.
   - A lookup by `id` alone can't skip partitions. Keep API lookups scoped by `user_id` plus a date, or derive the date from the UUIDv7 timestamp (`uuid_extract_timestamp`).
-- **Partition count.** The planner handles "up to a few thousand partitions fairly well" when queries prune to a few ([partitioning](https://www.postgresql.org/docs/current/ddl-partitioning.html)). Monthly partitions give 12 a year.
+- **Partition count.** The planner handles "up to a few thousand partitions fairly well" when queries prune to a few ([partitioning](https://www.postgresql.org/docs/current/ddl-partitioning.html)). Daily partitions give about 32 live ones with one month kept, or 365 a year. Queries must filter `as_of` to the window so the planner skips the rest.
 - **Retention.** `DROP TABLE` on an old partition "can very quickly delete millions of records", but it locks the parent. `DETACH PARTITION … CONCURRENTLY` takes a weaker lock and keeps the data as a standalone table to archive first ([partitioning](https://www.postgresql.org/docs/current/ddl-partitioning.html)). It "cannot be run in a transaction block" and is not allowed with a default partition ([ALTER TABLE](https://www.postgresql.org/docs/current/sql-altertable.html)).
 - **Automation.** [pg_partman](https://github.com/pgpartman/pg_partman) (PostgreSQL 14 or later) creates future partitions and drops old ones "based on a retention policy", optionally from a background worker. A 20-line nightly job in the CLI does the same and is easier to test. Either works.
 
@@ -181,7 +183,7 @@ These figures were measured before `briefing_citation` gained `title` and `publi
 Two things stand out:
 
 - **Citations are almost half the total.** Moving only the Markdown to S3 leaves about 1.1 TB of citation rows after a year. Gen #26 proposes that the no-repeat history looks back only one month, and every briefing's Markdown already carries its Sources list. So citation rows older than the lookback could be dropped or rolled up for the dashboard. That saves about as much as moving the bodies.
-- **Even a year fits one Postgres server.** Notion caps tables at 500 GB and databases at 10 TB ([Notion](https://www.notion.com/blog/sharding-postgres-at-notion)). Monthly partitions here are about 117 GB (briefings) and 92 GB (citations).
+- **Even a year fits one Postgres server.** Notion caps tables at 500 GB and databases at 10 TB ([Notion](https://www.notion.com/blog/sharding-postgres-at-notion)). A month here is about 117 GB of briefings and 92 GB of citations, split into daily partitions of about 4 GB and 3 GB.
 
 ### Cost by option (list prices, estimate)
 
@@ -217,7 +219,7 @@ The pattern: **small text records that are read by key stay in the database, and
 
 1. **Store the rendered Markdown in Postgres**, as `markdown text COMPRESSION lz4` on the `briefing` row. It is what the user saw, it is what the API returns, and briefing plus citations commit in one transaction. No second system in Compose.
 2. **Don't store the writer's JSON on the briefing.** Store `prompt_version` and `renderer_version` (or the `run_id` whose settings hold them). Keep `profile_snapshot` as `jsonb`. If the raw JSON is wanted for evaluation, it goes in the run log for a sample of users, as `json`.
-3. **Partition `briefing` and `briefing_citation` by month on `as_of` from the first migration.** Use primary key `(as_of, id)` with `id uuid DEFAULT uuidv7()`, `UNIQUE (user_id, as_of)`, and `as_of` on every citation row. Adding partitioning to a large table later means rewriting it, but it costs nothing at the start.
+3. **Partition `briefing` and `briefing_citation` by day on `as_of` from the first migration.** Use primary key `(as_of, id)` with `id uuid DEFAULT uuidv7()`, `UNIQUE (user_id, as_of)`, and `as_of` on every citation row. Adding partitioning to a large table later means rewriting it, but it costs nothing at the start.
 4. **Retention by dropping partitions**, from a nightly job (or pg_partman). Briefings and citations can have different retention: citations only need the history lookback (Gen #26), plus whatever the dashboard needs.
 5. **Keep the body behind `BriefingStore`** ([ADR 0005](../docs/adr/0005-storage-behind-interfaces.md)), so that moving bodies to object storage later is one new implementation, not an API change.
 
