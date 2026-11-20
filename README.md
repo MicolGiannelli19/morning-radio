@@ -24,7 +24,7 @@ Issues live there; code and pull requests stay on GitHub.
 | [decisions/](decisions/) | Options considered and open decisions: process layout, RAG pipeline, Index and Generate requirements |
 | [docs/architecture.md](docs/architecture.md) | One-page architecture: diagrams, what's decided, what's open |
 | [docs/backend.md](docs/backend.md) | Backend layout, conventions, testing, and the status of each core backend decision |
-| [docs/testing.md](docs/testing.md) | The testing strategy across backend, frontend, pipelines and evals, what exists, and what is still to add |
+| [docs/testing.md](docs/testing.md) | How the project is tested, what each test covers, and where to see coverage |
 | [docs/data-model.md](docs/data-model.md) | The data model, with decisions; its model reference is generated from the code |
 | [docs/adr/](docs/adr/) | Architecture decision records |
 | [code-structure.md](code-structure.md) | Engineering preferences: every module tested, every pipeline component swappable |

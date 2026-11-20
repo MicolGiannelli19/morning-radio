@@ -90,7 +90,7 @@ Follow these when adding or changing backend code. Each has a reason, so break o
 
 ## Testing
 
-The strategy for the whole system, and what is still to add, is in [testing.md](testing.md). This section covers the backend's tests as they are today.
+How the whole project is tested, frontend included, is in [testing.md](testing.md).
 
 ```bash
 cd backend
