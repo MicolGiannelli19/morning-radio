@@ -1,7 +1,8 @@
-"""Embed (I4): turn chunk texts into vectors.
+"""Embed (I4): turn texts into vectors.
 
-The real embedder calls `text-embedding-3-small` at 1,536 dimensions
-(decision 22). Every vector records which model made it.
+Index embeds chunks and Generate embeds its queries, and both must use the same
+model, so the embedder is shared. The real one calls `text-embedding-3-small`
+at 1,536 dimensions (decision 22). Every vector records which model made it.
 """
 
 import hashlib

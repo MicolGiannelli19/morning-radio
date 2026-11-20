@@ -1,4 +1,4 @@
-"""The `brief` command: the only bridge between the pipeline and the app's data.
+"""The `brief` command line: the only bridge between the pipeline and the App DB.
 
     brief index --source sample-data/sources_06-05-25.json
                 [--as-of DATE | --offset-days N | --demo-start DATE]
@@ -15,17 +15,17 @@ from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
-from app.core.config import settings
+from brief.clock import Clock, FixedClock, OffsetClock, SystemClock
+from brief.config import settings
+from pipeline.embed import FakeEmbedder
+from pipeline.index import IndexPipeline
 from pipeline.index.chunk import FixedSizeChunker
 from pipeline.index.clean import PassThroughCleaner
-from pipeline.index.clock import Clock, FixedClock, OffsetClock, SystemClock
 from pipeline.index.dates import UrlDater
-from pipeline.index.embed import FakeEmbedder
 from pipeline.index.enrich import FakeEnricher
 from pipeline.index.loaders import JsonFileLoader
 from pipeline.index.models import Run
-from pipeline.index.pipeline import IndexPipeline
-from pipeline.index.stores import InMemorySourceRecordStore, InMemoryVectorStore
+from pipeline.stores import InMemorySourceRecordStore, InMemoryVectorStore
 
 DEMO_DATE = date(2025, 5, 6)
 """The newest date in the sample sources: the demo's as-of date on its first day."""
@@ -76,7 +76,7 @@ def _parser() -> argparse.ArgumentParser:
     index.add_argument(
         "--runs-dir",
         type=Path,
-        default=settings.DATA_DIR / "runs",
+        default=settings.APP_DATA_DIR / "runs",
         help="Where the Run record is saved.",
     )
     return parser

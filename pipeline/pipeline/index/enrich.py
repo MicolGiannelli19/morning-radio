@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Protocol
 
-from pipeline.index.models import Source
+from pipeline.models import Source
 
 SUMMARY_CHARS = 200
 

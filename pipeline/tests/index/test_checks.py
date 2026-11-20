@@ -3,7 +3,7 @@ from typing import get_args
 import pytest
 
 from pipeline.index import checks
-from pipeline.index.models import Source
+from pipeline.models import Source
 
 SOURCE = Source(
     id="s1", url="https://example.com/a", title="t", description="", raw_text="x"

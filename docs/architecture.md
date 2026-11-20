@@ -26,7 +26,7 @@ flowchart LR
     SRC[/"Sources · JSON file<br/>scraper stream later"/]
     OP(["make demo / operator<br/>scheduler later"])
 
-    subgraph CLI["brief CLI (backend image)"]
+    subgraph CLI["brief CLI (pipeline image)"]
         IDXC["brief index"]
         GENC["brief generate --all"]
         subgraph PKG["pipeline package · no FastAPI · no app DB"]
@@ -80,7 +80,7 @@ flowchart LR
 |---|---|
 | **Sources** | Raw scraped web pages: the sample JSON now, a stream from the Collect pipeline (scraper) later. They are only read, and only through a `SourceLoader`. |
 | **Trigger** (operator, `make demo`, scheduler later) | Decides *when* indexing and generation run. It holds no logic of its own. |
-| **brief CLI** | The only bridge between the pipeline and the app's database. It loads profiles and history, calls the pipeline, and saves briefings, citations and run records. |
+| **brief CLI** | The only bridge between the pipeline and the app's database. It loads profiles and history, calls the pipeline, and saves briefings, citations and run records. It lives in the `pipeline/` project with the pipeline, and shares no code with the app ([ADR 0006](adr/0006-pipeline-is-its-own-project.md)). |
 | **Index pipeline** | Runs once a day. Checks each raw source, then turns it into clean, dated, enriched, chunked and embedded records, once per source. It is incremental, gives the same result when re-run, and one bad source never stops a run. |
 | **Generate pipeline** | Takes a profile, a date window and an exclusion set, and returns one checked, cited Markdown briefing. It never touches the database. |
 | **Index DB** (Postgres) | The source of truth for Source records, statuses and check results. Only the last month is kept. |
@@ -208,7 +208,7 @@ Built in the walking skeleton (React, Vite and TypeScript): every action, includ
 ## Decided
 
 - **Process layout B1.** `brief index` and `brief generate --all` are commands, and the API only reads. Workers or managed jobs (B3/E) come later and are loops around the same functions.
-- **Pipeline independence.** The pipeline package never imports FastAPI or the app's DB models. The CLI does the DB reads and writes.
+- **Pipeline independence.** The app (`backend/`) and the pipeline (`pipeline/`) are separate projects, each with its own venv and image, and share no code. They meet only in the App DB, whose schema `backend` owns. The `brief` CLI does the App DB reads and writes ([ADR 0006](adr/0006-pipeline-is-its-own-project.md)).
 - **Swappable components.** Every component sits behind an interface with an offline fake, and every module is tested.
 - **Models.** `gpt-5.6-luna` for writing, and an OpenAI embedding model.
 - **Generated ahead of time.** Briefings are generated ahead of time and users never wait for one. Nothing in the first UI starts a generation.

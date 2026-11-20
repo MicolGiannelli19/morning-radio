@@ -19,24 +19,17 @@ import uuid
 from dataclasses import replace
 from datetime import date
 
+from pipeline.embed import Embedder
 from pipeline.index import checks
 from pipeline.index.chunk import Chunker
 from pipeline.index.clean import Cleaner, content_hash
 from pipeline.index.dates import Dater
-from pipeline.index.embed import Embedder
 from pipeline.index.enrich import Enricher
 from pipeline.index.loaders import SourceLoader
-from pipeline.index.models import (
-    RawSource,
-    Run,
-    RunCounts,
-    Source,
-    Status,
-    VectorKind,
-    VectorRecord,
-)
-from pipeline.index.stores import SourceRecordStore, VectorStore
+from pipeline.index.models import RawSource, Run, RunCounts
 from pipeline.index.urls import normalise_url, source_id_for
+from pipeline.models import Source, Status, VectorKind, VectorRecord
+from pipeline.stores import SourceRecordStore, VectorStore
 
 log = logging.getLogger(__name__)
 

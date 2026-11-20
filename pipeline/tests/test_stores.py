@@ -8,8 +8,8 @@ from datetime import date
 
 import pytest
 
-from pipeline.index.models import Source, VectorRecord
-from pipeline.index.stores import (
+from pipeline.models import Source, VectorRecord
+from pipeline.stores import (
     InMemorySourceRecordStore,
     InMemoryVectorStore,
     SourceRecordStore,

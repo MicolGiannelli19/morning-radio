@@ -1,6 +1,6 @@
 from datetime import date
 
-from pipeline.index.clock import Clock, FixedClock, OffsetClock, SystemClock
+from brief.clock import Clock, FixedClock, OffsetClock, SystemClock
 
 
 def test_fixed_clock_always_gives_its_date() -> None:

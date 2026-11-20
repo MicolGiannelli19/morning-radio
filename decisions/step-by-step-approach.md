@@ -27,6 +27,8 @@ I defined the high-level architecture first, then broke each part down. Each doc
 
 **The key decision: the pipeline runs as commands.** `brief index` and `brief generate --all` write briefings to the database, and the API only reads them. It is the simplest layout that keeps the pipeline apart from the API, and every later layout (a worker, a queue, managed jobs) adds to it rather than replacing it. [Why, and when I'd move on](process-layout-options.md#decision).
 
+Later, when the real pipeline components began to need their own dependencies, I made the pipeline its own project, next to `backend/`. The pipeline sorts the data and the app serves it, so they share no code and meet only in the App DB. They are still not microservices: nothing calls the pipeline over the network. [ADR 0006](../docs/adr/0006-pipeline-is-its-own-project.md).
+
 ## Step 3 walking skeleton: backend and frontend
 
 I built Requirements 1 and 2 as a walking skeleton. FastAPI serves placeholder Markdown briefings, a React frontend shows them, and users can edit their profile on its own page. The pipeline will later replace the placeholders without changing the API.
@@ -63,3 +65,12 @@ The main decisions:
 | The schema and the reasons for it | [data-model.md](../docs/data-model.md#app-db-schema-decided-not-built-yet) |
 | The storage research, the numbers and what would change the decision | [briefing-storage-options.md](briefing-storage-options.md) |
 | What's still open | [data-model.md, Still open](../docs/data-model.md#still-open) |
+
+## Step 5 the high-level steps of ingestion and retrieval
+
+Before building the real pipeline, I designed the high-level structure of its two halves: the steps each one takes, in order, and what each step owns. Ingestion turns raw web pages into searchable records once per source. Retrieval turns one user's profile into the short list of sources their briefing is written from.
+
+| Pipeline | Document |
+|---|---|
+| Ingestion (the Index pipeline) | [docs/ingestion.md](../docs/ingestion.md) |
+| Retrieval (the first half of Generate) | [docs/retrieval.md](../docs/retrieval.md) |

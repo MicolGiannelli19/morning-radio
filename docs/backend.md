@@ -1,6 +1,6 @@
 # Backend
 
-How the FastAPI backend is organised, the conventions every change follows, how it is tested, and where each core backend decision stands. For the system as a whole, see [architecture.md](architecture.md). For the data itself, see [data-model.md](data-model.md).
+How the FastAPI backend is organised, the conventions every change follows, how it is tested, and where each core backend decision stands. For the system as a whole, see [architecture.md](architecture.md). For the data itself, see [data-model.md](data-model.md). The pipeline and the `brief` command are a separate project with their own venv: see [pipeline.md](pipeline.md).
 
 ## Layout
 
@@ -113,7 +113,7 @@ Rules for tests:
 - Tests never call the network and never write to `backend/data`. Files go in `tmp_path`.
 - Every module is tested ([code-structure.md](../code-structure.md)). `pytest` fails if coverage of `app` and `scripts` drops below 95% (`[tool.coverage.report]` in `pyproject.toml`).
 - Test names state the behaviour (`test_cannot_read_another_users_briefing`), using the terms in [CONTEXT.md](../CONTEXT.md).
-- Pipeline components (embeddings, LLM, vector store, source loader) get offline fakes and their own contract tests, the same way the stores do.
+- The pipeline is tested in its own project, with offline fakes and contract tests for each component ([pipeline.md](pipeline.md#testing)).
 
 ## Core backend decisions
 
@@ -122,6 +122,7 @@ Where each standard backend concern stands. **Decided** means it is built and te
 | Concern | Status | Decision |
 | --- | --- | --- |
 | Layout and tooling | Decided | full-stack-fastapi-template, cut down. uv, ruff, mypy strict, pytest ([Layout](#layout)) |
+| Pipeline | Decided | Its own project in `pipeline/`, with its own venv and image. It meets the app only in the App DB, whose schema this project owns ([ADR 0006](adr/0006-pipeline-is-its-own-project.md)) |
 | API versioning | Decided | Everything under `/api/v1`, and breaking changes go to a new prefix |
 | Access control | Decided | All user routes under `/me`, one `CurrentUser` dependency ([ADR 0004](adr/0004-per-user-api-under-me.md)) |
 | Authentication | Stub | `X-User-Id` header, declared as an OpenAPI API-key scheme. Real auth replaces `get_current_user` before anything is deployed |

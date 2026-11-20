@@ -1,7 +1,7 @@
 from datetime import date
 
 from pipeline.index.enrich import Enricher, Enrichment, FakeEnricher
-from pipeline.index.models import Source
+from pipeline.models import Source
 
 
 def source(description: str, cleaned_text: str) -> Source:

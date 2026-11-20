@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from app.cli import main, stand_in_index_pipeline
+from brief.cli import main, stand_in_index_pipeline
 
-FIXTURE = Path(__file__).parent / "fixtures" / "index" / "sources_small.json"
+FIXTURE = Path(__file__).parents[1] / "fixtures" / "index" / "sources_small.json"
 
 
 def index(tmp_path: Path, *extra: str) -> list[str]:

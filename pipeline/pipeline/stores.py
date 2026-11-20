@@ -1,14 +1,15 @@
 """The two Index stores (ADR 0001): source records and vectors.
 
-Postgres holds the records and is the source of truth; Qdrant holds the
-vectors. Both sit behind these interfaces, and every implementation must pass
-the contract tests in `tests/pipeline/index/test_stores.py`.
+Index writes them and Generate searches them. Postgres holds the records and is
+the source of truth; Qdrant holds the vectors. Both sit behind these
+interfaces, and every implementation must pass the contract tests in
+`tests/test_stores.py`.
 """
 
 from collections.abc import Sequence
 from typing import Protocol
 
-from pipeline.index.models import Source, VectorRecord
+from pipeline.models import Source, VectorRecord
 
 
 class SourceRecordStore(Protocol):

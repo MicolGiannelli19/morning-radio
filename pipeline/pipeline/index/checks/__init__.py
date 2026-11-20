@@ -8,7 +8,7 @@ until then every source passes.
 
 from typing import Literal
 
-from pipeline.index.models import Source
+from pipeline.models import Source
 
 Hook = Literal["on_load", "after_clean", "after_enrich"]
 

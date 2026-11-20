@@ -3,17 +3,17 @@ from pathlib import Path
 
 import pytest
 
+from pipeline.embed import FakeEmbedder
+from pipeline.index import IndexPipeline
 from pipeline.index.chunk import FixedSizeChunker
 from pipeline.index.clean import PassThroughCleaner
 from pipeline.index.dates import UrlDater
-from pipeline.index.embed import FakeEmbedder
 from pipeline.index.enrich import FakeEnricher
 from pipeline.index.loaders import InMemoryLoader, JsonFileLoader
 from pipeline.index.models import RawSource
-from pipeline.index.pipeline import IndexPipeline
-from pipeline.index.stores import InMemorySourceRecordStore, InMemoryVectorStore
+from pipeline.stores import InMemorySourceRecordStore, InMemoryVectorStore
 
-FIXTURE = Path(__file__).parents[2] / "fixtures" / "index" / "sources_small.json"
+FIXTURE = Path(__file__).parents[1] / "fixtures" / "index" / "sources_small.json"
 AS_OF = date(2025, 5, 6)
 
 AI_FUNDING = "https://news.example.com/2025/05/02/ai-funding"

@@ -4,7 +4,7 @@ from pathlib import Path
 from pipeline.index.loaders import InMemoryLoader, JsonFileLoader, SourceLoader
 from pipeline.index.models import RawSource
 
-FIXTURE = Path(__file__).parents[2] / "fixtures" / "index" / "sources_small.json"
+FIXTURE = Path(__file__).parents[1] / "fixtures" / "index" / "sources_small.json"
 
 
 def test_json_file_loader_reads_every_source_in_file_order() -> None:

@@ -1,6 +1,6 @@
 import math
 
-from pipeline.index.embed import Embedder, FakeEmbedder
+from pipeline.embed import Embedder, FakeEmbedder
 
 
 def test_one_vector_per_text_of_the_model_size() -> None:

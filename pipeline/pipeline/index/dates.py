@@ -9,7 +9,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Protocol
 
-from pipeline.index.models import DateMethod, RawSource
+from pipeline.index.models import RawSource
+from pipeline.models import DateMethod
 
 
 @dataclass(frozen=True, slots=True)
