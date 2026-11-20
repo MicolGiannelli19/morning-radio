@@ -45,3 +45,21 @@ The main decisions:
 | Endpoints and screens, and what's built | [architecture.md, sections 3–4](../docs/architecture.md#3-backend-fastapi) |
 | Backend conventions and the status of each concern | [backend.md](../docs/backend.md) |
 | What's still missing | [backend.md, Core backend decisions](../docs/backend.md#core-backend-decisions) and [architecture.md, Open questions](../docs/architecture.md#open-questions) |
+
+## Step 4 designing the data model for scale
+
+With the skeleton working on files, I designed the App DB that will replace them, sized for 1M users rather than the two sample profiles. It isn't built yet. The file stores keep working until the Postgres stores pass the same contract tests.
+
+The main decisions:
+
+- **Postgres 18 with SQLAlchemy 2.0 and Alembic.** The row types stay inside the store module, so the API models don't change. See [data-model.md](../docs/data-model.md#postgres-18-with-sqlalchemy-and-alembic).
+- **Interests are shared rows, linked to each profile,** so users with the same interest can later share retrieval and caching. When two interests count as the same is still open (MIC-47).
+- **One briefing per user per day,** enforced by a unique rule, so re-running Generate replaces the day's briefing instead of adding one.
+- **Citations are rows,** each copying its source's URL, title and date. They are the Briefing history that the no-repeat goal needs (Requirement 12), and they keep a past briefing readable after its sources expire.
+- **Briefings are stored as rendered Markdown in Postgres, not in S3,** partitioned by month and kept for one month. I researched the options and tested them on a local Postgres 18. The result is about 8 GB a day at 1M users, which one server holds easily. A 5 KB object per briefing suits S3 poorly, and it would lose the single transaction that saves a briefing with its citations.
+
+| To find | Look in |
+|---|---|
+| The schema and the reasons for it | [data-model.md](../docs/data-model.md#app-db-schema-decided-not-built-yet) |
+| The storage research, the numbers and what would change the decision | [briefing-storage-options.md](briefing-storage-options.md) |
+| What's still open | [data-model.md, Still open](../docs/data-model.md#still-open) |
