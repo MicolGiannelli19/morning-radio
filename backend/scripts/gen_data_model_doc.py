@@ -2,8 +2,10 @@
 
 Every Pydantic model in `app.models` is listed, in the order it is defined:
 its docstring, its fields with their types and constraints, the models it
-contains or extends, and the API routes that accept or return it. The
-hand-written sections of the doc sit outside the markers and are kept.
+contains or extends, and the API routes that accept or return it. Two blocks
+are generated: the class diagram, which sits with the API model decisions,
+and the per-model reference at the end. The hand-written sections of the doc
+sit outside the markers and are kept.
 
     uv run python -m scripts.gen_data_model_doc           # rewrite the doc
     uv run python -m scripts.gen_data_model_doc --check   # exit 1 if stale
@@ -25,8 +27,17 @@ from app import models
 from app.main import app
 
 DOC = Path(__file__).resolve().parents[2] / "docs" / "data-model.md"
+DIAGRAM_BEGIN = (
+    "<!-- BEGIN GENERATED DIAGRAM: uv run python -m scripts.gen_data_model_doc -->"
+)
+DIAGRAM_END = "<!-- END GENERATED DIAGRAM -->"
 BEGIN = "<!-- BEGIN GENERATED: uv run python -m scripts.gen_data_model_doc -->"
 END = "<!-- END GENERATED -->"
+NOTE = (
+    "_Generated from `backend/app/models.py` and the FastAPI routes. "
+    "Do not edit by hand; edit the code and rerun "
+    "`uv run python -m scripts.gen_data_model_doc`._"
+)
 
 # JSON-schema keywords worth showing, and how to phrase them.
 CONSTRAINTS = {
@@ -197,28 +208,31 @@ def model_section(model: type[BaseModel]) -> list[str]:
     return [*lines, ""]
 
 
+def generated_diagram() -> str:
+    """The text that belongs between the diagram markers."""
+    return "\n".join(["", NOTE, "", *mermaid(), ""])
+
+
 def generated() -> str:
-    """The text that belongs between the markers."""
-    lines = [
-        "",
-        "_Generated from `backend/app/models.py` and the FastAPI routes. "
-        "Do not edit by hand; edit the code and rerun the command above._",
-        "",
-        *mermaid(),
-        "",
-    ]
+    """The text that belongs between the reference markers."""
+    lines = ["", NOTE, ""]
     for model in app_models():
         lines += model_section(model)
     return "\n".join(lines)
 
 
-def render(doc: str) -> str:
-    """`doc` with the generated block replaced."""
-    head, found, rest = doc.partition(BEGIN)
-    _, found_end, tail = rest.partition(END)
+def replace_block(doc: str, begin: str, end: str, body: str) -> str:
+    head, found, rest = doc.partition(begin)
+    _, found_end, tail = rest.partition(end)
     if not (found and found_end):
-        raise ValueError(f"{DOC} must contain the markers {BEGIN!r} and {END!r}")
-    return f"{head}{BEGIN}\n{generated()}{END}{tail}"
+        raise ValueError(f"{DOC} must contain the markers {begin!r} and {end!r}")
+    return f"{head}{begin}\n{body}{end}{tail}"
+
+
+def render(doc: str) -> str:
+    """`doc` with both generated blocks replaced."""
+    doc = replace_block(doc, DIAGRAM_BEGIN, DIAGRAM_END, generated_diagram())
+    return replace_block(doc, BEGIN, END, generated())
 
 
 def main(argv: list[str]) -> int:

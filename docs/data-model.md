@@ -1,24 +1,33 @@
 # Data model
 
-The backend's data model: what each piece of data is, where it lives, and why it has that shape. The terms follow [CONTEXT.md](../CONTEXT.md). The Index's own records (Sources, chunks, statuses) belong to the pipeline and are covered in [index-pipeline.md](../decisions/index-pipeline.md) and [ADR 0001](adr/0001-postgres-records-qdrant-vectors.md).
+What each piece of the backend's data is, where it lives, and why it has that shape. The terms follow [CONTEXT.md](../CONTEXT.md). The Index's own records (Sources, chunks, statuses) belong to the pipeline and are covered in [index-pipeline.md](../decisions/index-pipeline.md) and [ADR 0001](adr/0001-postgres-records-qdrant-vectors.md).
 
-The second half of this page, [Models](#models), is generated from the code. The rest is written by hand.
+The [API models](#api-models) are built. Their diagram and the [Model reference](#model-reference) are generated from the code. The [App DB schema](#app-db-schema-decided-not-built-yet) is decided but not built yet.
 
-## How it stays current
+## Core decisions
 
-The Pydantic models in [backend/app/models.py](../backend/app/models.py) are the single definition of the data. FastAPI validates requests with them and builds the OpenAPI schema from them, and the stores return them. There is no second copy to keep in step.
+**API models (built)**
 
-[Models](#models) is rebuilt from those models and the routes that use them:
+- [One model per concept, shared by the API and storage](#one-model-per-concept-shared-by-the-api-and-storage)
+- [Input rules live on the request model, not the stored one](#input-rules-live-on-the-request-model-not-the-stored-one)
+- [Briefing ids are opaque strings](#briefing-ids-are-opaque-strings)
 
-```bash
-cd backend && uv run python -m scripts.gen_data_model_doc
-```
+**App DB (decided, not built)**
 
-`uv run pytest` fails if a model or route changed and this page wasn't regenerated (`tests/test_data_model_doc.py`), so the page can't silently drift. Another test checks that every model has a docstring, because that docstring is its description here and in `/docs`.
+- [Postgres 18 with SQLAlchemy and Alembic](#postgres-18-with-sqlalchemy-and-alembic)
+- [Postgres stores replace the file stores behind the same interfaces](#postgres-stores-replace-the-file-stores-behind-the-same-interfaces)
+- [Interests are shared rows, linked to each profile](#interests-are-shared-rows-linked-to-each-profile)
+- [One briefing per user per day](#one-briefing-per-user-per-day)
+- [Citations are rows, not just links in the Markdown](#citations-are-rows-not-just-links-in-the-markdown)
 
-For the live API contract (every route, request and response), run the backend and open http://localhost:8000/docs.
+**Briefing storage (decided, not built)**
 
-## What is stored, and where
+- [Store the rendered Markdown, not the writer's JSON](#store-the-rendered-markdown-not-the-writers-json)
+- [Store briefings in Postgres, not in object storage](#store-briefings-in-postgres-not-in-object-storage)
+- [Partition by month from the first migration](#partition-by-month-from-the-first-migration)
+- [Keep briefings and citations for one month](#keep-briefings-and-citations-for-one-month)
+
+## Where data lives
 
 | Data | Model | Stored today | Stored later |
 | --- | --- | --- | --- |
@@ -33,28 +42,91 @@ Everything else is an **API shape**, never stored:
 
 The stores ([backend/app/store.py](../backend/app/store.py)) are the only code that knows the file layout. Routes see only the `UserStore` and `BriefingStore` interfaces ([ADR 0005](adr/0005-storage-behind-interfaces.md)).
 
-## Decisions
+## API models
 
-- **One model per concept, shared by the API and storage.** Routes return the Pydantic models, never storage rows or file contents. When Postgres arrives, its row types stay inside the store module and are converted to these models, so the API contract doesn't change.
-- **Input rules live on the request model, not the stored one.** `ProfileUpdate` trims each field, rejects empty or over-long text, caps interests and drops repeats. `Profile` has none of these rules, so data saved under older rules still loads. A rule change only affects new writes.
-- **The interest cap is a cost control.** Each interest is one retrieval per briefing, so at most 20 interests of at most 80 characters keep one profile from multiplying the cost of every run. The same text is embedded and sent to the LLM, which is why it is trimmed and length-capped.
-- **One Profile per User, nested in the User.** A Profile has no identity of its own, so the API always returns it inside the User. In the App DB it is its own table, keyed by the user's id, so that identity (which real auth will own) stays apart from what briefings are built from.
-- **A Briefing's id is its date, for now.** That allows one briefing per user per day, which fits the daily demo. In the App DB, ids become opaque UUIDv7s, so treat the id as a string, not a date. The `date` field holds the date.
-- **List views leave the body out.** `GET /me/briefings` returns `BriefingSummary` (id, date, headline) so the list stays small, however long the briefings are.
-- **Briefing Markdown is untrusted.** It quotes scraped web pages. Clients render it without raw HTML, and the file store only opens files named like a date.
-- **Every error has the same shape.** FastAPI's `{"detail": "..."}`, declared as `ErrorResponse` on each route that can return 401 or 404, so the OpenAPI schema lists them. Validation errors (422) use FastAPI's standard body.
+The Pydantic models in [backend/app/models.py](../backend/app/models.py), as the API and the stores use them today. Field-by-field details are in the [Model reference](#model-reference).
+
+<!-- BEGIN GENERATED DIAGRAM: uv run python -m scripts.gen_data_model_doc -->
+
+_Generated from `backend/app/models.py` and the FastAPI routes. Do not edit by hand; edit the code and rerun `uv run python -m scripts.gen_data_model_doc`._
+
+```mermaid
+classDiagram
+    class Profile {
+        +str position
+        +list~str~ interests
+        +str location
+    }
+    class ProfileUpdate {
+        +str position
+        +str location
+        +list~str~ interests
+    }
+    class User {
+        +str id
+        +str name
+        +Profile profile
+    }
+    class UserSummary {
+        +str id
+        +str name
+    }
+    class BriefingSummary {
+        +str id
+        +date date
+        +str headline
+    }
+    class Briefing {
+        +str markdown
+    }
+    class ErrorResponse {
+        +str detail
+    }
+    ProfileUpdate ..> Profile : to_profile()
+    User *-- Profile : profile
+    BriefingSummary <|-- Briefing
+```
+<!-- END GENERATED DIAGRAM -->
+
+### One model per concept, shared by the API and storage
+
+Routes return the Pydantic models, never storage rows or file contents. When Postgres arrives, its row types stay inside the store module and are converted to these models, so the API contract doesn't change.
+
+### Input rules live on the request model, not the stored one
+
+`ProfileUpdate` trims each field, rejects empty or over-long text, caps interests and drops repeats. `Profile` has none of these rules, so data saved under older rules still loads. A rule change only affects new writes.
+
+### At most 20 interests, to cap the cost of each briefing
+
+Each interest is one retrieval per briefing, so at most 20 interests of at most 80 characters keep one profile from multiplying the cost of every run. The same text is embedded and sent to the LLM, which is why it is trimmed and length-capped.
+
+### A Profile is always nested in its User
+
+A Profile has no identity of its own, so the API always returns it inside the User. In the App DB it is its own table, keyed by the user's id, so that identity (which real auth will own) stays apart from what briefings are built from.
+
+### Briefing ids are opaque strings
+
+For now a briefing's id is its date. That allows one briefing per user per day, which fits the daily demo. In the App DB, ids become UUIDv7s, so treat the id as a string, not a date. The `date` field holds the date.
+
+### Lists leave the briefing body out
+
+`GET /me/briefings` returns `BriefingSummary` (id, date, headline) so the list stays small, however long the briefings are.
+
+### Briefing Markdown is untrusted
+
+It quotes scraped web pages. Clients render it without raw HTML, and the file store only opens files named like a date.
+
+### Every error has the same shape
+
+FastAPI's `{"detail": "..."}`, declared as `ErrorResponse` on each route that can return 401 or 404, so the OpenAPI schema lists them. Validation errors (422) use FastAPI's standard body.
+
+### Citations and the profile snapshot come with Generate
+
+Today a `Briefing` is only its Markdown, and its sources are links inside it. When Generate is built, `Briefing` gains a `citations` list (for each citation number: source id, URL, title and published date) and the profile it was built from ([architecture.md](architecture.md), [generate-pipeline.md](../decisions/generate-pipeline.md)). They are filled from the `briefing_citation` rows and `profile_snapshot`. `BriefingSummary` stays without them, so the list stays small.
 
 ## App DB schema (decided, not built yet)
 
-This is where the model goes when the App DB replaces the files. It follows [architecture.md](architecture.md) and [requirements.md](../decisions/requirements.md), and it is sized for the 1M-user target, not the sample. Nothing here exists in code yet, so it isn't generated.
-
-How it will be built:
-
-- **Postgres 18**, for the built-in `uuidv7()`. One container in Compose for local development.
-- **SQLAlchemy 2.0** (typed `Mapped[]` rows), **Alembic** for migrations and the **psycopg 3** driver. SQLModel was ruled out because its point is one class for both the table and the API, and the rows here stay inside the store module (see [Decisions](#decisions)).
-- **One first migration with every table below.** The partitioned tables are written by hand in it, because Alembic can't generate partitioning.
-- **Postgres stores replace the file stores.** `PostgresUserStore` and `PostgresBriefingStore` must pass the shared contract tests in `tests/test_store.py` ([ADR 0005](adr/0005-storage-behind-interfaces.md)). A seed command loads the demo users and briefings, and the file stores are deleted.
-- **Routes stay plain `def`** with a connection pool. Reads take milliseconds, so async would only change code inside the stores.
+Where the model goes when the App DB replaces the files. It follows [architecture.md](architecture.md) and [requirements.md](../decisions/requirements.md), and it is sized for the 1M-user target, not the sample. Nothing here exists in code yet, so it isn't generated.
 
 ```mermaid
 erDiagram
@@ -103,6 +175,8 @@ erDiagram
         uuid user_id "copied, for the history lookup"
         text source_id "plain value: the Index DB is a separate server"
         text url
+        text title "copied from the Source"
+        date published_at "copied from the Source"
         text cluster_id "the Story, so it is never repeated"
     }
     RUN {
@@ -116,47 +190,93 @@ erDiagram
     }
 ```
 
+### Postgres 18 with SQLAlchemy and Alembic
+
+- **Postgres 18**, for the built-in `uuidv7()`. One container in Compose for local development.
+- **SQLAlchemy 2.0** (typed `Mapped[]` rows), **Alembic** for migrations and the **psycopg 3** driver. SQLModel was ruled out because its point is one class for both the table and the API, and the rows here stay inside the store module ([One model per concept](#one-model-per-concept-shared-by-the-api-and-storage)).
+- **One first migration with every table above.** The partitioned tables are written by hand in it, because Alembic can't generate partitioning.
+
+### Postgres stores replace the file stores behind the same interfaces
+
+`PostgresUserStore` and `PostgresBriefingStore` must pass the shared contract tests in `tests/test_store.py` ([ADR 0005](adr/0005-storage-behind-interfaces.md)). A seed command loads the demo users and briefings, and the file stores are deleted.
+
+Routes stay plain `def` with a connection pool. Reads take milliseconds, so async would only change code inside the stores.
+
+### Interests are shared rows, linked to each profile
+
+Each interest is stored once and users link to it, so users with the same interest can later share query embeddings, retrieval and caching (Gen #8, #11), and interests can be counted. Each link keeps the user's own wording and order, which is what the profile page shows. Saving a profile replaces the user's links in one transaction.
+
+For now, two interests are the same only if they match apart from case and leading or trailing spaces. "AI" and "ai" are one interest; "AI" and "artificial intelligence" are two. This errs towards near-copies, never towards merging two meanings. The real rule needs research: [MIC-47](https://linear.app/micla-taskflow/issue/MIC-47/research-when-are-two-interests-the-same) (Gen #6).
+
+### One briefing per user per day
+
+A user never gets more than one briefing a day ([requirements.md](../decisions/requirements.md#assumptions)), so `UNIQUE (user_id, as_of)` holds. It also makes `brief generate --all` safe to re-run: it replaces the day's briefing rather than adding one. Regenerating, if it is built, works the same way, and the replaced briefing's citations are deleted with it.
+
+Several briefings a day is not supported. It would need `UNIQUE (user_id, as_of, version)`, or a unique rule on the current briefing only.
+
+### Citations are rows, not just links in the Markdown
+
+Citations make up the Briefing history, so a new briefing can leave out stories already sent (G13). Each row copies `user_id` and `as_of`, so the history lookup reads one index with no join.
+
+They hold `source_id`, `url`, `title` and `published_at` as plain values, copied from the Source when the briefing is saved. Index records live on their own Postgres server ([ADR 0001](adr/0001-postgres-records-qdrant-vectors.md)), so they can't be joined or given foreign keys. The copies are also everything the API's `citations` list needs ([Citations and the profile snapshot come with Generate](#citations-and-the-profile-snapshot-come-with-generate)), and they keep a past briefing readable after its Sources expire from the Index. Every cited Source has a date, because undated Sources are never indexed ([index-pipeline.md](../decisions/index-pipeline.md)), so `published_at` is never empty.
+
+### Each briefing keeps a copy of the profile it was built from
+
+`profile_snapshot` is copied, not referenced, because a past briefing must still make sense after the profile changes. At about 200 bytes, a profile-versions table would save little and add joins.
+
+### No cache in front of the App DB
+
+The morning peak is about 150 reads a second at 1M users, which one indexed Postgres handles. Briefings never change once written, so HTTP caching (ETag, `Cache-Control`) is the cheaper next step if ever needed.
+
+### Smaller rules
+
 - **`app_user`, not `user`.** `user` is a reserved word in Postgres.
 - **Deleting a user deletes everything of theirs.** Profile, interest links, briefings and citations all cascade, so a user can be removed completely.
-- **Interests are shared rows.** Each interest is stored once and users link to it, so users with the same interest can later share query embeddings, retrieval and caching (Gen #8, #11), and interests can be counted. Each link keeps the user's own wording and order, which is what the profile page shows. Saving a profile replaces the user's links in one transaction.
-- **For now, two interests are the same only if they match apart from case and spacing.** "AI" and "ai" are one interest; "AI" and "artificial intelligence" are two. This errs towards near-copies, never towards merging two meanings. The real rule needs research: [MIC-47](https://linear.app/micla-taskflow/issue/MIC-47/research-when-are-two-interests-the-same) (Gen #6).
-- **One briefing per user per day.** `UNIQUE (user_id, as_of)` makes `brief generate --all` safe to re-run: it replaces the day's briefing rather than adding one. It changes once regenerate exists (see below).
-- **Citations are rows, not just links in the Markdown.** They make up the Briefing history, so a new briefing can leave out stories already sent (G13). Each row copies `user_id` and `as_of`, so the history lookup reads one index with no join.
-- **Citations hold `source_id` and `url` as plain values.** Index records live on their own Postgres server ([ADR 0001](adr/0001-postgres-records-qdrant-vectors.md)), so they can't be joined or given foreign keys.
-- **`profile_snapshot` is copied, not referenced.** A past briefing must still make sense after the profile changes. At about 200 bytes, a profile-versions table would save little and add joins.
-- **No cache in front of the App DB.** The morning peak is about 150 reads a second at 1M users, which one indexed Postgres handles. Briefings never change once written, so HTTP caching (ETag, `Cache-Control`) is the cheaper next step if ever needed.
 
-### Briefing storage
+## Briefing storage
 
-**Decision: a briefing is stored as its rendered Markdown, in a `text` column on the `briefing` row in Postgres. `briefing` and `briefing_citation` are partitioned by month on `as_of` from the first migration. No object storage (S3) for now.** The full research, with sources and a local test on Postgres 18, is in [briefing-storage-options.md](../decisions/briefing-storage-options.md).
+A briefing is stored as its rendered Markdown, in a `text` column on the `briefing` row in Postgres. `briefing` and `briefing_citation` are partitioned by month on `as_of` from the first migration. There is no object storage (S3) for now. The full research, with sources and a local test on Postgres 18, is in [briefing-storage-options.md](../decisions/briefing-storage-options.md).
 
-**Why Markdown, and not the JSON the writer returns.** The writer returns JSON, and code renders it to Markdown (Gen #16).
+### Store the rendered Markdown, not the writer's JSON
+
+The writer returns JSON, and code renders it to Markdown (Gen #16).
 
 - The Markdown is what the user saw. A briefing is a dated document, so its history should show it exactly as sent. Rendering stored JSON on every read would silently change old briefings whenever the template changes, and the code would have to render every past JSON format forever.
 - The structured parts that matter are already stored on their own: citations as rows, the profile as `profile_snapshot`. The rest of the JSON is the Markdown in another shape.
 - Storing both nearly doubles each row (8.8 KB against 4.7 KB in the test). Instead, the briefing points to its `run`, whose settings hold the prompt and renderer versions. If the raw JSON is wanted for evaluation, it belongs in the run log for a sample of users.
 
-**Why Postgres, and not S3.**
+### Store briefings in Postgres, not in object storage
 
 - The briefing and its citations save in one transaction. With S3 there are two writes and no shared transaction, so a crash can leave a file with no row or a row with no file.
-- It fits. Measured on Postgres 18, the Markdown compresses to 55–60% of its size, and a briefing with its 10 citation rows takes about 7 KB on disk. At 1M briefings a day that is about **7 GB a day, 210 GB a month and 2.5 TB a year**, which one Postgres server holds.
+- It fits. Measured on Postgres 18, the Markdown compresses to 55–60% of its size, and a briefing with its 10 citation rows took about 7 KB on disk. Copying each Source's title (75 bytes on average in the sample) and date into the citation rows adds about 0.8 KB, so about 7.8 KB in all (estimate). At 1M briefings a day that is about **8 GB a day and 235 GB a month**. With one month kept ([Retention](#keep-briefings-and-citations-for-one-month)), the App DB holds 235–470 GB of briefings at any time, which one Postgres server holds easily.
 - S3 is a poor fit for 5 KB files. One object per briefing costs about $165 a month in requests whatever the retention. The cheaper storage classes bill anything under 128 KB as 128 KB, and lifecycle rules won't move such small objects. S3 only becomes cheaper if briefings are kept longer than about 6.5 months on a Multi-AZ database (estimates from AWS list prices).
 - It keeps local development simple: no S3-compatible server in Compose. MinIO archived its open-source repository in April 2026.
 - Other systems with small text records read by key do the same. Discord, Slack and Notion keep message and document text in their databases, split by owner and time.
 - Storage cost doesn't drive this anyway. Both options cost a few hundred dollars a month at most, next to about $20,000 a day for generation.
 
-**Why partition by month from the start.**
+### Partition by month from the first migration
 
 - Retention becomes dropping a month's partition, which is instant, instead of deleting millions of rows.
-- Each partition stays small (about 117 GB of briefings and 92 GB of citations a month at the target), so vacuum and indexes stay manageable.
+- Each partition stays small (about 117 GB of briefings and 117 GB of citations a month at the target), so vacuum and indexes stay manageable.
 - Partitioning a large table later means rewriting it. At the start it costs nothing.
 - Postgres requires every primary key and unique rule on a partitioned table to include the partition key. So the primary key is `(as_of, id)` rather than `id`, and citations carry `as_of` so their foreign key can point at it. `UNIQUE (user_id, as_of)` already qualifies.
-- A lookup by `id` alone checks every month's index. That is fine here: API lookups always include the user, and there are 12 partitions a year.
-- The migration creates partitions for the demo month (May 2025) and the current months. A nightly job that creates future months and drops expired ones comes with retention.
+- A lookup by `id` alone checks every month's index. That is fine here: with one month kept there are only two or three partitions, so it is two or three quick index lookups.
+- The migration creates the partitioned tables but no monthly partitions. A nightly job makes sure the partitions for the `as_of` month and the month after exist, and drops expired months ([Retention](#keep-briefings-and-citations-for-one-month)). The seed command runs it once before loading the demo briefings.
+- The job takes the same `as_of` as every run, from the shared clock ([index-pipeline.md](../decisions/index-pipeline.md), decision 2), not the wall-clock date. In the demo the clock sits in May 2025, so the demo's months are the current ones and are never dropped.
 
-**Compression.** The column uses lz4 (`markdown text COMPRESSION lz4`). It was faster but about 9% bigger than Postgres's default (pglz) on the test text. Either is fine for one read per briefing; re-measure on real output once Generate runs.
+### Keep briefings and citations for one month
 
-**What would change this decision:**
+Briefings and citations follow the same one-month window as sources ([requirements.md](../decisions/requirements.md#assumptions)). The no-repeat history only needs one month of citations (Gen #26), and one rule for both tables means one drop removes a month of each.
+
+A month's partitions are dropped once every day in it is more than one month before `as_of`. So between one and two months are stored at any time: on 20 November, October and November are kept and September is dropped. The partition for a citation's month always holds its briefing too, so the foreign key never points at a dropped row.
+
+Keeping briefings longer is a product decision that needs no rework: the nightly job drops months later. Past about 6 months, see [What would change this decision](#what-would-change-this-decision).
+
+### Compress with lz4
+
+The column uses lz4 (`markdown text COMPRESSION lz4`). It was faster but about 9% bigger than Postgres's default (pglz) on the test text. Either is fine for one read per briefing; re-measure on real output once Generate runs.
+
+### What would change this decision
 
 - Keeping briefings for more than about 6 months at full scale, or several TB in the App DB. Then archive whole old partitions to object storage in large, batched files, not one file per briefing.
 - Backups, restores or replica lag dominated by briefing data.
@@ -165,56 +285,33 @@ erDiagram
 
 The `BriefingStore` interface hides all of this, so moving the bodies later is a new store implementation, not an API change.
 
-### Still open
+## Still open
 
-- **How long briefings are kept, and separately citations.** This is a product question, and the main input to size and cost. The no-repeat history only needs one month of citations (Gen #26). Partitioning means it can be decided later without rework.
-- **More than one briefing a day.** Regenerate or a cadence change would break `UNIQUE (user_id, as_of)`. It would become `(user_id, as_of, version)`, or a unique rule on the current briefing only.
 - **Where the retrieval log lives** (G12, Requirement 13). At about 5 interests × 30 candidates per user it could reach about 150M rows a day, far more than briefings. `run` holds only settings and metrics until this is decided.
 - **The interest matching rule** ([MIC-47](https://linear.app/micla-taskflow/issue/MIC-47/research-when-are-two-interests-the-same)), a cadence field on the Profile (MIC-25), and paging for the briefing list.
 - **Single-AZ or Multi-AZ, and how many read replicas,** once deployment is in scope.
 
-## Models
+## How this page stays current
+
+The Pydantic models in [backend/app/models.py](../backend/app/models.py) are the single definition of the data. FastAPI validates requests with them and builds the OpenAPI schema from them, and the stores return them. There is no second copy to keep in step.
+
+The [API models](#api-models) diagram and the [Model reference](#model-reference) are rebuilt from those models and the routes that use them:
+
+```bash
+cd backend && uv run python -m scripts.gen_data_model_doc
+```
+
+`uv run pytest` fails if a model or route changed and this page wasn't regenerated (`tests/test_data_model_doc.py`), so the page can't silently drift. Another test checks that every model has a docstring, because that docstring is its description here and in `/docs`.
+
+For the live API contract (every route, request and response), run the backend and open http://localhost:8000/docs.
+
+## Model reference
+
+Every Pydantic model the API uses today, field by field. Citations and the profile snapshot appear here once Generate adds them to `Briefing` ([Citations and the profile snapshot come with Generate](#citations-and-the-profile-snapshot-come-with-generate)). Tables the API never returns, such as `interest` and `run`, are only in the [App DB schema](#app-db-schema-decided-not-built-yet).
 
 <!-- BEGIN GENERATED: uv run python -m scripts.gen_data_model_doc -->
 
-_Generated from `backend/app/models.py` and the FastAPI routes. Do not edit by hand; edit the code and rerun the command above._
-
-```mermaid
-classDiagram
-    class Profile {
-        +str position
-        +list~str~ interests
-        +str location
-    }
-    class ProfileUpdate {
-        +str position
-        +str location
-        +list~str~ interests
-    }
-    class User {
-        +str id
-        +str name
-        +Profile profile
-    }
-    class UserSummary {
-        +str id
-        +str name
-    }
-    class BriefingSummary {
-        +str id
-        +date date
-        +str headline
-    }
-    class Briefing {
-        +str markdown
-    }
-    class ErrorResponse {
-        +str detail
-    }
-    ProfileUpdate ..> Profile : to_profile()
-    User *-- Profile : profile
-    BriefingSummary <|-- Briefing
-```
+_Generated from `backend/app/models.py` and the FastAPI routes. Do not edit by hand; edit the code and rerun `uv run python -m scripts.gen_data_model_doc`._
 
 ### Profile
 

@@ -173,7 +173,7 @@ flowchart LR
 | `GET /me/briefings/:id` | One past briefing | Built. The id is the date for now |
 | `GET /runs` | Index and generate runs with scores, cost and time, for the dashboard | Not built |
 | *later* `PUT /me/cadence` | Daily, weekdays or weekly, plus a timezone (MIC-25) | Later |
-| *later* `POST /me/briefings/regenerate` | Queue a new briefing. Needs B2 or B3 | Later |
+| *later* `POST /me/briefings/regenerate` | Queue a new briefing that replaces today's (at most one a day). Needs B2 or B3 | Later |
 
 ## 4. Frontend
 

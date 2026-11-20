@@ -27,13 +27,17 @@ Backend and UI come first as a walking skeleton: a FastAPI endpoint that returns
 
 ## Assumptions
 
-- **Briefings are built from public information; personalisation comes from the profile.** All 273 sources are public web pages (`source_type: "web_results"`, from 135 sites such as news outlets, gov.uk, cms.gov, fda.gov and EU institutions), and the task provides no private data such as emails or calendars. The profile (role, interests, location) decides which public sources are selected and how they are framed. Pulling in private data is listed as an optional extension (Requirement 11).
+- **Briefings are built from public information; personalisation comes from the profile.** All 273 sources are public and reached by URL (`source_type: "web_results"`, from 135 sites such as news outlets, gov.uk, cms.gov, fda.gov and EU institutions). Most are web pages, but 17 are documents, mostly PDFs such as GAO and CDC reports, bills and preprints, whose text the scraper has already extracted. The task provides no private data such as emails or calendars. The profile (role, interests, location) decides which public sources are selected and how they are framed. Pulling in private data is listed as an optional extension (Requirement 11).
 
 - **Users receive briefings repeatedly, and each one only covers what's new.** The brief describes a single briefing, but a product like this is read every morning (or every week). I assume each user has a cadence, and that a briefing never repeats a source, or a story, that the user was already sent (Requirement 12).
+
+- **A user gets at most one briefing a day.** Every cadence (daily, weekdays or weekly) fits that, so one briefing per user per day is a rule the App DB enforces, not a limit users will hit. If regenerating is built later, it replaces the day's briefing rather than adding a second one, and the replaced briefing's citations go with it. Supporting several briefings a day would mean a version column in the unique rule ([data-model.md](../docs/data-model.md#one-briefing-per-user-per-day)).
 
 - **The system is built for a large scale, not for the sample.** The design target is 1,000,000 users with about 5 interests each, retrieved per user, and 100,000 new sources a day kept for one month. Sizing is in [index-pipeline.md](index-pipeline.md).
 
 - **Data older than one month is no longer relevant.** Briefings only use the last month, so both the source records and their embeddings are deleted once they fall outside the window.
+
+- **Briefings and their citations are kept for one month too.** One window for everything keeps the job simple: a user's history shows about the last month of briefings, and the no-repeat check only looks back that far anyway (Gen #26). Briefings are stored in monthly partitions, so a month is dropped once all of it is older than the window. Between one and two months are stored at any time, about 235–470 GB at the target. Keeping them longer is a product decision that needs no rework, only dropping months later ([data-model.md](../docs/data-model.md#briefing-storage)).
 
 - **The demo runs on a shifted clock.** The sample's newest source is from 6 May 2025. Every run takes an `as_of` date, and for the demo the clock is moved back so that today lands on 6 May 2025. In production `as_of` is the real date.
 

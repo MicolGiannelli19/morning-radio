@@ -18,7 +18,7 @@ backend/
 │       ├── deps.py          Dependencies: which store to use, and the current user (access control)
 │       └── routes/          One router per resource: utils (health), login (stub), me
 ├── scripts/
-│   └── gen_data_model_doc.py  Regenerates the generated half of docs/data-model.md
+│   └── gen_data_model_doc.py  Regenerates the generated parts of docs/data-model.md
 ├── tests/                   Mirrors app/; conftest.py holds the shared client and fixtures
 ├── data/                    Seed data for the demo: users.json and briefings/<user>/<date>.md
 └── pyproject.toml           Dependencies (uv), ruff, mypy, pytest and coverage settings

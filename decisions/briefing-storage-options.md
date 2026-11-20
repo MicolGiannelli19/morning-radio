@@ -176,6 +176,8 @@ Assumptions: 1,000,000 briefings a day, 5 KB of Markdown each, 10 citations each
 | 3 months (90 days) | 90M | 900M | 450 GB | 351 + 276 = **about 630 GB** |
 | 1 year (365 days) | 365M | 3.65B | 1.83 TB | 1.42 + 1.12 = **about 2.5 TB** |
 
+These figures were measured before `briefing_citation` gained `title` and `published_at` columns. Copying them adds about 0.8 KB per briefing (titles are 75 bytes on average in the sample), so the settled schema needs about 7.8 KB per briefing, 8 GB a day and 235 GB a month. [data-model.md](../docs/data-model.md#store-briefings-in-postgres-not-in-object-storage) uses the updated figures.
+
 Two things stand out:
 
 - **Citations are almost half the total.** Moving only the Markdown to S3 leaves about 1.1 TB of citation rows after a year. Gen #26 proposes that the no-repeat history looks back only one month, and every briefing's Markdown already carries its Sources list. So citation rows older than the lookback could be dropped or rolled up for the dashboard. That saves about as much as moving the bodies.

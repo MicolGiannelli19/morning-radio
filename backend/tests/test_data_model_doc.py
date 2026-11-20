@@ -24,7 +24,9 @@ def test_check_fails_and_write_fixes_a_stale_doc(
 ) -> None:
     doc = tmp_path / "data-model.md"
     doc.write_text(
-        f"# Hand-written\n\n{gen.BEGIN}\nstale\n{gen.END}\n", encoding="utf-8"
+        f"# Hand-written\n\n{gen.DIAGRAM_BEGIN}\nold diagram\n{gen.DIAGRAM_END}\n"
+        f"\n## Middle\n\n{gen.BEGIN}\nstale\n{gen.END}\n",
+        encoding="utf-8",
     )
     monkeypatch.setattr(gen, "DOC", doc)
 
@@ -33,9 +35,16 @@ def test_check_fails_and_write_fixes_a_stale_doc(
     assert gen.main(["--check"]) == 0
     text = doc.read_text(encoding="utf-8")
     assert text.startswith("# Hand-written\n\n")
+    assert "## Middle" in text
+    assert "classDiagram" in text and "old diagram" not in text
     assert "### User" in text and "stale" not in text
 
 
 def test_doc_without_markers_is_an_error() -> None:
     with pytest.raises(ValueError, match="markers"):
         gen.render("# No markers here")
+
+
+def test_doc_missing_one_block_is_an_error() -> None:
+    with pytest.raises(ValueError, match="DIAGRAM"):
+        gen.render(f"{gen.BEGIN}\n{gen.END}\n")
