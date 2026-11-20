@@ -90,6 +90,8 @@ Follow these when adding or changing backend code. Each has a reason, so break o
 
 ## Testing
 
+The strategy for the whole system, and what is still to add, is in [testing.md](testing.md). This section covers the backend's tests as they are today.
+
 ```bash
 cd backend
 uv run pytest                    # tests, plus the coverage floor (95%)
