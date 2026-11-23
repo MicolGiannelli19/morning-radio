@@ -67,7 +67,7 @@ What I did, in order, and why. The detail is in the linked documents.
 - Built before the real stores, not after: the Postgres schema saves each source's status and check results, so those had to exist first.
 - Each check is one class and one entry in `checks.toml`, and adding one changes no pipeline code. A check with no entry is an error, so none is off by accident.
 - Found two problems that only appear once sources can be rejected, and fixed both: a malformed URL crashed the run, and an oversized copy of a page could displace a good one.
-- Web Risk is only an interface with a fake for now. With no key its check records itself as skipped.
+- Web Risk is only an interface with a fake for now. With no key its check records itself as skipped. Before a real one is added, the check moves after the unchanged-page skip or caches its answers, so unchanged pages aren't paid for every run.
 - Broke the code on purpose to check the tests. One change went unnoticed, because the code it broke was redundant, so I removed it.
 
 ## 10. Pipeline notebooks

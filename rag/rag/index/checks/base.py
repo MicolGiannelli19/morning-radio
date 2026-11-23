@@ -7,7 +7,7 @@ from typing import Any, ClassVar, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict
 
-from rag.index.checks.url_reputation import UrlReputation
+from rag.index.checks.url_reputation import UrlReputationService
 from rag.models import CheckResult, Source
 
 Hook = Literal["on_load", "after_clean", "after_enrich"]
@@ -30,11 +30,14 @@ class CheckSettings(BaseModel):
 class CheckServices:
     """The outside services checks may call. None means it isn't set up."""
 
-    url_reputation: UrlReputation | None = None
+    url_reputation: UrlReputationService | None = None
 
 
 class Check[S: CheckSettings](ABC):
-    """One rule, run at one hook. Its name is also its entry in `checks.toml`."""
+    """One condition a source must meet, run at one hook.
+
+    Its name is also its entry in `checks.toml`.
+    """
 
     name: ClassVar[str]
     hook: ClassVar[Hook]
@@ -53,7 +56,11 @@ class Check[S: CheckSettings](ABC):
         return CheckResult(self.name, "pass")
 
     def reject(self, reason: str = "") -> CheckResult:
-        """A permanent problem. The reason is the check's name unless it gives one."""
+        """A permanent problem. The reason is the check's name unless it gives one.
+
+        Checks that find the same problem give the same reason, so it is counted
+        once: `url_reputation` rejects as `unsafe_url`.
+        """
         return CheckResult(self.name, "reject", reason or self.name)
 
     def flag(self, reason: str = "") -> CheckResult:

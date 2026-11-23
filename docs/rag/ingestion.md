@@ -38,7 +38,7 @@ _In pictures: [1_load.ipynb](../../rag/notebooks/index/1_load.ipynb)_
 
 A `SourceLoader` reads raw sources. `JsonFileLoader` reads a JSON file of scraped pages, and the Collect pipeline (scraper) plugs in as another loader. The URL is normalised (lowercase host, no tracking parameters, no `#fragment`, no trailing slash), and the normalised URL gives the Source its id ([ADR 0002](../adr/0002-source-identity.md)).
 
-- **Checks (`on_load`):** no URL or no text, an unsafe URL (bad scheme, blocklisted domain, Web Risk match), text over the size limit. Without a Web Risk service set up, its check records itself as skipped, which holds nothing back.
+- **Checks (`on_load`):** no URL or no text, an unsafe URL (bad scheme or blocklisted domain), text over the size limit, and a URL that Web Risk lists as dangerous. The Web Risk check is separate (`url_reputation`), but it rejects as `unsafe_url` too. Without a Web Risk service set up, it records itself as skipped, which holds nothing back.
 - **Several copies of a page in one run:** the checks run before one is chosen, so a bad copy never displaces a good one.
 
 ### 2. Clean

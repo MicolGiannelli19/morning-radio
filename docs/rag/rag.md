@@ -69,6 +69,8 @@ uv run mypy rag brief tests
 | --- | --- | --- |
 | **Each stage** | `tests/index/test_*.py` | The stage's fake or simple implementation, through its `Protocol` |
 | **Checks** | `tests/index/checks/` | Each check on its own, how results become a status, and a config that must match the checks |
+| **Shared records** | `tests/test_models.py` | A status is written with its reason, and a check result says why unless it passed |
+| **Embedder** | `tests/test_embed.py` | The fake, through its `Protocol`: one unit-length vector per text, the same every time |
 | **Store contract**: every implementation behaves the same | `tests/test_stores.py` | The same tests run against every implementation, through parametrised fixtures. A real store joins the params |
 | **The whole Index run** | `tests/index/test_pipeline.py` | Every stage's stand-in over `tests/fixtures/index/sources_small.json`: counts, statuses, and running twice |
 | **The command** | `tests/brief/test_cli.py` | `main()` with arguments: printed counts, the saved run record, and each clock option |
