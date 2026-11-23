@@ -137,7 +137,7 @@ Every box sits behind an interface and has an offline fake for tests. The Index 
 
 Conventions, testing and the status of each backend concern are in [backend.md](backend.md). The data model is in [data-model.md](data-model.md), and the per-user API in [ADR 0004](adr/0004-per-user-api-under-me.md).
 
-The routes live under `/me`, so a user can only ever reach their own data. Access control is one `current_user` dependency: for now a stub that reads an `X-User-Id` header, with real auth later. All routes are served under the `/api/v1` prefix. The walking skeleton builds these routes. Until the App DB exists, they read files through `UserStore` and `BriefingStore` interfaces, and Postgres replaces the files behind the same interfaces.
+The routes live under `/me`, so a user can only ever reach their own data. Access control is one `current_user` dependency: for now a stub that reads an `X-User-Id` header, with real auth later. All routes are served under the `/api/v1` prefix. The `/me` routes read and write through the `UserStore` and `BriefingStore` interfaces, so the file stores can give way to Postgres (the App DB) without changing a route ([ADR 0005](adr/0005-storage-behind-interfaces.md)).
 
 ```mermaid
 flowchart LR
@@ -147,11 +147,11 @@ flowchart LR
         AUTH --> BR["GET /me/briefings<br/>GET /me/briefings/latest<br/>GET /me/briefings/:id"]
         AUTH -.-> LATER["later: PUT /me/cadence<br/>POST /me/briefings/regenerate"]
         HEALTH["GET /health"]
-        RUNS["GET /runs"]
+        RUNS["later: GET /runs"]
     end
     ME & BR --> DB[("App DB · POSTGRES relational")]
-    RUNS --> DB
-    DASH["Eval dashboard"] --> RUNS
+    RUNS -.-> DB
+    DASH["Eval dashboard"] -.-> RUNS
 
     class UI,DASH ui
     class AUTH,ME,BR,HEALTH,RUNS,LATER api
@@ -160,20 +160,21 @@ flowchart LR
     classDef api fill:#dcfce7,stroke:#15803d,color:#052e16
     classDef store fill:#fef3c7,stroke:#b45309,color:#3b2005
     style LATER stroke-dasharray: 5 5
+    style RUNS stroke-dasharray: 5 5
 ```
 
-| Endpoint | What it does | Status |
-|---|---|---|
-| `GET /health` | Liveness check, used by the testing skill | Built |
-| `GET /login/users` | Stub login only: the ids and names you can sign in as. Removed with real auth | Built |
-| `GET /me` | The current user and their profile | Built |
-| `PUT /me/profile` | Edit position, interests and location. Applies from the next briefing | Built |
-| `GET /me/briefings` | List past briefings: date and headline | Built, no paging yet |
-| `GET /me/briefings/latest` | Today's briefing: Markdown, citations and profile snapshot | Built, Markdown only. Citations and snapshot come with Generate |
-| `GET /me/briefings/:id` | One past briefing | Built. The id is the date for now |
-| `GET /runs` | Index and generate runs with scores, cost and time, for the dashboard | Not built |
-| *later* `PUT /me/cadence` | Daily, weekdays or weekly, plus a timezone (MIC-25) | Later |
-| *later* `POST /me/briefings/regenerate` | Queue a new briefing that replaces today's (at most one a day). Needs B2 or B3 | Later |
+| Endpoint | What it does |
+|---|---|
+| `GET /health` | Liveness check, used by the testing skill |
+| `GET /login/users` | Stub login only: the ids and names you can sign in as. Removed with real auth |
+| `GET /me` | The current user and their profile |
+| `PUT /me/profile` | Edit position, interests and location. Applies from the next briefing |
+| `GET /me/briefings` | List past briefings: date and headline. Not paged |
+| `GET /me/briefings/latest` | Today's briefing, as Markdown. *Later* also its citations and profile snapshot |
+| `GET /me/briefings/:id` | One past briefing. Treat the id as an opaque string |
+| *later* `GET /runs` | Index and generate runs with scores, cost and time, for the dashboard |
+| *later* `PUT /me/cadence` | Daily, weekdays or weekly, plus a timezone |
+| *later* `POST /me/briefings/regenerate` | Queue a new briefing that replaces today's (at most one a day). Needs B2 or B3 |
 
 ## 4. Frontend
 
@@ -199,7 +200,7 @@ flowchart LR
 
 User actions: choose a user, read today's briefing, open a cited source, browse and read past briefings, view and edit the profile. Later: set cadence, regenerate.
 
-Built in the walking skeleton (React, Vite and TypeScript): every action, including editing the profile on its own page (`#/profile`). A refresh signs you out, and past briefings have no URL of their own yet; a router fixes both once there are more screens.
+It uses React, Vite and TypeScript. The profile has its own page (`#/profile`). There is no router: a refresh signs you out, and past briefings have no URL of their own.
 
 - **Briefing Markdown is rendered without raw HTML**, because it quotes scraped web pages.
 - **Seed briefings are labelled as placeholders** and cite `example.com`, so nothing invented can be mistaken for real output.

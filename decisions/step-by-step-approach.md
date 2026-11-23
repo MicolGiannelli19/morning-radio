@@ -42,6 +42,7 @@ What I did, in order, and why. The detail is in the linked documents.
 ## 6. Index and Generate design
 
 - Compared options for storage, search, cleaning, dating, retrieval and frameworks ([rag-pipeline-options.md](rag-pipeline-options.md)), then settled every Index decision ([index-pipeline.md](index-pipeline.md)).
+- Checked which formats the sample contains: 256 web pages and 17 PDFs, all already extracted to text. Index supports text only, and the formats left out are listed as an assumption ([requirements.md](requirements.md#assumptions)). What the PDFs need (titles, dates, cleaning, long documents) is added to MIC-34, 37, 40 and 45.
 - Three ADRs:
   - [0001](../docs/adr/0001-postgres-records-qdrant-vectors.md): Postgres for source records, Qdrant for vectors
   - [0002](../docs/adr/0002-source-identity.md): a source is identified by its normalised URL, and changes are found with a hash of its cleaned text
@@ -70,7 +71,13 @@ What I did, in order, and why. The detail is in the linked documents.
 - Web Risk is only an interface with a fake for now. With no key its check records itself as skipped. Before a real one is added, the check moves after the unchanged-page skip or caches its answers, so unchanged pages aren't paid for every run.
 - Broke the code on purpose to check the tests. One change went unnoticed, because the code it broke was redundant, so I removed it.
 
+## 10. Pipeline notebooks
+
+- One notebook per Index step, each with pictures made by running the real code on made-up sources ([overview.ipynb](../rag/notebooks/index/overview.ipynb)). Stand-ins are labelled.
+- `pytest` runs them and compares the saved values, so they can't drift from the code. Pictures aren't compared, because their pixels differ between machines.
+- Updating the text and the stand-in labels with the code is a written rule ([rag.md](../docs/rag/rag.md#rules)), because a test can't check them. `rag/CLAUDE.md` points agents working in that folder to it.
+
 ## Next
 
-- Real cleaning (MIC-34), dating, enrichment and embeddings, with the real stores (MIC-32) alongside.
-- The Generate pipeline, the App DB and the evaluation dashboard.
+- Real cleaning (MIC-34), dating, enrichment and embeddings, with the real stores (MIC-32) alongside. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
+- The Generate pipeline, the App DB and the evaluation dashboard. Generate starts with a search method on `VectorStore`, with contract tests.

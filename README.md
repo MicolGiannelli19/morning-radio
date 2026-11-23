@@ -25,7 +25,8 @@ Issues live there; code and pull requests stay on GitHub.
 | [docs/architecture.md](docs/architecture.md) | One-page architecture: diagrams, what's decided, what's open |
 | [docs/backend.md](docs/backend.md) | Backend layout, conventions, testing, and the status of each core backend decision |
 | [docs/rag/rag.md](docs/rag/rag.md) | RAG pipeline layout, rules, how to run `brief` and how it is tested |
-| [docs/rag/ingestion.md](docs/rag/ingestion.md) | The steps of ingestion (the Index pipeline), at a high level, and what is built |
+| [docs/rag/ingestion.md](docs/rag/ingestion.md) | The steps of ingestion (the Index pipeline), at a high level |
+| [rag/notebooks/index/](rag/notebooks/index/overview.ipynb) | The Index pipeline in pictures: an overview, and one notebook per step |
 | [docs/rag/retrieval.md](docs/rag/retrieval.md) | The steps of retrieval (the first half of Generate), at a high level, and what is still open |
 | [docs/ci-and-testing/testing.md](docs/ci-and-testing/testing.md) | How the project is tested, what each test covers, and where to see coverage |
 | [docs/data-model.md](docs/data-model.md) | The data model, with decisions; its model reference is generated from the code |

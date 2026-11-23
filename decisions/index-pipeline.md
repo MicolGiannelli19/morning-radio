@@ -32,6 +32,11 @@ What the sample shows about the raw text:
 - Some pages are longer than the embedding model's limit of 8,192 tokens (56 of 273).
 - The same URL can appear more than once with different text (5 of 273). In the sample these are the same article scraped twice with different amounts of page clutter, not real revisions.
 - Not every source is a web page. 17 of 273 are documents, mostly PDFs (GAO, CDC and CMS reports, bills, an EU regulation proposal, arXiv and medRxiv preprints), found by the URL alone, so a few more may be hidden behind URLs that don't say so. Their `text` is already extracted to Markdown, with headings, image links and some LaTeX, so Index treats them as text like any other source. They are about five times longer (median 68K characters against 14K for web pages), and about 9 of the 17 run past the 15-chunk cap (decision 14), so only their first part is indexed (estimate, at about 4 characters a token).
+- Those 17 documents differ from web pages in other ways too:
+  - Their title is just the URL and their description is empty. No other source has its URL as the title (one web page has a blank title). This finds documents better than the file extension, which finds only 14 of the 17.
+  - Only 3 of the 17 have a full date in the URL. Some near the top of the text name only a month ("April 2025").
+  - Some have lines wrapped mid-sentence, so a very short line can be real text.
+  - One (the ELTI brochure) is partly garbled by its extraction: at least 95 of its 1,449 lines contain control characters. Most of the rest reads normally.
 - There is no published-date field. Some sources have the date in the URL (39 of 273), and many more have it near the top of the text (142 of 273).
 
 **Output:**
@@ -183,8 +188,10 @@ These are listed in the Additional features section of [requirements.md](require
 - Per-site cleaning rules.
 - A continuous worker that sends batches every few hours.
 - pgvector and Pinecone implementations of `VectorStore`.
+- More source formats, and a chunk rule for long documents.
 
 ## Out of scope for now
 
 - The Collect pipeline (scraping) itself, including virus scanning of downloaded files.
+- Opening files: extracting text from PDFs, Office files, audio, video or images, and fetching files that pages link to. Index takes text only. What isn't supported is listed in [requirements.md](requirements.md#assumptions).
 - Exporting to a warehouse or Parquet files for analytics.
