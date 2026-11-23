@@ -70,6 +70,11 @@ What I did, in order, and why. The detail is in the linked documents.
 - Web Risk is only an interface with a fake for now. With no key its check records itself as skipped.
 - Broke the code on purpose to check the tests. One change went unnoticed, because the code it broke was redundant, so I removed it.
 
+## 10. Pipeline notebooks
+
+- One notebook per Index step, each with pictures made by running the real code on made-up sources ([overview.ipynb](../rag/notebooks/index/overview.ipynb)). Stand-ins are labelled.
+- `pytest` runs them and compares the saved values, so they can't drift from the code. Pictures aren't compared, because their pixels differ between machines.
+
 ## Next
 
 - Real cleaning (MIC-34), dating, enrichment and embeddings, with the real stores (MIC-32) alongside.
