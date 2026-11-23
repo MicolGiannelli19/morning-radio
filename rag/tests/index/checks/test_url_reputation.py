@@ -1,4 +1,4 @@
-"""Contract tests: every `UrlReputation` must pass these.
+"""Contract tests: every `UrlReputationService` must pass these.
 
 Add a real implementation to the fixture params and it runs the same tests.
 """
@@ -8,17 +8,17 @@ from collections.abc import Callable
 import pytest
 
 from rag.index.checks.url_reputation import (
-    FakeUrlReputation,
+    FakeUrlReputationService,
     ReputationUnavailable,
-    UrlReputation,
+    UrlReputationService,
 )
 
 DANGEROUS = "https://malware.example.com/a"
 
-Factory = Callable[..., UrlReputation]
+Factory = Callable[..., UrlReputationService]
 
 
-@pytest.fixture(params=[FakeUrlReputation])
+@pytest.fixture(params=[FakeUrlReputationService])
 def factory(request: pytest.FixtureRequest) -> Factory:
     made: Factory = request.param
     return made

@@ -83,7 +83,7 @@ class TooLarge(Check[TooLargeSettings]):
 
 
 @registry.register
-class UrlReputationCheck(Check[CheckSettings]):
+class UrlReputation(Check[CheckSettings]):
     """A URL that Google Web Risk lists as dangerous. Same reason as `unsafe_url`."""
 
     name = "url_reputation"

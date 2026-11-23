@@ -55,7 +55,7 @@ Things noted while designing that are worth doing later, but are not built now. 
 - **Continuous batches.** Index runs once a day and uses the Batch API, with direct calls after a deadline. If news from the same day matters later, a worker can send batches every few hours instead.
 - **Batch API for enrichment.** Already the production default (about half the cost of direct calls), so it's listed here only so the demo's use of direct calls isn't mistaken for the production setup.
 - **Non-English sources.** They are kept, summarised in English, and their language is recorded. A config switch can reject them if briefing quality suffers.
-- **URL reputation.** Google Web Risk checks every source URL, behind the checks package. It needs a paid key; without one the check is skipped and recorded.
+- **URL reputation.** Google Web Risk checks every source URL, behind the checks package. It needs a paid key; without one the check records itself as skipped.
 - **More vector stores.** pgvector (for small setups) and Pinecone implementations of `VectorStore`, each passing the shared contract tests.
 - **Virus scanning.** Only needed once the Collect pipeline downloads files such as PDFs, and it belongs there, not in Index.
 

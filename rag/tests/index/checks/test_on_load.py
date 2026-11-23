@@ -12,9 +12,12 @@ from rag.index.checks.on_load import (
     TooLargeSettings,
     UnsafeUrl,
     UnsafeUrlSettings,
-    UrlReputationCheck,
+    UrlReputation,
 )
-from rag.index.checks.url_reputation import FakeUrlReputation, UrlReputation
+from rag.index.checks.url_reputation import (
+    FakeUrlReputationService,
+    UrlReputationService,
+)
 from rag.index.urls import normalise_url
 from rag.models import CheckResult, Source
 
@@ -35,8 +38,8 @@ def unsafe_url(*blocklist: str) -> UnsafeUrl:
     return UnsafeUrl(settings, NO_SERVICES)
 
 
-def reputation(service: UrlReputation | None) -> UrlReputationCheck:
-    return UrlReputationCheck(ON, CheckServices(url_reputation=service))
+def reputation(service: UrlReputationService | None) -> UrlReputation:
+    return UrlReputation(ON, CheckServices(url_reputation=service))
 
 
 @pytest.mark.parametrize(
@@ -45,7 +48,7 @@ def reputation(service: UrlReputation | None) -> UrlReputationCheck:
         InvalidInput(ON, NO_SERVICES),
         unsafe_url("evil.com"),
         TooLarge(TooLargeSettings(enabled=True, max_chars=100), NO_SERVICES),
-        reputation(FakeUrlReputation()),
+        reputation(FakeUrlReputationService()),
     ],
     ids=lambda check: check.name,
 )
@@ -126,7 +129,7 @@ def test_text_over_the_limit_is_too_large_and_text_at_it_is_not() -> None:
 
 
 def test_a_url_with_a_bad_reputation_is_rejected_as_unsafe() -> None:
-    check = reputation(FakeUrlReputation(["https://example.com/a"]))
+    check = reputation(FakeUrlReputationService(["https://example.com/a"]))
     assert check.run(source()) == CheckResult("url_reputation", "reject", "unsafe_url")
 
 
@@ -137,7 +140,7 @@ def test_without_a_reputation_service_the_check_records_itself_as_skipped() -> N
 
 
 def test_an_unavailable_reputation_service_is_a_temporary_failure() -> None:
-    check = reputation(FakeUrlReputation(unavailable=True))
+    check = reputation(FakeUrlReputationService(unavailable=True))
     assert check.run(source()) == CheckResult(
         "url_reputation", "fail", "url_reputation_unavailable"
     )

@@ -119,13 +119,14 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 | `failed:<reason>` | A temporary error: timeout, rate limit, server error, malformed LLM output | Retried in later runs with growing delays |
 | `dead` | Failed 3 times | Shown on the dashboard. `brief index --retry-dead` re-queues it after a fix |
 
-26. **The checks:**
+26. **The checks.** The reason for a rejection or a flag is the check's name, unless the table gives another:
 
 | Check | Hook | Result |
 |---|---|---|
 | `invalid_input`: no URL or no text | `on_load` | reject |
-| `unsafe_url`: a scheme other than `http`/`https`, a blocklisted domain, or a Google Web Risk match | `on_load` | reject |
+| `unsafe_url`: a scheme other than `http`/`https`, or a blocklisted domain | `on_load` | reject |
 | `too_large`: raw text over the size limit | `on_load` | reject |
+| `url_reputation` (paid): a URL Google Web Risk lists as dangerous | `on_load` | reject as `unsafe_url`. If Web Risk can't answer, fail as `url_reputation_unavailable` |
 | `extraction_failed`: too little text left after cleaning (paywall stubs, cookie walls, 404 pages) | `after_clean` | reject |
 | Moderation (`omni-moderation-latest`, free): categories news never needs, such as sexual content involving minors | `after_clean` | reject |
 | Moderation: categories news legitimately covers, such as violence or self-harm statistics | `after_clean` | flag |
@@ -134,7 +135,7 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 | `undated`: no date from any method | `after_enrich` | reject |
 | `suspected_injection`: the page contains instructions aimed at an LLM | `after_enrich` | flag |
 
-Links inside the cleaned text that use any scheme other than `http`/`https` (the sample has `javascript:` links) are removed during cleaning. Moderation scores are stored so thresholds can be tuned on the dashboard. Web Risk needs a paid key (the free Safe Browsing Lookup API is for non-commercial use only). With no key configured, the check records itself as skipped instead of failing. Virus scanning is not needed here, because Index only handles text it never runs or opens. It belongs to the Collect pipeline once that downloads files such as PDFs.
+Links inside the cleaned text that use any scheme other than `http`/`https` (the sample has `javascript:` links) are removed during cleaning. Moderation scores are stored so thresholds can be tuned on the dashboard. Web Risk needs a paid key (the free Safe Browsing Lookup API is for non-commercial use only). With no key configured, the check records itself as skipped instead of failing. Before a real Web Risk client is added, `url_reputation` must move after the unchanged-page skip or cache its answers: at `on_load` it runs on every source in every run, so unchanged pages would be paid for each time. Virus scanning is not needed here, because Index only handles text it never runs or opens. It belongs to the Collect pipeline once that downloads files such as PDFs.
 
 27. **Source text is always treated as data.** It is wrapped in delimiters, the LLM returns structured output, and the briefing writer can only cite from a fixed list of ids (Gen #16). This is the main defence against prompt injection; the `suspected_injection` flag is the second.
 28. **Each rejection reason has an owner.** If one domain's `extraction_failed` rate suddenly rises, the site has probably changed its layout, which means a per-site cleaner rule. If the `dead` count or any rejection rate moves well away from its usual level, the dashboard alerts.
@@ -145,7 +146,7 @@ The free checks come first, then the cheap ones, then the paid steps.
 
 ```
 1. Load            SourceLoader → normalise URL
-   checks.on_load  invalid_input · unsafe_url (scheme, blocklist, Web Risk) · too_large
+   checks.on_load  invalid_input · unsafe_url (scheme, blocklist) · too_large · url_reputation (Web Risk)
 2. Clean           line rules → cleaned_text → content hash
                    same URL + same hash → skipped (no cost)
    checks.after_clean  extraction_failed · moderation (reject or flag)

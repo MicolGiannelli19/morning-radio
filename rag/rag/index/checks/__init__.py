@@ -1,4 +1,4 @@
-"""Source checks (ADR 0003, I13): every rule that decides a source can't be used.
+"""Source checks (ADR 0003, I13): everything that decides whether a source can be used.
 
 The pipeline calls `Checks.run(hook, source)` at three fixed points and nothing
 else. To add a check, write a `Check` class registered with `@registry.register`

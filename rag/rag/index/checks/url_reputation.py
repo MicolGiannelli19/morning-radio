@@ -1,7 +1,9 @@
 """Whether a URL is known to be dangerous (decision 26).
 
 Google Web Risk will be the real implementation. It needs a paid key, so until
-one is set up the check that uses this records itself as skipped.
+one is set up the check that uses this records itself as skipped. Before a real
+client is added, the check must move after the unchanged-page skip or cache its
+answers, or every unchanged page is paid for in every run.
 """
 
 from collections.abc import Iterable
@@ -12,7 +14,7 @@ class ReputationUnavailable(Exception):
     """The service couldn't answer now: a timeout, rate limit or server error."""
 
 
-class UrlReputation(Protocol):
+class UrlReputationService(Protocol):
     def is_dangerous(self, url: str) -> bool:
         """Whether the service lists this URL as dangerous.
 
@@ -21,7 +23,7 @@ class UrlReputation(Protocol):
         ...
 
 
-class FakeUrlReputation:
+class FakeUrlReputationService:
     """Offline fake: the URLs it was given are dangerous, and no others."""
 
     def __init__(
