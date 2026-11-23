@@ -145,7 +145,7 @@ def test_a_page_that_changed_since_the_last_run_replaces_the_old_version(
     assert found.cleaned_text == "New text."
 
 
-def test_a_page_that_changes_keeps_the_as_of_date_it_was_first_seen(
+def test_a_source_that_changes_keeps_the_as_of_date_it_was_first_seen(
     pipeline: IndexPipeline, records: InMemorySourceRecordStore
 ) -> None:
     url = "https://example.com/story"

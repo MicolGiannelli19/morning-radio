@@ -53,7 +53,7 @@ The date a source was first published, taken from the page itself and never gues
 _Avoid_: date, timestamp, created date
 
 **First seen**:
-The as-of date of the run that first loaded a source. It is not a published date, and only decides when an undated source expires.
+The earliest as-of date of the runs that loaded a source. It is not a published date, and only decides when an undated source expires.
 _Avoid_: created date, scraped date
 
 **Undated source**:

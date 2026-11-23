@@ -53,6 +53,7 @@ def offline_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
     """Whatever the developer's `.env` says, `brief` uses the in-memory stores."""
     monkeypatch.setattr(settings, "INDEX_DATABASE_URL", None)
     monkeypatch.setattr(settings, "QDRANT_URL", None)
+    monkeypatch.setattr(settings, "QDRANT_API_KEY", None)
 
 
 @pytest.fixture(scope="session")

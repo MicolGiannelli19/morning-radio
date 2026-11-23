@@ -4,8 +4,12 @@ Index writes them and Generate searches them. Postgres holds the records and is
 the source of truth; Qdrant holds the vectors. Both sit behind these
 interfaces, and every implementation must pass the contract tests in
 `tests/test_stores.py`.
+
+Ids are UUIDs, written as strings. Text comes from untrusted sources, so a store
+replaces a character it can't hold rather than refusing the source.
 """
 
+import re
 from collections.abc import Collection, Sequence
 from dataclasses import replace
 from datetime import date
@@ -26,8 +30,6 @@ class SourceRecordStore(Protocol):
 
         The earliest `first_seen_at` is kept, so a newer copy of a page doesn't
         restart its month. A source that has none is refused with `ValueError`.
-        Text comes from untrusted pages, so a character the store can't hold is
-        replaced rather than refused.
         """
         ...
 
@@ -38,7 +40,7 @@ class VectorStore(Protocol):
 
         New vectors are upserted by id first and stale ones removed after, so a
         failure part-way never leaves the source with fewer vectors than before.
-        Vectors have unit length, and are kept as 32-bit floats.
+        Vectors have unit length, and may be kept as 32-bit floats.
         """
         ...
 
@@ -64,6 +66,15 @@ class VectorStore(Protocol):
         given. Undated and flagged vectors are never found.
         """
         ...
+
+
+# A NUL, or half of a UTF-16 pair. JSON can hold both, and most stores can't.
+_UNSTORABLE = re.compile("[\x00\ud800-\udfff]")
+
+
+def storable(text: str) -> str:
+    """The text without the characters a store may refuse."""
+    return _UNSTORABLE.sub("\ufffd", text)
 
 
 def require_first_seen_at(source: Source) -> date:

@@ -42,7 +42,7 @@ rag/                          its own uv project, venv and image
 - **Only the store implementations import a database client** (`psycopg`, `qdrant_client`). `tests/test_boundaries.py` checks this.
 - **A new field of `Source` needs a migration.** Each field has the column of the same name, so a field with no column fails the contract tests. A migration that has been merged is never edited: add the next number. They are plain SQL, applied in order and all together.
 - **A run asks the clock once.** `brief` gets the as-of date and passes it in, and no stage reads the system date.
-- **One `Settings` object** (`brief/config.py`) reads the environment. Secrets such as `OPENAI_API_KEY` come only from the environment or the git-ignored `.env`.
+- **One `Settings` object** (`brief/config.py`) reads the environment. The tests read their own variables, in `tests/conftest.py`. Secrets such as `OPENAI_API_KEY` come only from the environment or the git-ignored `.env`.
 - **Notebooks change with the code.** A change to a pipeline step updates its notebook in the same commit. `pytest` fails on stale outputs, but these are checked by hand:
   - the text, headings and links still describe the step
   - source files come from `mock_data/`, never from `tests/fixtures/` or the sample, so a notebook and a test can change without each other. Everything in it is made up
@@ -102,6 +102,6 @@ uv run mypy rag brief tests
 | **Notebooks** | `tests/test_notebooks.py` | Each notebook runs, and its saved values are current. Pixels aren't compared |
 | **Boundaries** | `tests/test_boundaries.py` | The `rag` package never imports `brief`, nothing imports the app or a web framework, and only the store implementations import a database client |
 
-The tests of the real stores make a database and collections of their own and remove them, so they are safe to run next to a real index. They never use the stores in `.env`. `REQUIRE_STORES=1` makes a missing store an error instead of a skip, as `make test` and CI do.
+The tests of the real stores make a database and collections of their own and remove them, so they are safe to run next to a real index. They never touch the database and the collection that `.env` names. `REQUIRE_STORES=1` makes a missing store an error instead of a skip, as `make test` and CI do.
 
 The rules for tests are the backend's ([backend.md](../backend.md#testing)): no network beyond the stores on this machine, files in `tmp_path`, nothing written to `backend/data`, and test names that state the behaviour.

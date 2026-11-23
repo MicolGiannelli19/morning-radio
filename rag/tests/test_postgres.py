@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
+from traceback import format_exception
 
 import pytest
 
@@ -65,6 +66,15 @@ class TestMigrations:
             assert fine == {"t": None}
 
 
+def test_a_url_that_is_not_valid_is_not_repeated_in_the_error() -> None:
+    """It may hold a password, and an error can end up in a log."""
+    url = "postgres//index:secret@db/index"
+    with pytest.raises(ValueError, match="not a valid Postgres URL") as error:
+        postgres.connect(url)
+
+    assert "secret" not in "".join(format_exception(error.value))
+
+
 class TestPartitions:
     def test_sources_published_in_one_week_share_a_partition(
         self, database: Connection
@@ -109,7 +119,7 @@ class TestPartitions:
         }
 
     def test_a_week_can_be_dropped_and_used_again(self, database: Connection) -> None:
-        """As the nightly expiry job will, while a run is going on."""
+        """The nightly expiry job will drop weeks (MIC-36)."""
         records = PostgresSourceRecordStore(database)
         records.upsert(source(published_at=date(2025, 5, 5)))
         database.execute("DROP TABLE source_2025_w19")

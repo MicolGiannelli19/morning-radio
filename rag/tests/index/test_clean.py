@@ -207,6 +207,11 @@ def test_a_footnote_is_not_a_link_definition() -> None:
         "**Sign up** for our weekly e-mail alerts and never miss a story.",
         "Our best stories, delivered straight to your inbox.",
         "### Newsletters",
+        # Banners whose sentence is short and says nothing to the reader.
+        "We use cookies.",
+        "We use cookies to improve this site.",
+        # From the sample: the reader agrees in the continuous tense.
+        "By continuing to browse the site you are agreeing to our use of cookies.",
     ],
 )
 def test_cookie_and_newsletter_text_is_dropped(line: str) -> None:
@@ -222,6 +227,21 @@ def test_cookie_and_newsletter_text_is_dropped(line: str) -> None:
         "Google's assistant can now summarise the emails in your inbox.",
         "The publisher's newsletter has two million subscribers.",
         "Schools can sign up to the charter until the end of the year.",
+        # A banner's own words, in a sentence that reports on them (MIC-48).
+        "By using cookies, advertisers can track users across sites, the regulator said.",
+        "By continuing to collect cookies without consent, Google broke the law, the court ruled.",
+        "Marketing cookies are being phased out by Chrome next year, Google confirmed.",
+        "These cookies are the target of the EU's new ePrivacy regulation.",
+        "Accept all cookies buttons must now sit next to a reject button, the EDPB said.",
+        "We use cookies, Meta admitted in a filing, to profile teenagers.",
+        "The cookie is set by the ad server and used to track you across the web.",
+        "Register to vote by Friday, election officials urged, as e-mails reminded residents.",
+        "Sign up rates for the bank's new email alerts doubled after the outage.",
+        "Subscribe to our newsletter campaigns grew 40% at the Guardian last year, it reported.",
+        "The scam emails were delivered straight to your inbox by a botnet, police said.",
+        # "our" and "us" are the site's own words, but news uses them too.
+        "We use cookies to track our readers, the paper's editor admitted in court.",
+        "This site uses cookies lawfully, the court told us in its ruling today.",
     ],
 )
 def test_news_about_cookies_and_newsletters_is_kept(line: str) -> None:
@@ -302,6 +322,36 @@ def test_a_list_of_only_short_items_is_a_menu() -> None:
     assert clean(f"{PROSE}\n\n- Home\n- News\n- Sport") == PROSE
 
 
+@pytest.mark.parametrize(
+    "line", ["He resigned.", "She won!", "Why now?", "市议会批准。"]
+)
+def test_a_short_line_that_ends_a_sentence_is_text(line: str) -> None:
+    assert survives(line)
+
+
+@pytest.mark.parametrize("line", ["Follow us:", "More;", "Jane Doe", "LONDON"])
+def test_a_short_line_that_does_not_end_a_sentence_is_still_dropped(line: str) -> None:
+    assert not survives(line)
+
+
+def test_a_list_of_only_short_items_after_a_colon_is_not_a_menu() -> None:
+    text = "The council agreed three things:\n\n- Lower costs\n- More staff\n- Fewer errors"
+    assert clean(text) == text
+
+
+@pytest.mark.parametrize(
+    "header",
+    ["Manage your cookie settings:", "Menu:"],  # Dropped as clutter, and as short.
+)
+def test_a_dropped_line_cannot_promise_a_list(header: str) -> None:
+    assert clean(f"{PROSE}\n\n{header}\n- Home\n- News") == PROSE
+
+
+def test_a_colon_promises_only_the_list_that_follows_it() -> None:
+    text = f"The council agreed on this:\n\n- Lower costs\n\n{PROSE}\n\n- Home\n- News"
+    assert clean(text) == f"The council agreed on this:\n\n- Lower costs\n\n{PROSE}"
+
+
 # Garbled text
 
 
@@ -311,9 +361,40 @@ def test_a_garbled_line_is_dropped_and_the_lines_around_it_stay() -> None:
 
 
 def test_a_stray_control_character_does_not_cost_the_paragraph() -> None:
-    assert clean(f"{PROSE} It wasn\x92t close. {PROSE}") == (
+    assert clean(f"{PROSE} It wasn\x01t close. {PROSE}") == (
         f"{PROSE} It wasnt close. {PROSE}"
     )
+
+
+@pytest.mark.parametrize(
+    ("text", "mended"),
+    [
+        # 31 characters: short enough that one stray would have made it garbled.
+        ("He said it wasn\x92t close at all.", "He said it wasn’t close at all."),
+        (
+            "From 2020\x962025 the council spent more.",
+            "From 2020–2025 the council spent more.",
+        ),
+        (
+            "\x93We were wrong,\x94 the leader said.",
+            "“We were wrong,” the leader said.",
+        ),
+        ("A dash\x97and another\x96in one line.", "A dash—and another–in one line."),
+    ],
+)
+def test_a_quote_or_dash_written_in_windows_1252_is_read_as_one(
+    text: str, mended: str
+) -> None:
+    assert clean(text) == mended
+
+
+# The least garbled line of the sample's brochure: 40 characters, one of them a
+# control character. … Œ ƒ are what the garbling is made of, not stray quotes.
+LEAST_GARBLED = "Me ̈eÛÛa ́e: i} §¹a ̈ ́ie ̈e ¬\x83a ̈ ́che"
+
+
+def test_the_rest_of_the_windows_1252_range_still_marks_a_line_as_garbled() -> None:
+    assert clean("\n".join([PROSE, LEAST_GARBLED, PROSE])) == f"{PROSE}\n\n{PROSE}"
 
 
 @pytest.mark.parametrize("end", ["\r\n", "\r", "\f"])
@@ -387,6 +468,17 @@ def test_a_change_to_the_rules_of_a_site_changes_the_version() -> None:
         "<a:",
         "* ",
         "- a\n\n",
+        "a:\n- b\n",  # A colon leading into a list of short items.
+        # Lines just under CLUTTER_LINE, the widest the cookie and form patterns
+        # are ever searched on, where their two bounded spans multiply.
+        "subscribe to our " * 35 + "\n",
+        "we use cookies " * 39 + "\n",
+        "by using cookies you " * 28 + "\n",
+        "we use cookies\n",  # The patterns that need a second condition.
+        "by using cookies you agree\n",
+        "subscribe to our newsletter\n",
+        "a.\n",  # Short lines that end a sentence.
+        "\x92",  # Quotes written in Windows-1252.
     ],
 )
 def test_cleaning_time_does_not_explode_on_hostile_text(unit: str) -> None:

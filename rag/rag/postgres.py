@@ -4,7 +4,6 @@ The index has its own Postgres server, apart from the app's. Its schema is the
 SQL files in `migrations/`, which `brief index migrate` applies in order.
 """
 
-import re
 from dataclasses import asdict, fields
 from datetime import date, timedelta
 from pathlib import Path
@@ -12,11 +11,12 @@ from typing import Any
 
 import psycopg
 from psycopg import sql
+from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import DictRow, dict_row
 from psycopg.types.json import Jsonb
 
 from rag.models import CheckResult, Source, Status
-from rag.stores import require_first_seen_at
+from rag.stores import require_first_seen_at, storable
 
 MIGRATIONS = Path(__file__).parent / "migrations"
 
@@ -25,6 +25,11 @@ Connection = psycopg.Connection[DictRow]
 
 def connect(url: str) -> Connection:
     """Every statement commits on its own, unless it is inside a `transaction()`."""
+    try:
+        conninfo_to_dict(url)
+    except psycopg.ProgrammingError:
+        # The original error quotes the URL, which may hold a password.
+        raise ValueError("not a valid Postgres URL") from None
     return psycopg.connect(
         url, autocommit=True, connect_timeout=10, row_factory=dict_row
     )
@@ -86,7 +91,7 @@ class PostgresSourceRecordStore:
         return self._one(sql.SQL("id = %s"), source_id)
 
     def get_by_url(self, url: str) -> Source | None:
-        return self._one(sql.SQL("url = %s"), url)
+        return self._one(sql.SQL("url = %s"), storable(url))
 
     def upsert(self, source: Source) -> None:
         row = _row_from(source)
@@ -125,24 +130,16 @@ class PostgresSourceRecordStore:
             )
 
 
-# A NUL, or half of a UTF-16 pair. JSON can hold both, and Postgres text neither.
-_UNSTORABLE = re.compile("[\x00\ud800-\udfff]")
-
-
-def _storable(text: str) -> str:
-    return _UNSTORABLE.sub("�", text)
-
-
 def _row_from(source: Source) -> dict[str, Any]:
     row = {
-        name: _storable(value) if isinstance(value, str) else value
+        name: storable(value) if isinstance(value, str) else value
         for name in (field.name for field in fields(Source))
         for value in [getattr(source, name)]
     }
     return row | {
         "first_seen_at": require_first_seen_at(source),
-        "regions": [_storable(region) for region in source.regions],
-        "topics": [_storable(topic) for topic in source.topics],
+        "regions": [storable(region) for region in source.regions],
+        "topics": [storable(topic) for topic in source.topics],
         "check_results": Jsonb([asdict(result) for result in source.check_results]),
         "status": source.status.kind if source.status else None,
         "status_reason": source.status.reason if source.status else "",

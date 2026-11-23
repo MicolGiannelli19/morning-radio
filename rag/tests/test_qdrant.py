@@ -65,6 +65,18 @@ def test_every_field_searches_filter_on_is_indexed(
     }
 
 
+def test_a_collection_that_was_cut_off_before_its_indexes_is_not_ready(
+    qdrant_server: QdrantClient, collection: str
+) -> None:
+    vectors = store(qdrant_server, collection)
+    vectors.create()
+    qdrant_server.delete_payload_index(collection, "regions")
+    assert not vectors.is_ready()
+
+    vectors.create()
+    assert vectors.is_ready()
+
+
 def test_a_source_keeps_its_old_vectors_until_the_new_ones_are_in(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

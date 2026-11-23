@@ -184,13 +184,15 @@ class TestSourceRecordStore:
         assert records.get(id_of("s1")) is None
 
     @pytest.mark.parametrize("character", ["\x00", "\ud800"])
-    def test_a_page_can_hold_any_character(
+    def test_a_source_can_hold_any_character(
         self, records: SourceRecordStore, character: str
     ) -> None:
         odd = f"Before{character}after"
+        url = f"https://example.com/{odd}"
+        assert records.get_by_url(url) is None
         records.upsert(
             replace(
-                source(),
+                source(url=url),
                 title=odd,
                 raw_text=odd,
                 cleaned_text=odd,
@@ -199,8 +201,9 @@ class TestSourceRecordStore:
             )
         )
 
-        found = records.get(id_of("s1"))
+        found = records.get_by_url(url)
         assert found is not None
+        assert found.id == id_of("s1")
         for text in (found.title, found.raw_text, found.cleaned_text, *found.topics):
             assert text.startswith("Before") and text.endswith("after")
 
@@ -305,11 +308,24 @@ class TestSavingVectors:
         assert vectors.vectors_for(id_of("s1")) == []
         assert vectors.vectors_for(id_of("s2")) == [vector("s2:0", "s2")]
 
-    def test_a_chunk_can_hold_any_character(self, vectors: VectorStore) -> None:
-        odd = vector("odd", text="Before\x00after")
+    @pytest.mark.parametrize("character", ["\x00", "\ud800"])
+    def test_a_chunk_can_hold_any_character(
+        self, vectors: VectorStore, character: str
+    ) -> None:
+        odd = vector("odd", text=f"Before{character}after")
         vectors.replace_source(id_of("s1"), [odd])
 
-        assert vectors.vectors_for(id_of("s1")) == [odd]
+        [found] = vectors.vectors_for(id_of("s1"))
+        assert found.text.startswith("Before") and found.text.endswith("after")
+
+    def test_a_vector_comes_back_the_same_to_32_bits(
+        self, vectors: VectorStore
+    ) -> None:
+        pointing = (0.6, 0.8)
+        vectors.replace_source(id_of("s1"), [vector("v", pointing=pointing)])
+
+        [found] = vectors.vectors_for(id_of("s1"))
+        assert found.vector == pytest.approx(pointing, rel=1e-6)
 
 
 def search(

@@ -71,7 +71,7 @@ class Source:
     raw_text: str
     source_type: str = ""
     first_seen_at: date | None = None
-    """The as-of date of the run that first loaded the page. An undated source expires by it."""
+    """The earliest as-of date it was loaded on. An undated source expires by it."""
     # Clean
     cleaned_text: str = ""
     content_hash: str = ""

@@ -11,6 +11,7 @@ from typing import Any
 from qdrant_client import QdrantClient, models
 
 from rag.models import SearchHit, VectorKind, VectorRecord
+from rag.stores import storable
 
 TIMEOUT_SECONDS = 30
 
@@ -59,8 +60,11 @@ class QdrantVectorStore:
         self._client.close()
 
     def is_ready(self) -> bool:
-        """Whether the collection exists, for vectors of the right length."""
-        return self._collection_dimensions() == self._dimensions
+        """Whether `create` has finished, for vectors of this length."""
+        if self._collection_dimensions() != self._dimensions:
+            return False
+        indexed = self._client.get_collection(self._collection).payload_schema
+        return INDEXED_FIELDS.keys() <= indexed.keys()
 
     def create(self) -> None:
         """Make the collection and index its fields. Safe to repeat.
@@ -166,7 +170,7 @@ def _point_from(vector: VectorRecord, position: int) -> models.PointStruct:
         payload={
             "source_id": vector.source_id,
             "kind": vector.kind,
-            "text": vector.text,
+            "text": storable(vector.text),
             "embedding_model": vector.embedding_model,
             "published_at": None if published_at is None else published_at.isoformat(),
             "regions": list(vector.regions),
