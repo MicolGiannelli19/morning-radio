@@ -118,7 +118,7 @@ What I did, in order, and why. The detail is in the linked documents.
 - Writing the cut-off test first found a real problem: a changed page that was cut off between the stores still said `indexed`. Records now have no status until their vectors are in.
 - Sources are untrusted, so the stores take any text: characters Postgres can't hold, and URLs too long for a normal index. The review found one way past this (a NUL in a URL stopped the run), now tested.
 - Tests make their own database and collections, so they can't touch a real index. CI can't skip them.
-- Broke the code on purpose in 35 places. The tests missed 2 (no search indexes in Qdrant, and an unneeded lock), so I added tests for both.
+- Broke the code on purpose in 38 places. The tests missed that Qdrant's search fields weren't indexed, so I added a test. One break still passes: it removes a shortcut that only saves a lock.
 
 ## Next
 

@@ -118,7 +118,7 @@ class PostgresSourceRecordStore:
         year, week, weekday = published_at.isocalendar()
         name = f"source_{year}_w{week:02}"
         if _exists(self._connection, name):
-            return
+            return  # Nearly always, so that saving doesn't wait for a lock.
         monday = published_at - timedelta(days=weekday - 1)
         with self._connection.transaction():
             _lock(self._connection, "source partitions")
