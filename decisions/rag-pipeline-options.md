@@ -299,6 +299,8 @@ Cost per briefing, estimated: ~40k input + ~5k output tokens ≈ $0.008 + $0.006
 
 ### g. Frameworks
 
+> **Superseded by [ADR 0007](../docs/adr/0007-langchain-inside-interfaces.md).** LangChain now implements some components, behind our interfaces. The comparison below is kept as it was made.
+
 | Option | Swappability (R6) | Offline tests (R7) | Fit with Postgres sources (2a) | Weight |
 |---|---|---|---|---|
 | **Plain Python + OpenAI SDK + `Protocol` interfaces** | Our own interfaces, exactly the seams we want | Hand-written fakes (deterministic hash embedder, canned LLM responses, in-memory store) | Our own tables via `pgvector-python` and SQLAlchemy | Smallest |
@@ -362,7 +364,7 @@ flowchart LR
 | Chunks and vectors | ~800-token chunks, `text-embedding-3-small`, pgvector exact cosine search | `Embedder` (hash-based vectors), `VectorStore` (numpy) |
 | Retrieval | Query per interest, RRF, group by source, soft region boost, quotas, LLM rerank, ~10–12 sources | pure functions over the fakes |
 | Generation | Single Responses API call, Structured Outputs with a `source_ids` enum, Markdown rendered in code, validator | `LLM` (canned) |
-| Framework | Plain Python + OpenAI SDK | — |
+| Framework | Plain Python + OpenAI SDK (superseded: LangChain inside our interfaces, [ADR 0007](../docs/adr/0007-langchain-inside-interfaces.md)) | — |
 | Run log | Each run stores config, prompt hash, selected ids, usage, latency | `RunLog` (list) |
 
 Estimated cost on this file: about $0.45 to index everything once, and about $0.02 per briefing including the rerank.

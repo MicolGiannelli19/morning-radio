@@ -31,6 +31,7 @@ rag/                          its own uv project, venv and image
 - **Only `brief` touches the App DB,** and only through the App DB contract that `backend` owns: it reads users and profiles, and writes briefings, citations and runs. It never imports the app's code ([ADR 0006](../adr/0006-pipeline-is-its-own-project.md)).
 - **Code used by both pipelines goes at the top of the package.** Code used by one pipeline goes in that pipeline's subpackage. Move a module up when a second pipeline needs it.
 - **Every component sits behind a `Protocol`, with an offline fake** (embedder, LLM, stores, source loader, and every stage). `brief` is the only place that picks implementations (`stand_in_index_pipeline` today).
+- **LangChain stays inside implementations.** Its types never appear in a `Protocol` or `models.py`, LangSmith tracing is forced off, and LLM calls use `store=False` ([ADR 0007](../adr/0007-langchain-inside-interfaces.md)). Nothing uses it yet: each dependency arrives with its stage, starting with the enricher (MIC-40).
 - **A run asks the clock once.** `brief` gets the as-of date and passes it in, and no stage reads the system date.
 - **One `Settings` object** (`brief/config.py`) reads the environment. Secrets such as `OPENAI_API_KEY` come only from the environment or the git-ignored `.env`.
 
