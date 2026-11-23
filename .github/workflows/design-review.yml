@@ -1,5 +1,5 @@
 # Runs the design-review skill (.claude/skills/design-review) on every PR.
-# Rules in docs/design-principles.md fail the check; preferences only comment.
+# The skill's rules fail the check; its preferences only comment.
 # Runs on your Claude subscription, not the API: needs the repository secret
 # CLAUDE_CODE_OAUTH_TOKEN, created with `claude setup-token`. Uses the
 # workflow's GITHUB_TOKEN, so the Claude GitHub App does not need installing.
@@ -13,7 +13,6 @@ on:
       - "backend/**"
       - "rag/**"
       - "frontend/src/**"
-      - "docs/design-principles.md"
       - ".claude/skills/design-review/**"
 
 concurrency:
@@ -57,7 +56,7 @@ jobs:
 
             The base branch `${{ github.base_ref }}` does not have `.claude/skills/design-review` yet, so there is no trusted copy of the skill to run. The review runs once the skill is on the base branch.
 
-      - name: Review the diff against the design principles
+      - name: Review the diff against the design rules
         id: review
         if: steps.base.outputs.has_skill == 'true'
         uses: anthropics/claude-code-action@v1

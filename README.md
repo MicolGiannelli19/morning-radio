@@ -30,8 +30,7 @@ Issues live there; code and pull requests stay on GitHub.
 | [docs/testing.md](docs/testing.md) | How the project is tested, what each test covers, and where to see coverage |
 | [docs/data-model.md](docs/data-model.md) | The data model, with decisions; its model reference is generated from the code |
 | [docs/adr/](docs/adr/) | Architecture decision records |
-| [code-structure.md](code-structure.md) | Engineering preferences: every module tested, every pipeline component swappable |
-| [docs/design-principles.md](docs/design-principles.md) | The design rules every change is checked against, by `/design-review` and in CI |
+| [.claude/skills/design-review/](.claude/skills/design-review/SKILL.md) | The design rules every change is checked against, by `/design-review` and in CI |
 | [docs/design-review.md](docs/design-review.md) | How the design review works, and how to swap each part |
 | `sample-data/sources_06-05-25.json` | A sample of 273 scraped web sources: the source format, used for tests and the demo. Not committed: put the file from the task here |
 | [docs/agents/](docs/agents/) | How coding agents work with this repo (issue tracker, triage labels, domain docs) |
@@ -148,7 +147,7 @@ CI runs `make check` on every push to `main` and on every pull request ([.github
 
 ### Design review
 
-Every pull request is checked against [docs/design-principles.md](docs/design-principles.md) by the `design-review` Claude skill ([.claude/skills/design-review/](.claude/skills/design-review/SKILL.md)). Breaking a **rule** (R1–R8) fails the check. **Preferences** only get a comment. The findings appear as one PR comment, which updates in place, and as notes on the lines of the diff.
+Every pull request is checked by the `design-review` Claude skill, which holds the design rules ([.claude/skills/design-review/](.claude/skills/design-review/SKILL.md)). Breaking a **rule** (R1–R8) fails the check. **Preferences** only get a comment. The findings appear as one PR comment, which updates in place, and as notes on the lines of the diff.
 
 Run the same check locally before opening a PR, from Claude Code in the repo:
 
@@ -159,7 +158,7 @@ Run the same check locally before opening a PR, from Claude Code in the repo:
 
 The CI job ([.github/workflows/design-review.yml](.github/workflows/design-review.yml)) runs on a Claude subscription rather than the API, so it costs nothing extra but counts against the subscription's usage limits. To set it up, create a token with `claude setup-token` and store it as the repository secret `CLAUDE_CODE_OAUTH_TOKEN` (`gh secret set CLAUDE_CODE_OAUTH_TOKEN`). If the limit runs out, the check fails; re-run it once the limit resets.
 
-To change what is checked, edit `docs/design-principles.md`. The skill and the CI job read the rules from there. To swap the model, the payment method or the reviewer itself, see [docs/design-review.md](docs/design-review.md).
+To change what is checked, edit the skill. CI runs the base branch's copy, so a rule change applies to pull requests only once it is merged. To swap the model, the payment method or the reviewer itself, see [docs/design-review.md](docs/design-review.md).
 
 ### Layout
 

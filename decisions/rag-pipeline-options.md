@@ -33,7 +33,7 @@ Functional:
 
 Non-functional:
 
-- **R6 Swappable.** Source loader, cleaner, date extractor, embedder, store and LLM each sit behind an interface ([code-structure.md](../code-structure.md)).
+- **R6 Swappable.** Source loader, cleaner, date extractor, embedder, store and LLM each sit behind an interface.
 - **R7 Testable offline.** Every module has unit tests that run with fakes and no network.
 - **R8 Cost and time per unit, not per file.** Indexing costs a fraction of a cent per source, and a briefing costs cents and takes seconds. Total cost grows in line with sources and users, never faster. See "Designing for scale" below.
 - **R9 Reproducible, logged runs.** Each index and generate run records its config (models, prompt version, retrieval settings), selected sources, token usage and latency, for the evaluation dashboard (Requirement 9).

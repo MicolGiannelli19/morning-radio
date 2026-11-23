@@ -60,6 +60,7 @@ What I did, in order, and why. The detail is in the linked documents.
 - Every pull request runs `make check`: lint, types and tests ([ci.yml](../.github/workflows/ci.yml)).
 - A Claude review then checks code changes against my own design rules, which linters can't judge ([design-review.md](../docs/design-review.md)). Why not a ready-made review app: [design-review-options.md](design-review-options.md).
 - Challenge: CI couldn't find the review skill, and Claude improvised a review of the wrong diff. The action only trusts the base branch's copy, so the review is skipped until the skill is there.
+- The rules live in the skill itself, not in a separate doc, so a PR can't loosen the rules that review it.
 
 ## Next
 

@@ -6,9 +6,8 @@ How the design check works, and how to swap each of its parts. Why it is built t
 
 ```mermaid
 flowchart LR
-    RULES["Rulebook<br/>docs/design-principles.md"] --> REVIEW
     DIFF["PR diff"] --> REVIEW
-    REVIEW["Reviewer<br/>design-review skill,<br/>run by claude-code-action"] --> VERDICT["Verdict JSON<br/>(the contract)"]
+    REVIEW["Reviewer<br/>design-review skill (holds the rules),<br/>run by claude-code-action"] --> VERDICT["Verdict JSON<br/>(the contract)"]
     VERDICT --> NOTES["Notes on the diff"]
     VERDICT --> COMMENT["PR comment"]
     VERDICT --> GATE["Pass / fail"]
@@ -34,24 +33,24 @@ The reviewer step in [.github/workflows/design-review.yml](../.github/workflows/
 
 ## The skill runs from the base branch
 
-`claude-code-action` treats the PR head as untrusted. Before Claude starts, it replaces `.claude/`, `CLAUDE.md` and similar config with the base branch's copies. So the review always runs the skill as it is on the base branch, and a PR cannot weaken the skill that reviews it.
+`claude-code-action` treats the PR head as untrusted. Before Claude starts, it replaces `.claude/`, `CLAUDE.md` and similar config with the base branch's copies. The rules are part of the skill, so a PR is always reviewed by the skill and the rules on its base branch, and cannot weaken either one in the change under review.
 
 What follows from that:
 
-- An edit to `.claude/skills/design-review/` takes effect on PRs opened after it merges, not on its own PR.
+- An edit to the skill, rules included, takes effect on PRs opened after it merges, not on its own PR.
 - If the base branch has no skill yet, the workflow skips the review and says so in the PR comment. Without that step, Claude would find no skill and improvise a review.
-- `docs/design-principles.md` is not on that list, so the rulebook is read from the PR. A PR that changes a rule is reviewed against the new rule.
+- The workflow file is not covered: GitHub runs a `pull_request` workflow from the PR's copy. A PR that edits `.github/workflows/design-review.yml` needs a human to read that change.
 
 ## Swapping a part
 
 | To change | Edit | Nothing else changes because |
 | --- | --- | --- |
-| **The rules** | `docs/design-principles.md` only | The skill reads the rules from it on every run |
+| **The rules** | The skill (`.claude/skills/design-review/SKILL.md`) only | They live nowhere else |
 | **The model** | `--model` in the workflow's `claude_args` | |
 | **How it's paid for** | The auth input of the `review` step: `claude_code_oauth_token` (subscription), `anthropic_api_key` (API), or `use_bedrock` / `use_vertex` with the cloud's credentials. Store the matching repository secret | The action takes any of them |
-| **The reviewer** | Replace the `review` step with any step that has `id: review` and writes the verdict to `$GITHUB_OUTPUT` as `structured_output`. For example, a script that sends the diff and the rulebook to another LLM, or one that converts a third-party tool's output | The notes, comment and pass/fail steps only read the verdict |
+| **The reviewer** | Replace the `review` step with any step that has `id: review` and writes the verdict to `$GITHUB_OUTPUT` as `structured_output`. For example, a script that sends the diff and the skill's rules to another LLM, or one that converts a third-party tool's output | The notes, comment and pass/fail steps only read the verdict |
 | **Where the report goes** | The `Post the report on the PR` step (for example, swap the sticky-comment action for `gh pr comment`) | It reads `report.md`, written from the verdict |
-| **A rule that tools can check exactly** | Write a test or linter rule for it (like `rag/tests/test_boundaries.py`), then list the rule under _Enforced by tooling_ in the rulebook | The CI job ([ci.yml](../.github/workflows/ci.yml)) runs it with `make check`, and the reviewer skips anything listed there |
-| **Replace the whole check with a third-party app** | Delete the workflow and the skill. Point the app's custom instructions at `docs/design-principles.md` | The rulebook stays the single source of the rules. You lose the pass/fail gate unless the app can block a merge |
+| **A rule that tools can check exactly** | Write a test or linter rule for it (like `rag/tests/test_boundaries.py`), then list the rule under _Enforced by tooling_ in the skill | The CI job ([ci.yml](../.github/workflows/ci.yml)) runs it with `make check`, and the reviewer skips anything listed there |
+| **Replace the whole check with a third-party app** | Delete the workflow. Point the app's custom instructions at the skill's rules | The skill stays the single source of the rules. You lose the pass/fail gate unless the app can block a merge |
 
 Locally, `/design-review` runs the same skill with whatever model your Claude Code session uses, and prints the report instead of returning JSON.
