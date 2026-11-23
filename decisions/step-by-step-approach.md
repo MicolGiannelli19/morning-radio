@@ -90,7 +90,16 @@ What I did, in order, and why. The detail is in the linked documents.
   - Retries will be LangChain's within a run and mine across runs.
 - No LangChain code yet: it starts with the enricher (MIC-40). Real model quality and cost aren't checked.
 
+## 12. Cleaning and fixtures (MIC-34)
+
+- Looked at every kind of line in the sample before writing a rule, then read what each rule dropped and kept.
+- The cleaner keeps 70% of the sample's characters. `extraction_failed` rejects 3 of 273 pages: a menu, a company's "about" box and a paywall. Both numbers are checked by hand again in MIC-45.
+- Cleaning must not cost dates: 218 sources have one near the top after cleaning, against 213 before, because the clutter above it is gone.
+- Fixtures are short real excerpts, with one file of expected results. They found a bug straight away: "5. Mai 2025" looked like a list item. What MIC-37, 38 and 40 decide is a strict expected failure, so building those stages turns the tests on.
+- Pages are untrusted, so I timed the patterns on hostile text. One took two minutes and is fixed.
+- Broke the code on purpose in 40 places. The tests missed 8, so I added tests until they caught all 40.
+
 ## Next
 
-- Real cleaning (MIC-34), dating, enrichment and embeddings, with the real stores (MIC-32) alongside. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
+- Dating (MIC-37), enrichment and embeddings, with the real stores (MIC-32) alongside. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
 - The Generate pipeline, the App DB and the evaluation dashboard. Generate starts with a search method on `VectorStore`, with contract tests.

@@ -1,3 +1,4 @@
+import logging
 from datetime import date
 from pathlib import Path
 
@@ -15,7 +16,13 @@ from rag.index.checks import (
     load_checks,
 )
 from rag.index.chunk import FixedSizeChunker
-from rag.index.clean import PassThroughCleaner
+from rag.index.clean import (
+    Cleaner,
+    LineRuleCleaner,
+    PassThroughCleaner,
+    SiteRules,
+    content_hash,
+)
 from rag.index.dates import UrlDater
 from rag.index.enrich import Enricher, Enrichment, FakeEnricher
 from rag.index.loaders import InMemoryLoader, JsonFileLoader
@@ -54,10 +61,11 @@ def pipeline_with(
     vectors: InMemoryVectorStore,
     *,
     enricher: Enricher | None = None,
+    cleaner: Cleaner | None = None,
 ) -> IndexPipeline:
     return IndexPipeline(
         checks=checks,
-        cleaner=PassThroughCleaner(),
+        cleaner=cleaner or PassThroughCleaner(),
         dater=UrlDater(),
         enricher=enricher or FakeEnricher(),
         chunker=FixedSizeChunker(size=1000),
@@ -135,6 +143,74 @@ def test_a_page_that_changed_since_the_last_run_replaces_the_old_version(
     found = records.get_by_url("https://example.com/story")
     assert found is not None
     assert found.cleaned_text == "New text."
+
+
+def test_clutter_does_not_make_a_copy_of_a_page_the_longer_one(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    url, story = "https://example.com/story", "The council approved the new budget."
+    menu = "[A menu entry](https://example.com)\n\n" * 20
+    cluttered = raw("a", url, f"{menu}{story}")
+    longer = raw("b", url, f"{story} It takes effect in the new year.")
+
+    pipeline_with(PassEverything(), records, vectors, cleaner=LineRuleCleaner()).run(
+        InMemoryLoader([cluttered, longer]), as_of=AS_OF
+    )
+
+    found = records.get_by_url(url)
+    assert found is not None
+    assert found.raw_text == longer.text
+
+
+def test_the_hash_of_the_version_that_was_replaced_is_logged(
+    pipeline: IndexPipeline, caplog: pytest.LogCaptureFixture
+) -> None:
+    url = "https://example.com/story"
+    pipeline.run(InMemoryLoader([raw("a", url, "Old text.")]), as_of=AS_OF)
+
+    with caplog.at_level(logging.INFO, logger="rag.index.pipeline"):
+        pipeline.run(InMemoryLoader([raw("b", url, "New text.")]), as_of=AS_OF)
+
+    assert content_hash("Old text.") in caplog.text
+
+
+def test_a_page_whose_clutter_changed_is_skipped(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    pipeline = pipeline_with(
+        PassEverything(), records, vectors, cleaner=LineRuleCleaner()
+    )
+    url, story = "https://example.com/story", "The council approved the new budget."
+    pipeline.run(InMemoryLoader([raw("a", url, story)]), as_of=AS_OF)
+
+    with_menu = f"[Home](https://example.com)\n\n{story}\n\nWe use cookies."
+    run = pipeline.run(InMemoryLoader([raw("b", url, with_menu)]), as_of=AS_OF)
+
+    assert run.counts.statuses == {"skipped": 1}
+
+
+def test_a_page_is_cleaned_with_the_rules_of_its_site(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    cleaner = LineRuleCleaner(
+        {"example.com": SiteRules("1", lambda text: text.replace("ADVERT ", ""))}
+    )
+    story = "ADVERT The council approved the new budget."
+    sources = [
+        raw("a", "https://WWW.Example.com/story?utm_source=feed", story),
+        raw("b", "https://example.org/story", story),
+    ]
+
+    pipeline_with(PassEverything(), records, vectors, cleaner=cleaner).run(
+        InMemoryLoader(sources), as_of=AS_OF
+    )
+
+    ruled = records.get_by_url("https://www.example.com/story")
+    other = records.get_by_url("https://example.org/story")
+    assert ruled is not None and other is not None
+    assert ruled.cleaned_text == "The council approved the new budget."
+    assert ruled.cleaner_version == cleaner.version
+    assert other.cleaned_text == story
 
 
 def test_each_indexed_page_records_its_date_and_how_it_was_found(
@@ -431,7 +507,7 @@ def test_one_malformed_or_missing_url_does_not_stop_the_run(
         raw("a", "http://[bad", "Text."),
         raw("b", "", "Text."),
         raw("c", "javascript:alert(1)", "Text."),
-        raw("d", "https://example.com/fine", "Text."),
+        raw("d", "https://example.com/fine", "A sentence of the article. " * 20),
         raw("e", "https://example.com/empty", "  \n "),
     ]
 

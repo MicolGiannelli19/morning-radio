@@ -131,7 +131,7 @@ class IndexPipeline:
             checked[raw.ref_id] = (source.check_results, source.status)
             if _stopped(source):
                 continue
-            length = len(self.cleaner.clean(raw.text))
+            length = len(self.cleaner.clean(raw.text, url=source.url))
             if source.url not in best or length > best[source.url][0]:
                 best[source.url] = (length, raw.ref_id)
         return _Loaded(
@@ -167,7 +167,7 @@ class IndexPipeline:
             return SKIPPED  # A longer version of this page is in the same run.
 
         # 2. Clean
-        cleaned = self.cleaner.clean(raw.text)
+        cleaned = self.cleaner.clean(raw.text, url=source.url)
         source = replace(
             source,
             cleaned_text=cleaned,

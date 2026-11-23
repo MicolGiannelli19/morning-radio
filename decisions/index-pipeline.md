@@ -89,7 +89,11 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 
 ### Cleaning and chunking
 
-13. **Cleaning v1 is generic line rules**: drop link-only lines, iframes, image-only lines, cookie and newsletter text, and very short lines. Every row records its `cleaner_version`. A hook for per-site rules exists, but per-site rules themselves are a later improvement, driven by the `extraction_failed` rate per domain.
+13. **Cleaning v1 is generic line rules**: drop link-only lines, iframes, image-only lines, cookie and newsletter text, garbled lines, and very short lines (under 20 letters). Every row records its `cleaner_version`. A hook for per-site rules exists, but per-site rules themselves are a later improvement, driven by the `extraction_failed` rate per domain.
+    - A short line stays if it is a heading or a table row, holds a date (decision 15 reads dates from the cleaned text), is part of wrapped text, or is a list item next to a longer one.
+    - A line is garbled if at least 2% of it is control characters. In the sample the least garbled line has 2.5%. Below that they are strays: they are removed and the line stays.
+    - Cookie and newsletter patterns are English only, and match what a banner or form says, so news about cookies stays.
+    - Pages are untrusted, so every pattern must take time in proportion to the text. One early pattern took two minutes on a hostile 200K-character page.
 14. **Chunks are about 800 tokens**, split on headings and paragraphs, with about 10% overlap and the source title at the start of each chunk. At most 15 chunks per source, because in news what matters is near the top, and the cap limits the cost of very long pages. The splitting itself uses LangChain's text splitters.
 
 ### Dates
@@ -132,7 +136,7 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 | `unsafe_url`: a scheme other than `http`/`https`, or a blocklisted domain | `on_load` | reject |
 | `too_large`: raw text over the size limit | `on_load` | reject |
 | `url_reputation` (paid): a URL Google Web Risk lists as dangerous | `on_load` | reject as `unsafe_url`. If Web Risk can't answer, fail as `url_reputation_unavailable` |
-| `extraction_failed`: too little text left after cleaning (paywall stubs, cookie walls, 404 pages) | `after_clean` | reject |
+| `extraction_failed`: fewer than 300 letters and digits left outside headings after cleaning (paywall stubs, menus, cookie walls, 404 pages) | `after_clean` | reject |
 | Moderation (`omni-moderation-latest`, free): categories news never needs, such as sexual content involving minors | `after_clean` | reject |
 | Moderation: categories news legitimately covers, such as violence or self-harm statistics | `after_clean` | flag |
 | `stale_on_arrival`: dated as older than the window | after dating | reject |
@@ -140,7 +144,7 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 | `undated`: no date from any method | `after_enrich` | reject |
 | `suspected_injection`: the page contains instructions aimed at an LLM | `after_enrich` | flag |
 
-Links inside the cleaned text that use any scheme other than `http`/`https` (the sample has `javascript:` links) are removed during cleaning. Moderation scores are stored so thresholds can be tuned on the dashboard. Web Risk needs a paid key (the free Safe Browsing Lookup API is for non-commercial use only). With no key configured, the check records itself as skipped instead of failing. Before a real Web Risk client is added, `url_reputation` must move after the unchanged-page skip or cache its answers: at `on_load` it runs on every source in every run, so unchanged pages would be paid for each time. Virus scanning is not needed here, because Index only handles text it never runs or opens. It belongs to the Collect pipeline once that downloads files such as PDFs.
+Links inside the cleaned text that use any scheme other than `http`/`https` (the sample has `javascript:` links) are replaced by their text during cleaning. Moderation scores are stored so thresholds can be tuned on the dashboard. Web Risk needs a paid key (the free Safe Browsing Lookup API is for non-commercial use only). With no key configured, the check records itself as skipped instead of failing. Before a real Web Risk client is added, `url_reputation` must move after the unchanged-page skip or cache its answers: at `on_load` it runs on every source in every run, so unchanged pages would be paid for each time. Virus scanning is not needed here, because Index only handles text it never runs or opens. It belongs to the Collect pipeline once that downloads files such as PDFs.
 
 27. **Source text is always treated as data.** It is wrapped in delimiters, the LLM returns structured output, and the briefing writer can only cite from a fixed list of ids (Gen #16). This is the main defence against prompt injection; the `suspected_injection` flag is the second.
 28. **Each rejection reason has an owner.** If one domain's `extraction_failed` rate suddenly rises, the site has probably changed its layout, which means a per-site cleaner rule. If the `dead` count or any rejection rate moves well away from its usual level, the dashboard alerts.
@@ -175,7 +179,8 @@ Separate nightly jobs: expiry (as_of − 1 month), reconcile Postgres ↔ Qdrant
 ## Testing
 
 - Every component has an offline fake, and every module has tests.
-- **Fixtures** live in `tests/fixtures/index/`. About 12 real sources from the sample cover: a date in the URL, a date only in the text, no date, a very long page, a duplicate URL, a page that is mostly navigation, a non-English page, a `javascript:` link and a listing page. Synthetic fixtures cover what the sample can't show: injection text, unsafe content and a blocklisted domain.
+- **Fixtures** live in `tests/fixtures/index/cases.json`. Short excerpts of real sources cover: a date in the URL, a date only in the text, no date, a duplicate URL, a page that is mostly navigation, a `javascript:` link, a listing page, a PDF with wrapped lines and a partly garbled PDF. Made-up fixtures cover what the sample can't show: a page that isn't in English (the sample has none), injection text, unsafe content and a blocklisted domain. The very long page is made up too, to keep the file small.
+- **The whole sample** is checked by tests that run only where the file is (duplicate URLs, a second run that skips everything, the hardest PDFs).
 - Each fixture records its expected status, its date and date method, a few sentences that must survive cleaning, and a few clutter lines that must not. Cleaning is judged by those, not by an exact string match.
 - The testing skill (Requirement 8) reuses the same fixtures.
 
