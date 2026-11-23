@@ -5,7 +5,7 @@ The real stores are the Compose services (`make stores`), or whatever the two
 with: they make a database and collections of their own, and remove them after.
 
 Where a real store isn't running its tests are skipped, unless `REQUIRE_STORES`
-is set, as in CI, so that they can't be skipped by accident.
+is set, as `make test` does, so that they can't be skipped by accident.
 """
 
 import os
@@ -32,9 +32,13 @@ from rag.stores import (
 )
 
 DATABASE_URL = os.environ.get(
-    "INDEX_TEST_DATABASE_URL", "postgresql://index@127.0.0.1:5433/index"
+    "INDEX_TEST_DATABASE_URL",
+    f"postgresql://index@127.0.0.1:{os.environ.get('INDEX_DB_PORT', 5433)}/index",
 )
-QDRANT_URL = os.environ.get("INDEX_TEST_QDRANT_URL", "http://127.0.0.1:6333")
+QDRANT_URL = os.environ.get(
+    "INDEX_TEST_QDRANT_URL",
+    f"http://127.0.0.1:{os.environ.get('QDRANT_PORT', 6333)}",
+)
 
 
 def _not_running(what: str) -> NoReturn:
@@ -89,6 +93,12 @@ def qdrant_server() -> Iterator[QdrantClient]:
         _not_running("Qdrant")
     yield client
     client.close()
+
+
+@pytest.fixture
+def qdrant_url(request: pytest.FixtureRequest) -> str:
+    request.getfixturevalue("qdrant_server")  # Skips the test if it isn't running.
+    return QDRANT_URL
 
 
 @pytest.fixture

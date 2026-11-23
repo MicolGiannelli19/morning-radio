@@ -1,5 +1,6 @@
 # Local development commands. Run `make help` to list them.
 # Ports can be overridden: make dev BACKEND_PORT=8011 FRONTEND_PORT=5183
+#                          make test INDEX_DB_PORT=5434 QDRANT_PORT=6335
 
 BACKEND_PORT ?= 8000
 FRONTEND_PORT ?= 5173
@@ -33,9 +34,9 @@ stores-down: ## Stop them. Their data is kept
 migrate: ## Create or update the index's tables and vector collection
 	cd rag && uv run brief index migrate
 
-test: ## Run backend, rag and frontend tests
+test: stores ## Run backend, rag and frontend tests. Starts the stores the rag tests use
 	cd backend && uv run pytest
-	cd rag && uv run pytest
+	cd rag && REQUIRE_STORES=1 uv run pytest
 	cd frontend && npm test
 
 lint: ## Lint and type-check backend, rag and frontend

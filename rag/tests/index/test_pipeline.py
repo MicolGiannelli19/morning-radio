@@ -145,6 +145,19 @@ def test_a_page_that_changed_since_the_last_run_replaces_the_old_version(
     assert found.cleaned_text == "New text."
 
 
+def test_a_page_that_changes_keeps_the_as_of_date_it_was_first_seen(
+    pipeline: IndexPipeline, records: InMemorySourceRecordStore
+) -> None:
+    url = "https://example.com/story"
+    pipeline.run(InMemoryLoader([raw("a", url, "Old text.")]), as_of=date(2025, 5, 6))
+    pipeline.run(InMemoryLoader([raw("b", url, "New text.")]), as_of=date(2025, 5, 7))
+
+    found = records.get_by_url(url)
+    assert found is not None
+    assert found.cleaned_text == "New text."
+    assert found.first_seen_at == date(2025, 5, 6)
+
+
 def test_clutter_does_not_make_a_copy_of_a_page_the_longer_one(
     records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
 ) -> None:

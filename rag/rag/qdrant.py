@@ -58,16 +58,24 @@ class QdrantVectorStore:
     def close(self) -> None:
         self._client.close()
 
-    def exists(self) -> bool:
-        return self._client.collection_exists(self._collection)
+    def is_ready(self) -> bool:
+        """Whether the collection exists, for vectors of the right length."""
+        return self._collection_dimensions() == self._dimensions
 
     def create(self) -> None:
         """Make the collection and index its fields. Safe to repeat.
 
         The fields are indexed before any vector is saved, so that Qdrant builds
-        its search graph with the filters in mind.
+        its search graph with the filters in mind. A collection made for vectors
+        of another length is refused with `ValueError`, since it can't be changed.
         """
-        if not self.exists():
+        found = self._collection_dimensions()
+        if found not in (None, self._dimensions):
+            raise ValueError(
+                f"collection {self._collection!r} holds vectors of {found} dimensions, "
+                f"not {self._dimensions}: use another collection"
+            )
+        if found is None:
             self._client.create_collection(
                 self._collection,
                 vectors_config=models.VectorParams(
@@ -76,6 +84,13 @@ class QdrantVectorStore:
             )
         for field, schema in INDEXED_FIELDS.items():
             self._client.create_payload_index(self._collection, field, schema)
+
+    def _collection_dimensions(self) -> int | None:
+        if not self._client.collection_exists(self._collection):
+            return None
+        vectors = self._client.get_collection(self._collection).config.params.vectors
+        # Named vectors, which this store never makes, would be a dict.
+        return vectors.size if isinstance(vectors, models.VectorParams) else 0
 
     def replace_source(self, source_id: str, vectors: Sequence[VectorRecord]) -> None:
         stale = models.Filter(must=[_is("source_id", source_id)])
