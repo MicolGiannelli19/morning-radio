@@ -1,6 +1,6 @@
 import pytest
 
-from rag.index.urls import normalise_url, source_id_for
+from rag.index.urls import domain_of, normalise_url, source_id_for
 
 
 @pytest.mark.parametrize(
@@ -43,3 +43,46 @@ def test_different_pages_get_different_ids() -> None:
     assert source_id_for("https://example.com/a") != source_id_for(
         "https://example.com/b"
     )
+
+
+@pytest.mark.parametrize("broken", ["http://[bad", "https://exa]mple.com", "", "  "])
+def test_text_that_is_not_a_url_has_no_normalised_form(broken: str) -> None:
+    assert normalise_url(broken) == ""
+
+
+@pytest.mark.parametrize(
+    ("url", "domain"),
+    [
+        ("https://www.cms.gov/a", "cms.gov"),
+        ("https://NEWS.Example.com:8443/a?b#c", "news.example.com"),
+        ("https://example.com./a", "example.com"),
+        ("https://bücher.example/a", "xn--bcher-kva.example"),
+        (
+            "https://evil\u3002com/a",
+            "evil.com",
+        ),  # A full stop only browsers read as one.
+    ],
+)
+def test_the_domain_is_the_site_the_url_opens(url: str, domain: str) -> None:
+    assert domain_of(url) == domain
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "",
+        "/relative",
+        "javascript:alert(1)",
+        "http://[bad",
+        "https:///example.com",
+        "https://evil.com\\@good.com/a",  # Browsers open evil.com.
+        "https://good.com@evil.com/a",
+        "https://%65vil.com/a",
+        "https://a b.com/a",
+        "https://" + "a." * 200 + "com/",
+        "https://" + "a" * 70 + ".com/",
+        "https://[::1]/a",
+    ],
+)
+def test_a_url_whose_site_is_not_certain_has_no_domain(url: str) -> None:
+    assert domain_of(url) == ""

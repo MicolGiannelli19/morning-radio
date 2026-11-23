@@ -1,0 +1,20 @@
+# Which source checks are on, and their thresholds (ADR 0003).
+# Every registered check has an entry here, whether it is on or off.
+# Each check is described in decisions/index-pipeline.md, decision 26.
+
+[invalid_input]
+enabled = true
+
+[unsafe_url]
+enabled = true
+# Domains no source may come from. Each one covers its subdomains.
+blocklist = []
+
+[too_large]
+enabled = true
+# The longest source in the sample is about 375,000 characters.
+max_chars = 1_000_000
+
+[url_reputation]
+# Records itself as skipped until a Web Risk key is set up.
+enabled = true

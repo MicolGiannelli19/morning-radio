@@ -35,6 +35,7 @@ cd frontend && npm test && npm run build      # build also type-checks
 | Settings | `backend/tests/test_config.py` | `.env` is read from the repo root wherever the server starts |
 | Docs | `backend/tests/test_data_model_doc.py` | `docs/data-model.md` matches the models, and every model has a docstring |
 | Index stages | `rag/tests/index/` | Each stage through its interface, and a whole run over a small sources file: counts, statuses, running twice |
+| Source checks | `rag/tests/index/checks/` | Each check on its own, how results become a status, and that `checks.toml` matches the checks |
 | Index store contract | `rag/tests/test_stores.py` | Every source-record and vector store behaves the same |
 | `brief` command | `rag/tests/brief/` | Printed counts, the saved run record, the clock options, settings |
 | Boundaries | `rag/tests/test_boundaries.py` | The `rag` package never imports `brief`, and nothing in `rag/` imports the app |

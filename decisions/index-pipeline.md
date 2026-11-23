@@ -79,7 +79,7 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 
 9. **A Source is identified by its normalised URL**: lowercase host, no tracking parameters, no `#fragment`, no trailing slash.
 10. **Changes are detected with a hash of the cleaned text.** A re-scrape that only changes page clutter has the same hash, so it is skipped at no cost.
-11. **Latest wins.** When a URL comes back with a different hash, the new version replaces the old one and is processed again. The old hash is logged. When both versions arrive in the same run, the one with the longer cleaned text wins.
+11. **Latest wins.** When a URL comes back with a different hash, the new version replaces the old one and is processed again. The old hash is logged. When both versions arrive in the same run, the one with the longer cleaned text wins, among those that passed the load checks.
 12. **Near-duplicates are grouped by story.** Each source gets one extra embedding of its title and summary. A source with cosine similarity ≥ 0.90 to a source from the last 7 days joins that source's `cluster_id`. Every source is kept, and the earliest in each cluster is marked `is_primary`. Generate cites the primary and can list the others as "also reported by". The threshold is tuned on the sample.
 
 ### Cleaning and chunking
@@ -107,7 +107,7 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 
 ### Checks and statuses ([ADR 0003](../docs/adr/0003-checks-package.md))
 
-24. **Checks are their own package.** Each check declares its name, the hook it runs at (`on_load`, `after_clean` or `after_enrich`), its cost tier, and its result (`pass`, `reject:<reason>`, `flag:<reason>` or `fail:<reason>`). Thresholds, the domain blocklist and which checks are on live in one config file. The pipeline only calls `checks.run(hook, source)` at three fixed points, so adding or changing a check never touches pipeline code.
+24. **Checks are their own package.** Each check declares its name, the hook it runs at (`on_load`, `after_clean` or `after_enrich`), its cost tier, and its result (`pass`, `reject:<reason>`, `flag:<reason>`, `fail:<reason>`, or `skip:<reason>` when it can't run). Thresholds, the domain blocklist and which checks are on live in one config file. The pipeline only calls `checks.run(hook, source)` at three fixed points, so adding or changing a check never touches pipeline code.
 25. **Every source ends with exactly one status:**
 
 | Status | Meaning | What happens |
@@ -115,7 +115,7 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 | `indexed` | Passed every check | Searchable |
 | `skipped` | Same URL and same content hash as before | Nothing, at no cost |
 | `rejected:<reason>` | A permanent problem with the content | Never retried. Counted per reason and per domain |
-| `flagged:<reason>` | Indexed, but held back from briefings | Kept for review. Never shown to users |
+| `flagged:<reason>` | Indexed, but held back from briefings | Kept for review. Never shown to users. Its vectors are marked `flagged`, and searches leave them out |
 | `failed:<reason>` | A temporary error: timeout, rate limit, server error, malformed LLM output | Retried in later runs with growing delays |
 | `dead` | Failed 3 times | Shown on the dashboard. `brief index --retry-dead` re-queues it after a fix |
 

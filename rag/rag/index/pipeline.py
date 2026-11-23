@@ -9,35 +9,56 @@
     7. Store     upsert vectors → then mark the source indexed
 
 Free checks come first, then cheap ones, then the paid steps. Each stage sits
-behind an interface, so this module only decides the order of the stages and
-the status each source ends with.
+behind an interface, so this module only decides the order of the stages. Which
+sources go no further is decided by the checks (ADR 0003), never here.
 """
 
 import logging
 import time
 import uuid
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import date
 
 from rag.embed import Embedder
-from rag.index import checks
+from rag.index.checks import Checks
 from rag.index.chunk import Chunker
 from rag.index.clean import Cleaner, content_hash
 from rag.index.dates import Dater
 from rag.index.enrich import Enricher
 from rag.index.loaders import SourceLoader
 from rag.index.models import RawSource, Run, RunCounts
-from rag.index.urls import normalise_url, source_id_for
-from rag.models import Source, Status, VectorKind, VectorRecord
+from rag.index.urls import domain_of, normalise_url, source_id_for
+from rag.models import (
+    INDEXED,
+    SKIPPED,
+    CheckResult,
+    Source,
+    Status,
+    VectorKind,
+    VectorRecord,
+)
 from rag.stores import SourceRecordStore, VectorStore
 
 log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class _Loaded:
+    """What the first pass over the sources leaves for the second, without their text.
+
+    `checked` is what the `on_load` checks said by `ref_id`, and `chosen` is
+    the `ref_id` of the version to index for each URL that has a usable one.
+    """
+
+    checked: dict[str, tuple[tuple[CheckResult, ...], Status | None]]
+    chosen: dict[str, str]
 
 
 class IndexPipeline:
     def __init__(
         self,
         *,
+        checks: Checks,
         cleaner: Cleaner,
         dater: Dater,
         enricher: Enricher,
@@ -46,6 +67,7 @@ class IndexPipeline:
         records: SourceRecordStore,
         vectors: VectorStore,
     ) -> None:
+        self.checks = checks
         self.cleaner = cleaner
         self.dater = dater
         self.enricher = enricher
@@ -57,15 +79,16 @@ class IndexPipeline:
     def run(self, loader: SourceLoader, *, as_of: date) -> Run:
         """Index every source the loader gives, with `as_of` as the as-of date.
 
-        The loader is read twice: once to choose one version per URL, then to
-        index the chosen versions.
+        The loader is read twice: once to check every source and choose one
+        version per URL, then to index the chosen versions.
         """
         started = time.perf_counter()
         counts = RunCounts()
-        winners = self._pick_one_version_per_url(loader)
+        loaded = self._pick_one_version_per_url(loader)
         for raw in loader.load():
             counts.loaded += 1
-            counts.count_status(self._index_one(raw, winners, as_of, counts))
+            status = self._index_one(raw, loaded, as_of, counts)
+            counts.count_status(status, domain=domain_of(raw.url))
         return Run(
             id=str(uuid.uuid4()),
             as_of=as_of,
@@ -78,6 +101,8 @@ class IndexPipeline:
         """Which component and version did each step, so runs can be compared."""
         return {
             "loader": type(loader).__name__,
+            "checks": type(self.checks).__name__,
+            "checks_version": self.checks.version,
             "cleaner": type(self.cleaner).__name__,
             "cleaner_version": self.cleaner.version,
             "dater": type(self.dater).__name__,
@@ -90,37 +115,56 @@ class IndexPipeline:
             "vector_store": type(self.vectors).__name__,
         }
 
-    def _pick_one_version_per_url(self, loader: SourceLoader) -> dict[str, str]:
-        """For each URL in this run, the `ref_id` of the version to index.
+    def _pick_one_version_per_url(self, loader: SourceLoader) -> _Loaded:
+        """Run the `on_load` checks, then choose one version of each page.
 
         When one URL arrives more than once in a run, the version with the
-        longest cleaned text wins (ADR 0002). Only ids and lengths are kept, so
-        this pass stays small however many sources there are.
+        longest cleaned text wins (ADR 0002). A version that was stopped can't
+        win, so a bad copy never displaces a good one, and it isn't cleaned.
+        Only results, ids and lengths are kept, so this pass stays small however
+        many sources there are.
         """
+        checked: dict[str, tuple[tuple[CheckResult, ...], Status | None]] = {}
         best: dict[str, tuple[int, str]] = {}
         for raw in loader.load():
-            url = normalise_url(raw.url)
+            source = self.checks.run("on_load", _source_from(raw))
+            checked[raw.ref_id] = (source.check_results, source.status)
+            if _stopped(source):
+                continue
             length = len(self.cleaner.clean(raw.text))
-            if url not in best or length > best[url][0]:
-                best[url] = (length, raw.ref_id)
-        return {url: ref_id for url, (_, ref_id) in best.items()}
+            if source.url not in best or length > best[source.url][0]:
+                best[source.url] = (length, raw.ref_id)
+        return _Loaded(
+            checked=checked, chosen={url: ref_id for url, (_, ref_id) in best.items()}
+        )
+
+    def _stop(self, source: Source, status: Status) -> Status:
+        """End a source a check rejected or failed, and take it out of the index.
+
+        A rejected version replaces whatever was saved for the page, as any newer
+        version does (ADR 0002), and its vectors go first so it can't be found
+        half-way through. A failure is temporary, so it leaves what is saved alone
+        and the next run tries again.
+        """
+        if status.kind == "rejected" and source.url:
+            if self.records.get_by_url(source.url) is not None:
+                self.vectors.replace_source(source.id, [])
+            self.records.upsert(source)
+        return status
 
     def _index_one(
-        self, raw: RawSource, winners: dict[str, str], as_of: date, counts: RunCounts
+        self, raw: RawSource, loaded: _Loaded, as_of: date, counts: RunCounts
     ) -> Status:
-        # 1. Load
-        url = normalise_url(raw.url)
-        source = Source(
-            id=source_id_for(url),
-            url=url,
-            title=raw.title,
-            description=raw.description,
-            raw_text=raw.text,
-            source_type=raw.source_type,
-        )
-        checks.run("on_load", source)
-        if winners[url] != raw.ref_id:
-            return "skipped"  # A longer version of this page is in the same run.
+        # 1. Load: the checks already ran, while choosing versions.
+        check_results, status = loaded.checked[raw.ref_id]
+        source = replace(_source_from(raw), check_results=check_results, status=status)
+        if stopped := _stopped(source):
+            if source.url in loaded.chosen:
+                return stopped  # A good version of this page is indexed instead.
+            # Nothing has read the text, and it may be huge or unsafe: don't keep it.
+            return self._stop(replace(source, raw_text=""), stopped)
+        if loaded.chosen[source.url] != raw.ref_id:
+            return SKIPPED  # A longer version of this page is in the same run.
 
         # 2. Clean
         cleaned = self.cleaner.clean(raw.text)
@@ -130,12 +174,14 @@ class IndexPipeline:
             content_hash=content_hash(cleaned),
             cleaner_version=self.cleaner.version,
         )
-        stored = self.records.get_by_url(url)
+        stored = self.records.get_by_url(source.url)
         if stored is not None and stored.content_hash == source.content_hash:
-            return "skipped"  # Unchanged since the last run, so nothing is paid for.
+            return SKIPPED  # Unchanged since the last run, so nothing is paid for.
         if stored is not None:
-            log.info("%s changed: hash %s replaced", url, stored.content_hash)
-        checks.run("after_clean", source)
+            log.info("%s changed: hash %s replaced", source.url, stored.content_hash)
+        source = self.checks.run("after_clean", source)
+        if stopped := _stopped(source):
+            return self._stop(source, stopped)
 
         # 3. Date by rules. Stale-on-arrival rejection comes with the dating issue.
         finding = self.dater.find_date(raw, cleaned_text=cleaned, as_of=as_of)
@@ -159,7 +205,9 @@ class IndexPipeline:
             suspected_injection=enrichment.suspected_injection,
             enrich_prompt_version=self.enricher.prompt_version,
         )
-        checks.run("after_enrich", source)
+        source = self.checks.run("after_enrich", source)
+        if stopped := _stopped(source):
+            return self._stop(source, stopped)
 
         # 5. Chunk + embed: the chunks, plus one title-and-summary text for grouping.
         chunks = self.chunker.chunk(source.cleaned_text)
@@ -186,8 +234,29 @@ class IndexPipeline:
                 _vector_record(source, "source", 0, title_and_summary, source_vector),
             ],
         )
-        self.records.upsert(replace(source, status="indexed"))
-        return "indexed"
+        # Only a flag can have set the status by now: held back, but still indexed.
+        final = source.status or INDEXED
+        self.records.upsert(replace(source, status=final))
+        return final
+
+
+def _source_from(raw: RawSource) -> Source:
+    url = normalise_url(raw.url)
+    return Source(
+        id=source_id_for(url),
+        url=url,
+        title=raw.title,
+        description=raw.description,
+        raw_text=raw.text,
+        source_type=raw.source_type,
+    )
+
+
+def _stopped(source: Source) -> Status | None:
+    """The status that ends this source here, or None if it carries on."""
+    if source.status is not None and source.status.ends_processing:
+        return source.status
+    return None
 
 
 def _vector_record(
@@ -206,4 +275,5 @@ def _vector_record(
         language=source.language,
         cluster_id=source.cluster_id,
         is_primary=source.is_primary,
+        flagged=source.status is not None and source.status.kind == "flagged",
     )

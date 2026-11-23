@@ -5,12 +5,22 @@ import pytest
 
 from rag.embed import FakeEmbedder
 from rag.index import IndexPipeline
+from rag.index.checks import (
+    Check,
+    Checks,
+    CheckServices,
+    CheckSettings,
+    PassEverything,
+    Registry,
+    load_checks,
+)
 from rag.index.chunk import FixedSizeChunker
 from rag.index.clean import PassThroughCleaner
 from rag.index.dates import UrlDater
-from rag.index.enrich import FakeEnricher
+from rag.index.enrich import Enricher, Enrichment, FakeEnricher
 from rag.index.loaders import InMemoryLoader, JsonFileLoader
 from rag.index.models import RawSource
+from rag.models import INDEXED, CheckResult, Source, Status
 from rag.stores import InMemorySourceRecordStore, InMemoryVectorStore
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "index" / "sources_small.json"
@@ -35,10 +45,21 @@ def vectors() -> InMemoryVectorStore:
 def pipeline(
     records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
 ) -> IndexPipeline:
+    return pipeline_with(PassEverything(), records, vectors)
+
+
+def pipeline_with(
+    checks: Checks,
+    records: InMemorySourceRecordStore,
+    vectors: InMemoryVectorStore,
+    *,
+    enricher: Enricher | None = None,
+) -> IndexPipeline:
     return IndexPipeline(
+        checks=checks,
         cleaner=PassThroughCleaner(),
         dater=UrlDater(),
-        enricher=FakeEnricher(),
+        enricher=enricher or FakeEnricher(),
         chunker=FixedSizeChunker(size=1000),
         embedder=FakeEmbedder(dimensions=8),
         records=records,
@@ -62,7 +83,7 @@ def test_a_run_indexes_each_page_once_and_reports_the_counts(
     for url in (AI_FUNDING, TELEMEDICINE, CLINICAL_AI):
         found = records.get_by_url(url)
         assert found is not None
-        assert found.status == "indexed"
+        assert found.status == INDEXED
 
 
 @pytest.mark.parametrize("order", ["shorter first", "longer first"])
@@ -151,6 +172,7 @@ def test_an_indexed_page_has_chunk_vectors_and_one_title_and_summary_vector(
         assert v.embedding_model == "fake-embedding-8"
         assert len(v.vector) == 8
         assert (v.cluster_id, v.is_primary) == (source.id, True)
+        assert not v.flagged
     assert source.summary
     assert source.enrich_prompt_version == "fake-0"
     assert source.embedding_model == "fake-embedding-8"
@@ -180,6 +202,8 @@ def test_the_run_records_the_components_and_versions_it_used(
 
     assert run.config == {
         "loader": "JsonFileLoader",
+        "checks": "PassEverything",
+        "checks_version": "pass-everything-0",
         "cleaner": "PassThroughCleaner",
         "cleaner_version": "passthrough-0",
         "dater": "UrlDater",
@@ -192,3 +216,269 @@ def test_the_run_records_the_components_and_versions_it_used(
         "vector_store": "InMemoryVectorStore",
     }
     assert run.duration_seconds >= 0
+
+
+# Checks. These run three at each hook: one that rejects a source whose title
+# says so, one that flags it, and one that fails it.
+
+
+def checks_by_title() -> Registry:
+    """A check per hook and verdict, which fires on sources titled "<verdict> <hook>"."""
+    made = Registry()
+    for at in ("on_load", "after_clean", "after_enrich"):
+        for says in ("reject", "flag", "fail"):
+
+            class ByTitle(Check[CheckSettings]):
+                name = f"{says}_{at}"
+                hook = at
+                cost = "free"
+
+                def run(self, source: Source) -> CheckResult:
+                    verdict, _, reason = self.name.partition("_")
+                    if source.title != f"{verdict} {reason}":
+                        return self.passed()
+                    if verdict == "reject":
+                        return self.reject("bad")
+                    return self.flag("odd") if verdict == "flag" else self.fail("down")
+
+            made.register(ByTitle)
+    return made
+
+
+@pytest.fixture
+def checked(
+    tmp_path: Path, records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> IndexPipeline:
+    registered = checks_by_title()
+    config = tmp_path / "checks.toml"
+    config.write_text("".join(f"[{c.name}]\nenabled = true\n" for c in registered))
+    checks = load_checks(CheckServices(), config_file=config, registered=registered)
+    return pipeline_with(checks, records, vectors, enricher=CountingEnricher())
+
+
+class CountingEnricher(FakeEnricher):
+    """Knows which sources reached the paid step."""
+
+    def __init__(self) -> None:
+        self.enriched: list[str] = []
+
+    def enrich(self, source: Source, *, needs_date: bool, as_of: date) -> Enrichment:
+        self.enriched.append(source.url)
+        return super().enrich(source, needs_date=needs_date, as_of=as_of)
+
+
+URL = "https://example.com/story"
+
+
+def titled(title: str, *, text: str = "The story.", ref_id: str = "a") -> RawSource:
+    return RawSource(ref_id=ref_id, url=URL, title=title, description="", text=text)
+
+
+HOOKS = ("on_load", "after_clean", "after_enrich")
+
+
+@pytest.mark.parametrize("hook", HOOKS)
+def test_a_rejected_source_is_recorded_but_not_searchable(
+    checked: IndexPipeline,
+    records: InMemorySourceRecordStore,
+    vectors: InMemoryVectorStore,
+    hook: str,
+) -> None:
+    run = checked.run(InMemoryLoader([titled(f"reject {hook}")]), as_of=AS_OF)
+
+    assert run.counts.statuses == {"rejected:bad": 1}
+    assert run.counts.domains == {"rejected:bad": {"example.com": 1}}
+    saved = records.get_by_url(URL)
+    assert saved is not None
+    assert saved.status == Status("rejected", "bad")
+    assert saved.check_results[-1].verdict == "reject"
+    assert vectors.vectors_for(saved.id) == []
+    assert run.counts.chunks == 0
+
+
+@pytest.mark.parametrize("hook", ["on_load", "after_clean"])
+def test_a_source_stopped_before_enrichment_is_never_paid_for(
+    checked: IndexPipeline, hook: str
+) -> None:
+    checked.run(InMemoryLoader([titled(f"reject {hook}")]), as_of=AS_OF)
+
+    assert isinstance(checked.enricher, CountingEnricher)
+    assert checked.enricher.enriched == []
+
+
+@pytest.mark.parametrize("hook", HOOKS)
+def test_a_flagged_source_is_indexed_and_its_vectors_say_it_is_held_back(
+    checked: IndexPipeline,
+    records: InMemorySourceRecordStore,
+    vectors: InMemoryVectorStore,
+    hook: str,
+) -> None:
+    run = checked.run(InMemoryLoader([titled(f"flag {hook}")]), as_of=AS_OF)
+
+    assert run.counts.statuses == {"flagged:odd": 1}
+    assert run.counts.domains == {"flagged:odd": {"example.com": 1}}
+    saved = records.get_by_url(URL)
+    assert saved is not None
+    assert saved.status == Status("flagged", "odd")
+    stored = vectors.vectors_for(saved.id)
+    assert stored and all(v.flagged for v in stored)
+
+
+@pytest.mark.parametrize("hook", HOOKS)
+def test_a_failed_source_is_tried_again_by_the_next_run(
+    checked: IndexPipeline, records: InMemorySourceRecordStore, hook: str
+) -> None:
+    failed = checked.run(InMemoryLoader([titled(f"fail {hook}")]), as_of=AS_OF)
+    assert failed.counts.statuses == {"failed:down": 1}
+    assert records.get_by_url(URL) is None
+
+    retried = checked.run(InMemoryLoader([titled("fine")]), as_of=AS_OF)
+    assert retried.counts.statuses == {"indexed": 1}
+
+
+@pytest.mark.parametrize("hook", HOOKS)
+def test_a_failure_leaves_the_version_already_indexed_alone(
+    checked: IndexPipeline,
+    records: InMemorySourceRecordStore,
+    vectors: InMemoryVectorStore,
+    hook: str,
+) -> None:
+    checked.run(InMemoryLoader([titled("fine", text="Old.")]), as_of=AS_OF)
+    before = records.get_by_url(URL)
+    assert before is not None
+
+    checked.run(InMemoryLoader([titled(f"fail {hook}", text="New.")]), as_of=AS_OF)
+
+    assert records.get_by_url(URL) == before
+    assert vectors.vectors_for(before.id) != []
+
+
+@pytest.mark.parametrize("hook", HOOKS)
+def test_a_rejected_version_takes_the_version_already_indexed_out_of_the_index(
+    checked: IndexPipeline,
+    records: InMemorySourceRecordStore,
+    vectors: InMemoryVectorStore,
+    hook: str,
+) -> None:
+    checked.run(InMemoryLoader([titled("fine", text="Old.")]), as_of=AS_OF)
+
+    checked.run(InMemoryLoader([titled(f"reject {hook}", text="New.")]), as_of=AS_OF)
+
+    saved = records.get_by_url(URL)
+    assert saved is not None
+    assert saved.status == Status("rejected", "bad")
+    assert vectors.vectors_for(saved.id) == []
+
+
+def test_an_unchanged_page_is_rejected_once_a_load_check_starts_rejecting_it(
+    checked: IndexPipeline,
+) -> None:
+    """Such as a page on a site that has just been blocklisted."""
+    checked.run(InMemoryLoader([titled("fine")]), as_of=AS_OF)
+
+    run = checked.run(InMemoryLoader([titled("reject on_load")]), as_of=AS_OF)
+
+    assert run.counts.statuses == {"rejected:bad": 1}
+
+
+@pytest.mark.parametrize("hook", ["after_clean", "after_enrich"])
+def test_a_rejected_source_is_not_retried_while_its_text_is_the_same(
+    checked: IndexPipeline, hook: str
+) -> None:
+    source = titled(f"reject {hook}")
+    checked.run(InMemoryLoader([source]), as_of=AS_OF)
+
+    again = checked.run(InMemoryLoader([source]), as_of=AS_OF)
+
+    assert again.counts.statuses == {"skipped": 1}
+
+
+def test_the_text_of_a_source_rejected_on_load_is_not_kept(
+    checked: IndexPipeline, records: InMemorySourceRecordStore
+) -> None:
+    checked.run(InMemoryLoader([titled("reject on_load")]), as_of=AS_OF)
+
+    saved = records.get_by_url(URL)
+    assert saved is not None
+    assert (saved.raw_text, saved.cleaned_text) == ("", "")
+
+
+@pytest.mark.parametrize("bad_first", [True, False])
+def test_a_bad_copy_of_a_page_never_displaces_a_good_one_in_the_same_run(
+    checked: IndexPipeline,
+    records: InMemorySourceRecordStore,
+    vectors: InMemoryVectorStore,
+    bad_first: bool,
+) -> None:
+    bad = titled("reject on_load", text="Far longer. " * 50, ref_id="bad")
+    good = titled("fine", ref_id="good")
+
+    run = checked.run(
+        InMemoryLoader([bad, good] if bad_first else [good, bad]), as_of=AS_OF
+    )
+
+    assert run.counts.statuses == {"indexed": 1, "rejected:bad": 1}
+    saved = records.get_by_url(URL)
+    assert saved is not None
+    assert saved.status == INDEXED
+    assert vectors.vectors_for(saved.id) != []
+
+
+def test_one_malformed_or_missing_url_does_not_stop_the_run(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    sources = [
+        raw("a", "http://[bad", "Text."),
+        raw("b", "", "Text."),
+        raw("c", "javascript:alert(1)", "Text."),
+        raw("d", "https://example.com/fine", "Text."),
+        raw("e", "https://example.com/empty", "  \n "),
+    ]
+
+    run = pipeline_with(load_checks(CheckServices()), records, vectors).run(
+        InMemoryLoader(sources), as_of=AS_OF
+    )
+
+    assert run.counts.statuses == {
+        "indexed": 1,
+        "rejected:invalid_input": 3,
+        "rejected:unsafe_url": 1,
+    }
+    assert run.counts.domains == {
+        "rejected:invalid_input": {"(no domain)": 2, "example.com": 1},
+        "rejected:unsafe_url": {"(no domain)": 1},
+    }
+    # A source with no URL has no identity, so there is nothing to save it under.
+    assert records.get_by_url("") is None
+
+
+def test_a_new_check_needs_only_a_class_and_a_config_entry(
+    tmp_path: Path, records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    registered = Registry()
+
+    @registered.register
+    class NoPressReleases(Check[CheckSettings]):
+        name = "no_press_releases"
+        hook = "after_clean"
+        cost = "free"
+
+        def run(self, source: Source) -> CheckResult:
+            found = "FOR IMMEDIATE RELEASE" in source.cleaned_text
+            return self.reject() if found else self.passed()
+
+    config = tmp_path / "checks.toml"
+    config.write_text("[no_press_releases]\nenabled = true\n")
+    checks = load_checks(CheckServices(), config_file=config, registered=registered)
+
+    run = pipeline_with(checks, records, vectors).run(
+        InMemoryLoader(
+            [
+                raw("a", "https://example.com/pr", "FOR IMMEDIATE RELEASE: buy it."),
+                raw("b", "https://example.com/news", "Something happened."),
+            ]
+        ),
+        as_of=AS_OF,
+    )
+
+    assert run.counts.statuses == {"indexed": 1, "rejected:no_press_releases": 1}

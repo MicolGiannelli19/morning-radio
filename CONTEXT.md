@@ -78,6 +78,10 @@ _Avoid_: range, lookback, period
 A rule a source must pass before it can appear in a briefing, such as "the link is safe" or "an article was found in the page".
 _Avoid_: filter, validator, guard, rule
 
+**Check result**:
+What one check said about one source: pass, reject, flag, fail, or skip when the check could not run.
+_Avoid_: outcome, score
+
 **Status**:
 Where a source ended up after indexing: indexed, skipped, rejected, flagged, failed or dead. Every source has exactly one.
 _Avoid_: state, outcome, result

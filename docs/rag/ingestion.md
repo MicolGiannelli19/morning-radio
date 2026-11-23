@@ -37,7 +37,8 @@ Each step sits behind an interface with an offline fake. "Built today" says what
 A `SourceLoader` reads raw sources: the sample JSON file now, the Collect pipeline (scraper) later. The URL is normalised (lowercase host, no tracking parameters, no `#fragment`, no trailing slash), and the normalised URL gives the Source its id ([ADR 0002](../adr/0002-source-identity.md)).
 
 - **Checks (`on_load`):** no URL or no text, an unsafe URL (bad scheme, blocklisted domain, Web Risk match), text over the size limit.
-- **Built today:** `JsonFileLoader`, URL normalisation and source ids. The checks hook is called but has no checks yet (MIC-33).
+- **Built today:** `JsonFileLoader`, URL normalisation, source ids and every `on_load` check. Web Risk is an interface with a fake: with no real service set up, its check records itself as skipped.
+- **Several copies of a page in one run:** the checks run before one is chosen, so a bad copy never displaces a good one.
 
 ### 2. Clean
 
@@ -75,7 +76,7 @@ The same story on many sites is grouped so it can't fill a briefing on its own. 
 
 ### 7. Store
 
-The vectors are written to the vector store first, as upserts with stable ids, so a re-run is harmless. Only then is the Source record marked `indexed` in Postgres, which is the source of truth ([ADR 0001](../adr/0001-postgres-records-qdrant-vectors.md)). Each vector carries the fields searches filter on: `source_id`, `published_at`, `regions`, `language`, `cluster_id`, `is_primary` and `embedding_model`.
+The vectors are written to the vector store first, as upserts with stable ids, so a re-run is harmless. Only then is the Source record marked `indexed` in Postgres, which is the source of truth ([ADR 0001](../adr/0001-postgres-records-qdrant-vectors.md)). Each vector carries the fields searches filter on: `source_id`, `published_at`, `regions`, `language`, `cluster_id`, `is_primary`, `flagged` and `embedding_model`.
 
 - **Built today:** in-memory versions of both stores, behind `SourceRecordStore` and `VectorStore`, with shared contract tests.
 
@@ -92,7 +93,12 @@ Every source ends with exactly one status ([ADR 0003](../adr/0003-checks-package
 | `failed:<reason>` | A temporary error (timeout, rate limit). Retried in later runs |
 | `dead` | Failed three times. Shown on the dashboard |
 
-Today only `indexed` and `skipped` exist. The others come with the checks package.
+- **A rejected version replaces the one before it,** as any newer version does: its record is saved and the old vectors are removed. A source rejected on load keeps no text, and one with no usable URL has no identity, so it is only counted.
+- **A failure changes nothing.** What was already indexed stays, and the next run tries again. Attempt counts, delays and `dead` are still to build (MIC-35).
+
+## The checks
+
+They live in `rag/rag/index/checks/` ([ADR 0003](../adr/0003-checks-package.md)). To add one, write a `Check` class registered with `@registry.register`, and give it an entry in `checks.toml`, which also holds every threshold and the domain blocklist. No pipeline code changes. The cheapest checks run first, and the first rejection or failure stops the source.
 
 ## Around the daily run
 

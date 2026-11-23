@@ -55,7 +55,7 @@ One query per interest, because a single embedding of the whole profile blurs se
 
 ### 2. Search inside the window
 
-A filtered similarity search over the chunk vectors: the most similar chunks published between `window_start` and `as_of`. Only `indexed` sources are searchable. Undated sources were never embedded, and flagged sources never reach a briefing. Chunks are then grouped by their source.
+A filtered similarity search over the chunk vectors: the most similar chunks published between `window_start` and `as_of`. Only `indexed` sources are searchable. Undated sources were never embedded. Flagged sources never reach a briefing: their vectors are marked `flagged`, and the search filters them out. Chunks are then grouped by their source.
 
 - **Decided:** the date filter is applied here and checked again before the briefing is saved (G1).
 - **Proposals:** location is a soft boost, not a filter, since a London founder still needs US funding news (Gen #10). Regions use the same codes as ingestion, and the profile's location is mapped to them (London → `GB`). Keyword search alongside vector search is off at first, and later a dashboard experiment for acronyms like CMS and FDA (Gen #12).

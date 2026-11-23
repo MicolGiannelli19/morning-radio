@@ -19,6 +19,7 @@ from brief.clock import Clock, FixedClock, OffsetClock, SystemClock
 from brief.config import settings
 from rag.embed import FakeEmbedder
 from rag.index import IndexPipeline
+from rag.index.checks import CheckServices, load_checks
 from rag.index.chunk import FixedSizeChunker
 from rag.index.clean import PassThroughCleaner
 from rag.index.dates import UrlDater
@@ -32,12 +33,14 @@ DEMO_DATE = date(2025, 5, 6)
 
 
 def stand_in_index_pipeline() -> IndexPipeline:
-    """The walking skeleton: simple stand-ins and in-memory stores, fully offline.
+    """The real checks, with simple stand-ins and in-memory stores, fully offline.
 
     Each later Index issue swaps one of these for the real component. The
     in-memory stores forget everything when the process ends.
     """
     return IndexPipeline(
+        # No Web Risk key yet, so the reputation check records itself as skipped.
+        checks=load_checks(CheckServices()),
         cleaner=PassThroughCleaner(),
         dater=UrlDater(),
         enricher=FakeEnricher(),
@@ -94,13 +97,31 @@ def _clock(args: argparse.Namespace) -> Clock:
     return SystemClock()
 
 
+TOP_DOMAINS = 3
+"""How many domains are printed per status. The run record has them all."""
+
+
+def _top_domains(domains: dict[str, int]) -> str:
+    if not domains:
+        return ""
+    ordered = sorted(domains.items(), key=lambda item: (-item[1], item[0]))
+    named = [f"{domain} {n}" for domain, n in ordered[:TOP_DOMAINS]]
+    if len(ordered) > TOP_DOMAINS:
+        named.append(f"{len(ordered) - TOP_DOMAINS} more")
+    return f"  ({', '.join(named)})"
+
+
 def _summary(run: Run) -> str:
     counts = run.counts
+    width = max([9, *(len(status) for status in counts.statuses)])
     lines = [
         f"Index run {run.id} as of {run.as_of.isoformat()} ({run.duration_seconds:.2f}s)",
-        f"  {'loaded':<9} {counts.loaded}",
-        *(f"  {status:<9} {n}" for status, n in sorted(counts.statuses.items())),
-        f"  {'chunks':<9} {counts.chunks}",
+        f"  {'loaded':<{width}} {counts.loaded}",
+        *(
+            f"  {status:<{width}} {n}{_top_domains(counts.domains.get(status, {}))}"
+            for status, n in sorted(counts.statuses.items())
+        ),
+        f"  {'chunks':<{width}} {counts.chunks}",
     ]
     if counts.dated_by:
         # Each method in turn, then the sources no method could date.
@@ -108,7 +129,7 @@ def _summary(run: Run) -> str:
             counts.dated_by.items(), key=lambda item: (item[0] == "undated", item[0])
         )
         methods = ", ".join(f"{method} {n}" for method, n in ordered)
-        lines.append(f"  {'dated by':<9} {methods}")
+        lines.append(f"  {'dated by':<{width}} {methods}")
     return "\n".join(lines)
 
 

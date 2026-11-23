@@ -1,18 +1,41 @@
-"""Source checks (ADR 0003, I13).
+"""Source checks (ADR 0003, I13): every rule that decides a source can't be used.
 
-The pipeline calls `run(hook, source)` at three fixed points and nothing else,
-so adding or changing a check never touches pipeline code. The registry, the
-config file and the checks themselves come with the checks issue (MIC-33);
-until then every source passes.
+The pipeline calls `Checks.run(hook, source)` at three fixed points and nothing
+else. To add a check, write a `Check` class registered with `@registry.register`
+and give it an entry in `checks.toml`. No pipeline code changes.
 """
 
-from typing import Literal
+# Importing a module of checks is what registers them.
+from rag.index.checks import on_load
+from rag.index.checks.base import (
+    Check,
+    CheckServices,
+    CheckSettings,
+    CostTier,
+    Hook,
+    Registry,
+    registry,
+)
+from rag.index.checks.runner import (
+    Checks,
+    ChecksConfigError,
+    ConfiguredChecks,
+    PassEverything,
+    load_checks,
+)
 
-from rag.models import Source
-
-Hook = Literal["on_load", "after_clean", "after_enrich"]
-
-
-def run(hook: Hook, source: Source) -> None:
-    """Run every check registered at `hook` against `source`. None are registered yet."""
-    del hook, source
+__all__ = [
+    "Check",
+    "CheckServices",
+    "CheckSettings",
+    "Checks",
+    "ChecksConfigError",
+    "ConfiguredChecks",
+    "CostTier",
+    "Hook",
+    "PassEverything",
+    "Registry",
+    "load_checks",
+    "on_load",
+    "registry",
+]

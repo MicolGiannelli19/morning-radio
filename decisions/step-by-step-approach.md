@@ -62,7 +62,15 @@ What I did, in order, and why. The detail is in the linked documents.
 - Challenge: CI couldn't find the review skill, and Claude improvised a review of the wrong diff. The action only trusts the base branch's copy, so the review is skipped until the skill is there.
 - The rules live in the skill itself, not in a separate doc, so a PR can't loosen the rules that review it.
 
+## 9. Source checks (MIC-33)
+
+- Built before the real stores, not after: the Postgres schema saves each source's status and check results, so those had to exist first.
+- Each check is one class and one entry in `checks.toml`, and adding one changes no pipeline code. A check with no entry is an error, so none is off by accident.
+- Found two problems that only appear once sources can be rejected, and fixed both: a malformed URL crashed the run, and an oversized copy of a page could displace a good one.
+- Web Risk is only an interface with a fake for now. With no key its check records itself as skipped.
+- Broke the code on purpose to check the tests. One change went unnoticed, because the code it broke was redundant, so I removed it.
+
 ## Next
 
-- The real Index stores (MIC-32), the checks package (MIC-33), then real cleaning, dating and enrichment.
+- Real cleaning (MIC-34), dating, enrichment and embeddings, with the real stores (MIC-32) alongside.
 - The Generate pipeline, the App DB and the evaluation dashboard.
