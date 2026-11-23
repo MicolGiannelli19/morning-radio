@@ -244,7 +244,7 @@ The diagram is drawn as code in [diagrams/deployment_example.py](diagrams/deploy
 - **Index.** Runs once a day with the Batch API. Postgres for records and Qdrant for vectors, each behind an interface. Only the last month is kept. Every source passes a checks package and ends with one status. Details in [index-pipeline.md](../decisions/index-pipeline.md) and [docs/adr/](adr/).
 - **The briefing.** Fresh (G1), cited (G4), grounded (G5), one page of Markdown (G6), with a profile snapshot (G7), and one check before saving (G8).
 - **Dates.** Dates come from rules first, the LLM last. Every Source gets a date method or is marked undated, a date is never guessed, and undated sources are left out of briefings.
-- **One clock.** Every run takes an `as_of` date. The demo moves the clock back to 6 May 2025.
+- **One clock.** Every run takes an `as_of` date. In production it is the real date in UTC, because the service is global. The demo moves the clock back to 6 May 2025.
 - **No-repeat hooks.** `window_start` and `exclude` are inputs, and citations are saved as rows (G13).
 - **Per-user API.** Every route is scoped to the current user, so access control lives in one place.
 

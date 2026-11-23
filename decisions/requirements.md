@@ -39,7 +39,7 @@ Backend and UI come first as a walking skeleton: a FastAPI endpoint that returns
 
 - **Briefings and their citations are kept for one month too.** One window for everything keeps the job simple: a user's history shows about the last month of briefings, and the no-repeat check only looks back that far anyway (Gen #26). Briefings are stored in daily partitions, so each night the day that has left the window is dropped in one step instead of deleting millions of rows. One month plus a day is stored at any time, about 245 GB at the target. Keeping them longer is a product decision that needs no rework, only dropping days later ([data-model.md](../docs/data-model.md#briefing-storage)).
 
-- **The demo runs on a shifted clock.** The sample's newest source is from 6 May 2025. Every run takes an `as_of` date, and for the demo the clock is moved back so that today lands on 6 May 2025. In production `as_of` is the real date.
+- **The demo runs on a shifted clock.** The sample's newest source is from 6 May 2025. Every run takes an `as_of` date, and for the demo the clock is moved back so that today lands on 6 May 2025. In production `as_of` is the real date in UTC.
 
 - **Sources with no date are left out of briefings, for now.** One option is to treat the day a source was first seen as its date. That works for new pages in a live scraper stream, but is wrong for old pages found late, and with the sample it would make every undated page look like today's news. This needs a closer look (see [Additional features](#additional-features)).
 

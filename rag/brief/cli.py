@@ -70,7 +70,7 @@ def _parser() -> argparse.ArgumentParser:
     when.add_argument(
         "--demo-start",
         type=date.fromisoformat,
-        help=f"The real date the demo started: the as-of date is {DEMO_DATE} that day "
+        help=f"The real date (UTC) the demo started: the as-of date is {DEMO_DATE} that day "
         "and moves forward one day per real day.",
     )
     index.add_argument(

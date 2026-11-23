@@ -1,5 +1,5 @@
 import json
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -7,6 +7,10 @@ import pytest
 from brief.cli import main, stand_in_index_pipeline
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "index" / "sources_small.json"
+
+
+def utc_today() -> date:
+    return datetime.now(UTC).date()
 
 
 def index(tmp_path: Path, *extra: str) -> list[str]:
@@ -55,7 +59,7 @@ def test_an_offset_moves_the_as_of_date_back(
 ) -> None:
     main(index(tmp_path, "--offset-days", "-1"))
 
-    yesterday = date.today() - timedelta(days=1)
+    yesterday = utc_today() - timedelta(days=1)
     assert f"as of {yesterday.isoformat()}" in capsys.readouterr().out
 
 
@@ -64,13 +68,13 @@ def test_without_a_date_option_the_run_is_as_of_today(
 ) -> None:
     main(index(tmp_path))
 
-    assert f"as of {date.today().isoformat()}" in capsys.readouterr().out
+    assert f"as of {utc_today().isoformat()}" in capsys.readouterr().out
 
 
 def test_the_demo_clock_lands_on_the_sample_date_on_the_day_the_demo_started(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    main(index(tmp_path, "--demo-start", date.today().isoformat()))
+    main(index(tmp_path, "--demo-start", utc_today().isoformat()))
 
     assert "as of 2025-05-06" in capsys.readouterr().out
 
@@ -78,7 +82,7 @@ def test_the_demo_clock_lands_on_the_sample_date_on_the_day_the_demo_started(
 def test_the_demo_clock_moves_forward_one_day_per_real_day(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    started_yesterday = date.today() - timedelta(days=1)
+    started_yesterday = utc_today() - timedelta(days=1)
 
     main(index(tmp_path, "--demo-start", started_yesterday.isoformat()))
 

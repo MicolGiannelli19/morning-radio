@@ -1,4 +1,8 @@
-from datetime import date
+import time
+from collections.abc import Iterator
+from datetime import UTC, date, datetime
+
+import pytest
 
 from brief.clock import Clock, FixedClock, OffsetClock, SystemClock
 
@@ -8,8 +12,30 @@ def test_fixed_clock_always_gives_its_date() -> None:
     assert clock.as_of() == date(2025, 5, 6)
 
 
-def test_system_clock_gives_the_real_date() -> None:
-    assert SystemClock().as_of() == date.today()
+def test_system_clock_gives_the_real_date_in_utc() -> None:
+    assert SystemClock().as_of() == datetime.now(UTC).date()
+
+
+@pytest.fixture
+def machine_timezone(monkeypatch: pytest.MonkeyPatch) -> Iterator[pytest.MonkeyPatch]:
+    yield monkeypatch
+    monkeypatch.undo()
+    time.tzset()
+
+
+def test_system_clock_ignores_the_timezone_of_the_machine(
+    machine_timezone: pytest.MonkeyPatch,
+) -> None:
+    # 26 hours apart, so their local dates always differ, whatever the time is now.
+    local_dates, as_of_dates = set(), set()
+    for timezone in ("Pacific/Kiritimati", "Etc/GMT+12"):
+        machine_timezone.setenv("TZ", timezone)
+        time.tzset()
+        local_dates.add(date.today())
+        as_of_dates.add(SystemClock().as_of())
+
+    assert len(local_dates) == 2
+    assert len(as_of_dates) == 1
 
 
 def test_demo_clock_lands_on_the_sample_date_on_its_first_day() -> None:

@@ -4,7 +4,7 @@ A run asks its `Clock` once and passes the as-of date through every stage, so
 no stage reads the system date on its own (decision 2).
 """
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Protocol
 
 
@@ -15,10 +15,14 @@ class Clock(Protocol):
 
 
 class SystemClock:
-    """Production: the real date."""
+    """Production: the real date, in UTC.
+
+    The service is global, so the date must not depend on the timezone of the
+    machine that runs it.
+    """
 
     def as_of(self) -> date:
-        return date.today()
+        return datetime.now(UTC).date()
 
 
 class FixedClock:

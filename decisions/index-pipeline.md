@@ -64,7 +64,7 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 ### When it runs and what "now" means
 
 1. **Index runs once a day**, not as a worker that indexes each source as it arrives. Sources only need to be ready for the next morning's briefings. A continuous worker is listed under Additional features in [requirements.md](requirements.md).
-2. **Every run takes an `as_of` date from a `Clock`.** In production the clock is the system date. For the demo, an offset clock moves today back so that it lands on 6 May 2025, the sample's newest date, and the demo's date still moves forward one day per real day. Tests use a fixed clock. Generate uses the same `as_of`.
+2. **Every run takes an `as_of` date from a `Clock`.** In production the clock is the real date in UTC: the service is global, so the date must not depend on the timezone of the machine that runs it. For the demo, an offset clock moves today back so that it lands on 6 May 2025, the sample's newest date, and the demo's date still moves forward one day per real day. Tests use a fixed clock. Generate uses the same `as_of`.
 
 ### Storage ([ADR 0001](../docs/adr/0001-postgres-records-qdrant-vectors.md))
 
