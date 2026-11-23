@@ -27,7 +27,7 @@ What I did, in order, and why. The detail is in the linked documents.
 - Every user route is under `/me`, with access control in one dependency and a stub login for now ([ADR 0004](../docs/adr/0004-per-user-api-under-me.md)). Users can edit their profile on its own page.
 - Storage behind interfaces: files now, and Postgres later as one more implementation that passes the same contract tests ([ADR 0005](../docs/adr/0005-storage-behind-interfaces.md)). Briefing Markdown is treated as untrusted.
 - The Pydantic models are the data model, and their reference is generated so it can't drift ([data-model.md](../docs/data-model.md)).
-- Every module is tested, and `pytest` enforces coverage and keeps the docs current ([testing.md](../docs/testing.md)).
+- Every module is tested, and `pytest` enforces coverage and keeps the docs current ([testing.md](../docs/ci-and-testing/testing.md)).
 - Conventions and what's still missing: [backend.md](../docs/backend.md).
 
 ## 5. Data model for scale
@@ -47,7 +47,7 @@ What I did, in order, and why. The detail is in the linked documents.
   - [0002](../docs/adr/0002-source-identity.md): a source is identified by its normalised URL, and changes are found with a hash of its cleaned text
   - [0003](../docs/adr/0003-checks-package.md): checks live in their own package
 - Free checks come before paid steps, every source goes through the LLM once (never once per user), and only the last month is kept.
-- Wrote down the high-level steps of both halves before building the real pipeline: ingestion turns web pages into searchable records, once per source ([ingestion.md](../docs/ingestion.md)), and retrieval turns one profile into a short list of sources ([retrieval.md](../docs/retrieval.md)). Generate's open decisions: [generate-pipeline.md](generate-pipeline.md).
+- Wrote down the high-level steps of both halves before building the real pipeline: ingestion turns web pages into searchable records, once per source ([ingestion.md](../docs/rag/ingestion.md)), and retrieval turns one profile into a short list of sources ([retrieval.md](../docs/rag/retrieval.md)). Generate's open decisions: [generate-pipeline.md](generate-pipeline.md).
 
 ## 7. Index walking skeleton (MIC-31)
 
@@ -58,7 +58,7 @@ What I did, in order, and why. The detail is in the linked documents.
 ## 8. CI and design review
 
 - Every pull request runs `make check`: lint, types and tests ([ci.yml](../.github/workflows/ci.yml)).
-- A Claude review then checks code changes against my own design rules, which linters can't judge ([design-review.md](../docs/design-review.md)). Why not a ready-made review app: [design-review-options.md](design-review-options.md).
+- A Claude review then checks code changes against my own design rules, which linters can't judge ([design-review.md](../docs/ci-and-testing/design-review.md)). Why not a ready-made review app: [design-review-options.md](design-review-options.md).
 - Challenge: CI couldn't find the review skill, and Claude improvised a review of the wrong diff. The action only trusts the base branch's copy, so the review is skipped until the skill is there.
 - The rules live in the skill itself, not in a separate doc, so a PR can't loosen the rules that review it.
 

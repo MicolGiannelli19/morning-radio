@@ -2,7 +2,7 @@
 
 **Goal:** keep the code's design consistent as it grows. Every pull request should be checked against the same written rules, and a broken rule should block the merge.
 
-**Decision:** E and C together. Our own `design-review` skill runs in CI through Anthropic's ready-made GitHub Action (`claude-code-action`), on my Claude subscription. Next to it, a CI job runs the linters and tests (`make check`, [ci.yml](../.github/workflows/ci.yml)). How it works and how to swap each part: [docs/design-review.md](../docs/design-review.md).
+**Decision:** E and C together. Our own `design-review` skill runs in CI through Anthropic's ready-made GitHub Action (`claude-code-action`), on my Claude subscription. Next to it, a CI job runs the linters and tests (`make check`, [ci.yml](../.github/workflows/ci.yml)). How it works and how to swap each part: [docs/ci-and-testing/design-review.md](../docs/ci-and-testing/design-review.md).
 
 ## Options
 

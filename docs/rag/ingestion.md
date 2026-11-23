@@ -1,6 +1,6 @@
 # Ingestion
 
-How a raw web page becomes something a briefing can search. In the code this is the **Index pipeline** (`rag/rag/index/`). It runs once a day as `brief index`, never as part of a user's briefing. This page is the high-level walk-through. The full requirements and the reasoning behind each decision are in [index-pipeline.md](../decisions/index-pipeline.md), and the code layout is in [rag.md](rag.md). For what reads its output, see [retrieval.md](retrieval.md).
+How a raw web page becomes something a briefing can search. In the code this is the **Index pipeline** (`rag/rag/index/`). It runs once a day as `brief index`, never as part of a user's briefing. This page is the high-level walk-through. The full requirements and the reasoning behind each decision are in [index-pipeline.md](../../decisions/index-pipeline.md), and the code layout is in [rag.md](rag.md). For what reads its output, see [retrieval.md](retrieval.md).
 
 ## In one picture
 
@@ -34,7 +34,7 @@ Each step sits behind an interface with an offline fake. "Built today" says what
 
 ### 1. Load
 
-A `SourceLoader` reads raw sources: the sample JSON file now, the Collect pipeline (scraper) later. The URL is normalised (lowercase host, no tracking parameters, no `#fragment`, no trailing slash), and the normalised URL gives the Source its id ([ADR 0002](adr/0002-source-identity.md)).
+A `SourceLoader` reads raw sources: the sample JSON file now, the Collect pipeline (scraper) later. The URL is normalised (lowercase host, no tracking parameters, no `#fragment`, no trailing slash), and the normalised URL gives the Source its id ([ADR 0002](../adr/0002-source-identity.md)).
 
 - **Checks (`on_load`):** no URL or no text, an unsafe URL (bad scheme, blocklisted domain, Web Risk match), text over the size limit.
 - **Built today:** `JsonFileLoader`, URL normalisation and source ids. The checks hook is called but has no checks yet (MIC-33).
@@ -75,13 +75,13 @@ The same story on many sites is grouped so it can't fill a briefing on its own. 
 
 ### 7. Store
 
-The vectors are written to the vector store first, as upserts with stable ids, so a re-run is harmless. Only then is the Source record marked `indexed` in Postgres, which is the source of truth ([ADR 0001](adr/0001-postgres-records-qdrant-vectors.md)). Each vector carries the fields searches filter on: `source_id`, `published_at`, `regions`, `language`, `cluster_id`, `is_primary` and `embedding_model`.
+The vectors are written to the vector store first, as upserts with stable ids, so a re-run is harmless. Only then is the Source record marked `indexed` in Postgres, which is the source of truth ([ADR 0001](../adr/0001-postgres-records-qdrant-vectors.md)). Each vector carries the fields searches filter on: `source_id`, `published_at`, `regions`, `language`, `cluster_id`, `is_primary` and `embedding_model`.
 
 - **Built today:** in-memory versions of both stores, behind `SourceRecordStore` and `VectorStore`, with shared contract tests.
 
 ## Where each source ends up
 
-Every source ends with exactly one status ([ADR 0003](adr/0003-checks-package.md)):
+Every source ends with exactly one status ([ADR 0003](../adr/0003-checks-package.md)):
 
 | Status | Meaning |
 |---|---|

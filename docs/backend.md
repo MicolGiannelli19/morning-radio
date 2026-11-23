@@ -1,6 +1,6 @@
 # Backend
 
-How the FastAPI backend is organised, the conventions every change follows, how it is tested, and where each core backend decision stands. For the system as a whole, see [architecture.md](architecture.md). For the data itself, see [data-model.md](data-model.md). The RAG pipeline and the `brief` command are a separate project with their own venv: see [rag.md](rag.md).
+How the FastAPI backend is organised, the conventions every change follows, how it is tested, and where each core backend decision stands. For the system as a whole, see [architecture.md](architecture.md). For the data itself, see [data-model.md](data-model.md). The RAG pipeline and the `brief` command are a separate project with their own venv: see [rag.md](rag/rag.md).
 
 ## Layout
 
@@ -90,7 +90,7 @@ Follow these when adding or changing backend code. Each has a reason, so break o
 
 ## Testing
 
-How the whole project is tested, frontend included, is in [testing.md](testing.md).
+How the whole project is tested, frontend included, is in [testing.md](ci-and-testing/testing.md).
 
 ```bash
 cd backend
@@ -113,7 +113,7 @@ Rules for tests:
 - Tests never call the network and never write to `backend/data`. Files go in `tmp_path`.
 - Every module is tested. `pytest` fails if coverage of `app` and `scripts` drops below 95% (`[tool.coverage.report]` in `pyproject.toml`).
 - Test names state the behaviour (`test_cannot_read_another_users_briefing`), using the terms in [CONTEXT.md](../CONTEXT.md).
-- The RAG pipeline is tested in its own project, with offline fakes and contract tests for each component ([rag.md](rag.md#testing)).
+- The RAG pipeline is tested in its own project, with offline fakes and contract tests for each component ([rag.md](rag/rag.md#testing)).
 
 ## Core backend decisions
 

@@ -1,6 +1,6 @@
 # Design review
 
-How the design check works, and how to swap each of its parts. Why it is built this way: [decisions/design-review-options.md](../decisions/design-review-options.md).
+How the design check works, and how to swap each of its parts. Why it is built this way: [decisions/design-review-options.md](../../decisions/design-review-options.md).
 
 ## How it fits together
 
@@ -17,7 +17,7 @@ Each part only knows the one next to it. The **verdict** sits between the review
 
 ## The contract: the verdict
 
-The reviewer step in [.github/workflows/design-review.yml](../.github/workflows/design-review.yml) has the id `review` and sets one output, `structured_output`: a JSON string of this shape. The authoritative copy is the `--json-schema` in the workflow.
+The reviewer step in [.github/workflows/design-review.yml](../../.github/workflows/design-review.yml) has the id `review` and sets one output, `structured_output`: a JSON string of this shape. The authoritative copy is the `--json-schema` in the workflow.
 
 ```json
 {
@@ -50,7 +50,7 @@ What follows from that:
 | **How it's paid for** | The auth input of the `review` step: `claude_code_oauth_token` (subscription), `anthropic_api_key` (API), or `use_bedrock` / `use_vertex` with the cloud's credentials. Store the matching repository secret | The action takes any of them |
 | **The reviewer** | Replace the `review` step with any step that has `id: review` and writes the verdict to `$GITHUB_OUTPUT` as `structured_output`. For example, a script that sends the diff and the skill's rules to another LLM, or one that converts a third-party tool's output | The notes, comment and pass/fail steps only read the verdict |
 | **Where the report goes** | The `Post the report on the PR` step (for example, swap the sticky-comment action for `gh pr comment`) | It reads `report.md`, written from the verdict |
-| **A rule that tools can check exactly** | Write a test or linter rule for it (like `rag/tests/test_boundaries.py`), then list the rule under _Enforced by tooling_ in the skill | The CI job ([ci.yml](../.github/workflows/ci.yml)) runs it with `make check`, and the reviewer skips anything listed there |
+| **A rule that tools can check exactly** | Write a test or linter rule for it (like `rag/tests/test_boundaries.py`), then list the rule under _Enforced by tooling_ in the skill | The CI job ([ci.yml](../../.github/workflows/ci.yml)) runs it with `make check`, and the reviewer skips anything listed there |
 | **Replace the whole check with a third-party app** | Delete the workflow. Point the app's custom instructions at the skill's rules | The skill stays the single source of the rules. You lose the pass/fail gate unless the app can block a merge |
 
 Locally, `/design-review` runs the same skill with whatever model your Claude Code session uses, and prints the report instead of returning JSON.

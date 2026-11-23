@@ -1,6 +1,6 @@
 # RAG pipeline
 
-How the RAG project (`rag/`) is organised, the rules every change follows, and how it is tested. The RAG pipeline sorts the data, and the app serves it. The RAG pipeline is made of two pipelines, Index and (later) Generate. The app and the RAG pipeline are separate projects that share no code and meet only in the App DB ([ADR 0006](adr/0006-pipeline-is-its-own-project.md)). A high-level walk-through of the steps is in [ingestion.md](ingestion.md) and [retrieval.md](retrieval.md). The stages and their reasoning are in [index-pipeline.md](../decisions/index-pipeline.md) and [generate-pipeline.md](../decisions/generate-pipeline.md). For the app, see [backend.md](backend.md).
+How the RAG project (`rag/`) is organised, the rules every change follows, and how it is tested. The RAG pipeline sorts the data, and the app serves it. The RAG pipeline is made of two pipelines, Index and (later) Generate. The app and the RAG pipeline are separate projects that share no code and meet only in the App DB ([ADR 0006](../adr/0006-pipeline-is-its-own-project.md)). A high-level walk-through of the steps is in [ingestion.md](ingestion.md) and [retrieval.md](retrieval.md). The stages and their reasoning are in [index-pipeline.md](../../decisions/index-pipeline.md) and [generate-pipeline.md](../../decisions/generate-pipeline.md). For the app, see [backend.md](../backend.md).
 
 ## Layout
 
@@ -28,7 +28,7 @@ rag/                          its own uv project, venv and image
 ## Rules
 
 - **The `rag` package never imports `brief`, FastAPI or the app.** It takes its inputs as arguments and returns results, so it can be tested without a database. `tests/test_boundaries.py` checks this. The app isn't installed in this venv, so importing it fails anyway.
-- **Only `brief` touches the App DB,** and only through the App DB contract that `backend` owns: it reads users and profiles, and writes briefings, citations and runs. It never imports the app's code ([ADR 0006](adr/0006-pipeline-is-its-own-project.md)).
+- **Only `brief` touches the App DB,** and only through the App DB contract that `backend` owns: it reads users and profiles, and writes briefings, citations and runs. It never imports the app's code ([ADR 0006](../adr/0006-pipeline-is-its-own-project.md)).
 - **Code used by both pipelines goes at the top of the package.** Code used by one pipeline goes in that pipeline's subpackage. Move a module up when a second pipeline needs it.
 - **Every component sits behind a `Protocol`, with an offline fake** (embedder, LLM, stores, source loader, and every stage). `brief` is the only place that picks implementations (`stand_in_index_pipeline` today).
 - **A run asks the clock once.** `brief` gets the as-of date and passes it in, and no stage reads the system date.
@@ -61,4 +61,4 @@ uv run mypy rag brief tests
 | **The command** | `tests/brief/test_cli.py` | `main()` with arguments: printed counts, the saved run record, and each clock option |
 | **Boundaries** | `tests/test_boundaries.py` | The `rag` package never imports `brief`, and nothing imports the app or a web framework |
 
-The rules for tests are the backend's ([backend.md](backend.md#testing)): no network, files in `tmp_path`, nothing written to `backend/data`, and test names that state the behaviour.
+The rules for tests are the backend's ([backend.md](../backend.md#testing)): no network, files in `tmp_path`, nothing written to `backend/data`, and test names that state the behaviour.

@@ -24,14 +24,14 @@ Issues live there; code and pull requests stay on GitHub.
 | [decisions/](decisions/) | Options considered and open decisions: process layout, RAG pipeline, Index and Generate requirements |
 | [docs/architecture.md](docs/architecture.md) | One-page architecture: diagrams, what's decided, what's open |
 | [docs/backend.md](docs/backend.md) | Backend layout, conventions, testing, and the status of each core backend decision |
-| [docs/rag.md](docs/rag.md) | RAG pipeline layout, rules, how to run `brief` and how it is tested |
-| [docs/ingestion.md](docs/ingestion.md) | The steps of ingestion (the Index pipeline), at a high level, and what is built |
-| [docs/retrieval.md](docs/retrieval.md) | The steps of retrieval (the first half of Generate), at a high level, and what is still open |
-| [docs/testing.md](docs/testing.md) | How the project is tested, what each test covers, and where to see coverage |
+| [docs/rag/rag.md](docs/rag/rag.md) | RAG pipeline layout, rules, how to run `brief` and how it is tested |
+| [docs/rag/ingestion.md](docs/rag/ingestion.md) | The steps of ingestion (the Index pipeline), at a high level, and what is built |
+| [docs/rag/retrieval.md](docs/rag/retrieval.md) | The steps of retrieval (the first half of Generate), at a high level, and what is still open |
+| [docs/ci-and-testing/testing.md](docs/ci-and-testing/testing.md) | How the project is tested, what each test covers, and where to see coverage |
 | [docs/data-model.md](docs/data-model.md) | The data model, with decisions; its model reference is generated from the code |
 | [docs/adr/](docs/adr/) | Architecture decision records |
 | [.claude/skills/design-review/](.claude/skills/design-review/SKILL.md) | The design rules every change is checked against, by `/design-review` and in CI |
-| [docs/design-review.md](docs/design-review.md) | How the design review works, and how to swap each part |
+| [docs/ci-and-testing/design-review.md](docs/ci-and-testing/design-review.md) | How the design review works, and how to swap each part |
 | `sample-data/sources_06-05-25.json` | A sample of 273 scraped web sources: the source format, used for tests and the demo. Not committed: put the file from the task here |
 | [docs/agents/](docs/agents/) | How coding agents work with this repo (issue tracker, triage labels, domain docs) |
 
@@ -141,7 +141,7 @@ Until the RAG pipeline writes them, briefings are plain files. Users and profile
 make test    # or: make check, to lint and type-check as well
 ```
 
-To run one project's checks on its own, and for what each test covers, see [docs/testing.md](docs/testing.md).
+To run one project's checks on its own, and for what each test covers, see [docs/ci-and-testing/testing.md](docs/ci-and-testing/testing.md).
 
 CI runs `make check` on every push to `main` and on every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
@@ -158,7 +158,7 @@ Run the same check locally before opening a PR, from Claude Code in the repo:
 
 The CI job ([.github/workflows/design-review.yml](.github/workflows/design-review.yml)) runs on a Claude subscription rather than the API, so it costs nothing extra but counts against the subscription's usage limits. To set it up, create a token with `claude setup-token` and store it as the repository secret `CLAUDE_CODE_OAUTH_TOKEN` (`gh secret set CLAUDE_CODE_OAUTH_TOKEN`). If the limit runs out, the check fails; re-run it once the limit resets.
 
-To change what is checked, edit the skill. CI runs the base branch's copy, so a rule change applies to pull requests only once it is merged. To swap the model, the payment method or the reviewer itself, see [docs/design-review.md](docs/design-review.md).
+To change what is checked, edit the skill. CI runs the base branch's copy, so a rule change applies to pull requests only once it is merged. To swap the model, the payment method or the reviewer itself, see [docs/ci-and-testing/design-review.md](docs/ci-and-testing/design-review.md).
 
 ### Layout
 
@@ -172,7 +172,7 @@ The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full
 | `backend/app/store.py` | `UserStore` and `BriefingStore` interfaces, with file-backed and in-memory implementations. The App DB slots in here later |
 | `backend/data/` | `users.json` (the two profiles from the brief) and `briefings/<user_id>/<YYYY-MM-DD>.md` |
 | `backend/tests/` | Route, store-contract, OpenAPI and doc-freshness tests. `pytest` fails below 95% coverage |
-| `rag/` | A separate project, the RAG pipeline: the Index pipeline and the `brief` command. It shares no code with `backend/` and meets it only in the App DB ([docs/rag.md](docs/rag.md)) |
+| `rag/` | A separate project, the RAG pipeline: the Index pipeline and the `brief` command. It shares no code with `backend/` and meets it only in the App DB ([docs/rag/rag.md](docs/rag/rag.md)) |
 | `frontend/src/` | `api.ts` (typed client), `App.tsx`, `components.tsx` (login, profile, briefing list, Markdown view) |
 | `Makefile`, `scripts/dev.sh` | The local commands above. `dev.sh` starts and stops both servers together |
 | `.env.example` | The settings the root `.env` can hold |
