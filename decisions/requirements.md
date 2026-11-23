@@ -29,6 +29,8 @@ Backend and UI come first as a walking skeleton: a FastAPI endpoint that returns
 
 - **Briefings are built from public information; personalisation comes from the profile.** All 273 sources are public and reached by URL (`source_type: "web_results"`, from 135 sites such as news outlets, gov.uk, cms.gov, fda.gov and EU institutions). Most are web pages, but 17 are documents, mostly PDFs such as GAO and CDC reports, bills and preprints, whose text the scraper has already extracted. The task provides no private data such as emails or calendars. The profile (role, interests, location) decides which public sources are selected and how they are framed. Pulling in private data is listed as an optional extension (Requirement 11).
 
+- **The sample sources are not private.** I assume `sources_06-05-25.json` holds nothing confidential, so it is fine for it to be committed: every source in it is a public web address. The file is git-ignored now, but the first commits still contain it. The repo is private and may stay that way, but I plan as if it could become public, so secrets and user details are never committed.
+
 - **Sources arrive as text. Index never opens a file.** Every source in the sample is a URL plus text the scraper already extracted to Markdown, and that is the only input supported. Extracting text belongs to the Collect pipeline. Any format works once its text is extracted, but the quality depends on that extraction. Not supported, because the sample has none of it:
   - Raw files: PDF, Word, PowerPoint, Excel, CSV or EPUB.
   - Audio and video, such as podcasts and YouTube, unless the page itself includes a transcript.
