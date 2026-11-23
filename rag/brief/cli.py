@@ -2,6 +2,7 @@
 
     brief index --source sample-data/sources_06-05-25.json
                 [--as-of DATE | --offset-days N | --demo-start DATE]
+                [--retry-dead]
 
 The CLI picks the components, asks the clock for the as-of date once, runs the
 pipeline, prints the run counts and decides where the Run record is saved.
@@ -26,6 +27,7 @@ from rag.index.dates import UrlDater
 from rag.index.enrich import FakeEnricher
 from rag.index.loaders import JsonFileLoader
 from rag.index.models import Run
+from rag.index.retries import RetryPolicy
 from rag.stores import InMemorySourceRecordStore, InMemoryVectorStore
 
 DEMO_DATE = date(2025, 5, 6)
@@ -48,6 +50,7 @@ def stand_in_index_pipeline() -> IndexPipeline:
         embedder=FakeEmbedder(),
         records=InMemorySourceRecordStore(),
         vectors=InMemoryVectorStore(),
+        retries=RetryPolicy(),
     )
 
 
@@ -75,6 +78,12 @@ def _parser() -> argparse.ArgumentParser:
         type=date.fromisoformat,
         help=f"The real date (UTC) the demo started: the as-of date is {DEMO_DATE} that day "
         "and moves forward one day per real day.",
+    )
+    index.add_argument(
+        "--retry-dead",
+        action="store_true",
+        help="Try every dead source again in this run, as if it had never failed. "
+        "Use it once whatever made them fail is fixed.",
     )
     index.add_argument(
         "--runs-dir",
@@ -145,6 +154,9 @@ def main(
 ) -> int:
     args = _parser().parse_args(argv)
     pipeline = index_pipeline or stand_in_index_pipeline()
+    if args.retry_dead:
+        revived = pipeline.retry_dead()
+        sys.stdout.write(f"Dead sources tried again in this run: {revived}\n")
     run = pipeline.run(JsonFileLoader(args.source), as_of=_clock(args).as_of())
     saved = _save(run, args.runs_dir)
     sys.stdout.write(f"{_summary(run)}\nRun record saved to {saved}\n")

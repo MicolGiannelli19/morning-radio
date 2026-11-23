@@ -7,6 +7,7 @@ interfaces, and every implementation must pass the contract tests in
 """
 
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Protocol
 
 from rag.models import Source, VectorRecord
@@ -21,6 +22,16 @@ class SourceRecordStore(Protocol):
 
     def upsert(self, source: Source) -> None:
         """Save the source, replacing any saved source with the same id."""
+        ...
+
+    def clear_dead_failures(self) -> int:
+        """Forget the failed attempts of every dead source, and say how many there were.
+
+        Those sources are then processed again by the next run, as if they had
+        never failed, which is what `brief index --retry-dead` is for. Sources
+        still waiting for their next attempt are left alone. This is one
+        statement however many sources there are.
+        """
         ...
 
 
@@ -55,6 +66,16 @@ class InMemorySourceRecordStore:
     def upsert(self, source: Source) -> None:
         self._by_id[source.id] = source
         self._id_by_url[source.url] = source.id
+
+    def clear_dead_failures(self) -> int:
+        dead = [
+            source
+            for source in self._by_id.values()
+            if source.failure is not None and source.failure.is_dead
+        ]
+        for source in dead:
+            self._by_id[source.id] = replace(source, failure=None)
+        return len(dead)
 
 
 class InMemoryVectorStore:

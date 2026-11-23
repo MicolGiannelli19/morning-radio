@@ -15,6 +15,7 @@ from rag.index.dates import UrlDater
 from rag.index.enrich import FakeEnricher
 from rag.index.loaders import InMemoryLoader
 from rag.index.models import Run
+from rag.index.retries import RetryPolicy
 from rag.index.urls import normalise_url
 from rag.models import Source
 from rag.stores import InMemorySourceRecordStore, InMemoryVectorStore
@@ -76,6 +77,7 @@ def pipeline(
         embedder=FakeEmbedder(dimensions=8),
         records=records,
         vectors=InMemoryVectorStore(),
+        retries=RetryPolicy(),
     )
 
 

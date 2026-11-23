@@ -38,6 +38,43 @@ class Status:
 
 INDEXED = Status("indexed")
 SKIPPED = Status("skipped")
+DEAD = Status("dead")
+
+
+@dataclass(frozen=True, slots=True)
+class Failure:
+    """The attempts to process a source that didn't finish (decision 25, I9).
+
+    A source carries one of these from its first failed attempt until an attempt
+    succeeds, which clears it. The attempts are counted so that a source which
+    keeps failing is given up on as `dead` instead of being paid for every day.
+    """
+
+    attempts: int
+    """How many attempts have failed since the last success."""
+    reason: str
+    """Why the last attempt failed: a `FailureReason`, or the name of a check that failed."""
+    retry_after: date | None
+    """The earliest as-of date that may try again, or None when no attempt is left."""
+
+    def __post_init__(self) -> None:
+        if self.attempts < 1 or not self.reason:
+            raise ValueError(f"failure after {self.attempts} attempts: {self.reason!r}")
+
+    @property
+    def is_dead(self) -> bool:
+        """Whether the source has been given up on, with no attempt left to make."""
+        return self.retry_after is None
+
+    @property
+    def status(self) -> Status:
+        """What a run reports for a source that is waiting or dead."""
+        return DEAD if self.is_dead else Status("failed", self.reason)
+
+    def due(self, as_of: date) -> bool:
+        """Whether a run on this as-of date may try the source again."""
+        return self.retry_after is not None and as_of >= self.retry_after
+
 
 Verdict = Literal["pass", "reject", "flag", "fail", "skip"]
 """What one check says: `skip` means it could not run and has no opinion (ADR 0003)."""
@@ -92,6 +129,8 @@ class Source:
     # Checks: every result so far, and the status once something has decided it
     check_results: tuple[CheckResult, ...] = ()
     status: Status | None = None
+    # The attempts that failed since the last success, if any are outstanding
+    failure: Failure | None = None
 
 
 VectorKind = Literal["chunk", "source"]

@@ -7,6 +7,7 @@ import pytest
 from brief.cli import main, stand_in_index_pipeline
 from rag.index.checks import ConfiguredChecks
 from rag.index.clean import LineRuleCleaner
+from rag.models import Failure, Source
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "index" / "sources_small.json"
 
@@ -128,6 +129,31 @@ def test_the_printed_counts_show_rejected_sources_by_reason_and_by_domain(
     [saved] = (tmp_path / "runs").glob("index-*.json")
     domains = json.loads(saved.read_text())["counts"]["domains"]
     assert domains["rejected:invalid_input"]["site3.example"] == 1
+
+
+def test_retry_dead_gives_the_dead_sources_their_attempts_back(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pipeline = stand_in_index_pipeline()
+    dead = Source(
+        id="s1",
+        url="https://example.com/dead",
+        title="A title",
+        description="",
+        raw_text="",
+        failure=Failure(attempts=3, reason="timeout", retry_after=None),
+    )
+    pipeline.records.upsert(dead)
+
+    main(
+        index(tmp_path, "--as-of", "2025-05-06", "--retry-dead"),
+        index_pipeline=pipeline,
+    )
+
+    assert "Dead sources tried again in this run: 1" in capsys.readouterr().out
+    revived = pipeline.records.get("s1")
+    assert revived is not None
+    assert revived.failure is None
 
 
 def test_brief_index_uses_the_real_checks_and_cleaner() -> None:

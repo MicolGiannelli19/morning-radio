@@ -1,10 +1,12 @@
 import logging
-from datetime import date
+from dataclasses import replace
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
 
 from rag.embed import FakeEmbedder
+from rag.failures import StageFailure
 from rag.index import IndexPipeline
 from rag.index.checks import (
     Check,
@@ -27,7 +29,8 @@ from rag.index.dates import UrlDater
 from rag.index.enrich import Enricher, Enrichment, FakeEnricher
 from rag.index.loaders import InMemoryLoader, JsonFileLoader
 from rag.index.models import RawSource
-from rag.models import INDEXED, CheckResult, Source, Status
+from rag.index.retries import RetryPolicy
+from rag.models import INDEXED, CheckResult, Failure, Source, Status
 from rag.stores import InMemorySourceRecordStore, InMemoryVectorStore
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "index" / "sources_small.json"
@@ -66,6 +69,7 @@ def pipeline_with(
     return IndexPipeline(
         checks=checks,
         cleaner=cleaner or PassThroughCleaner(),
+        retries=RetryPolicy(),
         dater=UrlDater(),
         enricher=enricher or FakeEnricher(),
         chunker=FixedSizeChunker(size=1000),
@@ -401,19 +405,28 @@ def test_a_flagged_source_is_indexed_and_its_vectors_say_it_is_held_back(
 
 
 @pytest.mark.parametrize("hook", HOOKS)
-def test_a_failed_source_is_tried_again_by_the_next_run(
+def test_a_source_a_check_failed_is_tried_again_by_a_later_run(
     checked: IndexPipeline, records: InMemorySourceRecordStore, hook: str
 ) -> None:
     failed = checked.run(InMemoryLoader([titled(f"fail {hook}")]), as_of=AS_OF)
     assert failed.counts.statuses == {"failed:down": 1}
-    assert records.get_by_url(URL) is None
+    attempted = records.get_by_url(URL)
+    assert attempted is not None
+    assert attempted.failure == Failure(
+        attempts=1, reason="down", retry_after=AS_OF + timedelta(days=1)
+    )
 
-    retried = checked.run(InMemoryLoader([titled("fine")]), as_of=AS_OF)
+    retried = checked.run(
+        InMemoryLoader([titled("fine")]), as_of=AS_OF + timedelta(days=1)
+    )
     assert retried.counts.statuses == {"indexed": 1}
+    indexed = records.get_by_url(URL)
+    assert indexed is not None
+    assert (indexed.status, indexed.failure) == (INDEXED, None)
 
 
 @pytest.mark.parametrize("hook", HOOKS)
-def test_a_failure_leaves_the_version_already_indexed_alone(
+def test_a_failure_records_the_attempt_and_leaves_what_is_indexed_alone(
     checked: IndexPipeline,
     records: InMemorySourceRecordStore,
     vectors: InMemoryVectorStore,
@@ -425,7 +438,10 @@ def test_a_failure_leaves_the_version_already_indexed_alone(
 
     checked.run(InMemoryLoader([titled(f"fail {hook}", text="New.")]), as_of=AS_OF)
 
-    assert records.get_by_url(URL) == before
+    after = records.get_by_url(URL)
+    assert after is not None
+    assert after.failure is not None and after.failure.attempts == 1
+    assert replace(after, failure=None) == before  # The old version is untouched.
     assert vectors.vectors_for(before.id) != []
 
 
@@ -528,6 +544,23 @@ def test_one_malformed_or_missing_url_does_not_stop_the_run(
     assert records.get_by_url("") is None
 
 
+def test_a_rejection_is_never_tried_again_even_after_a_failure(
+    checked: IndexPipeline, records: InMemorySourceRecordStore
+) -> None:
+    checked.run(InMemoryLoader([titled("fail after_clean")]), as_of=AS_OF)
+
+    rejected = checked.run(
+        InMemoryLoader([titled("reject after_clean", text="Other text.")]),
+        as_of=AS_OF + timedelta(days=1),
+    )
+
+    assert rejected.counts.statuses == {"rejected:bad": 1}
+    saved = records.get_by_url(URL)
+    assert saved is not None
+    assert saved.status == Status("rejected", "bad")
+    assert saved.failure is None
+
+
 def test_a_new_check_needs_only_a_class_and_a_config_entry(
     tmp_path: Path, records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
 ) -> None:
@@ -558,3 +591,235 @@ def test_a_new_check_needs_only_a_class_and_a_config_entry(
     )
 
     assert run.counts.statuses == {"indexed": 1, "rejected:no_press_releases": 1}
+
+
+# Failures and retries. A stage that raises fails only its own source (I9), and
+# the source is tried again in later runs until it is dead (decision 25).
+
+
+class BreakingEnricher(FakeEnricher):
+    """Raises for any source whose text says it is broken, and counts its calls."""
+
+    def __init__(self, *, fails: int = 100, error: Exception | None = None) -> None:
+        self.fails = fails
+        self.error = error or StageFailure("server_error")
+        self.calls: list[str] = []
+
+    def enrich(self, source: Source, *, needs_date: bool, as_of: date) -> Enrichment:
+        self.calls.append(source.url)
+        if "broken" in source.cleaned_text and self.fails > 0:
+            self.fails -= 1
+            raise self.error
+        return super().enrich(source, needs_date=needs_date, as_of=as_of)
+
+
+class BreakingCleaner:
+    """Raises for any source whose text says it is broken, before a version is chosen."""
+
+    version = "breaking-0"
+
+    def clean(self, text: str, *, url: str) -> str:
+        del url
+        if "broken" in text:
+            raise StageFailure("unexpected_error")
+        return text
+
+
+BROKEN = "https://example.com/broken"
+FINE = "https://example.com/fine"
+DUE = [AS_OF, AS_OF + timedelta(days=1), AS_OF + timedelta(days=3)]
+"""The as-of dates of three runs, each on the day the next attempt is due."""
+
+
+def two_sources() -> list[RawSource]:
+    return [raw("a", BROKEN, "A broken story."), raw("b", FINE, "A fine story.")]
+
+
+def test_a_source_that_keeps_failing_lets_the_run_finish_and_ends_dead(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    pipeline = pipeline_with(
+        PassEverything(), records, vectors, enricher=BreakingEnricher()
+    )
+
+    runs = [pipeline.run(InMemoryLoader(two_sources()), as_of=day) for day in DUE]
+
+    assert [run.counts.statuses for run in runs] == [
+        {"failed:server_error": 1, "indexed": 1},
+        {"failed:server_error": 1, "skipped": 1},
+        {"dead": 1, "skipped": 1},
+    ]
+    fine = records.get_by_url(FINE)
+    broken = records.get_by_url(BROKEN)
+    assert fine is not None and broken is not None
+    assert fine.status == INDEXED
+    assert broken.failure == Failure(
+        attempts=3, reason="server_error", retry_after=None
+    )
+    assert broken.status is None  # Nothing about this page has been indexed.
+    assert vectors.vectors_for(broken.id) == []
+
+
+def test_a_source_that_fails_once_and_then_works_ends_indexed(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    pipeline = pipeline_with(
+        PassEverything(), records, vectors, enricher=BreakingEnricher(fails=1)
+    )
+    sources = [raw("a", BROKEN, "A broken story.")]
+
+    first = pipeline.run(InMemoryLoader(sources), as_of=AS_OF)
+    second = pipeline.run(InMemoryLoader(sources), as_of=DUE[1])
+
+    assert first.counts.statuses == {"failed:server_error": 1}
+    assert second.counts.statuses == {"indexed": 1}
+    indexed = records.get_by_url(BROKEN)
+    assert indexed is not None
+    assert (indexed.status, indexed.failure) == (INDEXED, None)
+    assert vectors.vectors_for(indexed.id) != []
+
+
+def test_a_source_waiting_for_its_next_attempt_is_not_paid_for_again(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    enricher = BreakingEnricher()
+    pipeline = pipeline_with(PassEverything(), records, vectors, enricher=enricher)
+    sources = [raw("a", BROKEN, "A broken story.")]
+    pipeline.run(InMemoryLoader(sources), as_of=AS_OF)
+
+    same_day = pipeline.run(InMemoryLoader(sources), as_of=AS_OF)
+
+    assert same_day.counts.statuses == {"failed:server_error": 1}
+    assert enricher.calls == [BROKEN]  # The second run didn't read it again.
+
+
+@pytest.mark.parametrize(
+    ("error", "status"),
+    [
+        (StageFailure("rate_limit"), "failed:rate_limit"),
+        (RuntimeError("something nobody expected"), "failed:unexpected_error"),
+    ],
+)
+def test_any_error_in_a_stage_is_counted_under_a_reason(
+    records: InMemorySourceRecordStore,
+    vectors: InMemoryVectorStore,
+    error: Exception,
+    status: str,
+) -> None:
+    pipeline = pipeline_with(
+        PassEverything(), records, vectors, enricher=BreakingEnricher(error=error)
+    )
+
+    run = pipeline.run(InMemoryLoader(two_sources()), as_of=AS_OF)
+
+    assert run.counts.statuses == {status: 1, "indexed": 1}
+
+
+def test_a_source_that_breaks_before_a_version_is_chosen_fails_on_its_own(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    pipeline = pipeline_with(
+        PassEverything(), records, vectors, cleaner=BreakingCleaner()
+    )
+
+    run = pipeline.run(InMemoryLoader(two_sources()), as_of=AS_OF)
+
+    assert run.counts.statuses == {"failed:unexpected_error": 1, "indexed": 1}
+    broken = records.get_by_url(BROKEN)
+    assert broken is not None
+    assert broken.failure is not None
+    assert broken.failure.attempts == 1
+
+
+def test_a_failed_source_is_logged_with_the_reason_it_is_counted_under(
+    records: InMemorySourceRecordStore,
+    vectors: InMemoryVectorStore,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    pipeline = pipeline_with(
+        PassEverything(), records, vectors, enricher=BreakingEnricher()
+    )
+
+    with caplog.at_level(logging.WARNING, logger="rag.index.pipeline"):
+        pipeline.run(InMemoryLoader(two_sources()), as_of=AS_OF)
+
+    assert BROKEN in caplog.text
+    assert "server_error" in caplog.text
+
+
+def test_the_text_of_a_source_that_only_failed_is_not_kept(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    """Nothing has used it, and a retry is given the page again by the loader."""
+    pipeline = pipeline_with(
+        PassEverything(), records, vectors, enricher=BreakingEnricher()
+    )
+
+    pipeline.run(InMemoryLoader(two_sources()), as_of=AS_OF)
+
+    broken = records.get_by_url(BROKEN)
+    assert broken is not None
+    assert (broken.raw_text, broken.cleaned_text, broken.content_hash) == ("", "", "")
+
+
+def test_a_source_with_no_url_that_fails_is_only_counted(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    """With no URL there is no page to count the attempts against."""
+    pipeline = pipeline_with(
+        PassEverything(), records, vectors, enricher=BreakingEnricher()
+    )
+
+    run = pipeline.run(InMemoryLoader([raw("a", "", "A broken story.")]), as_of=AS_OF)
+
+    assert run.counts.statuses == {"failed:server_error": 1}
+    assert records.get_by_url("") is None
+
+
+def test_a_dead_source_is_tried_again_after_retry_dead(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    pipeline = pipeline_with(
+        PassEverything(), records, vectors, enricher=BreakingEnricher(fails=3)
+    )
+    sources = [raw("a", BROKEN, "A broken story.")]
+    for day in DUE:
+        pipeline.run(InMemoryLoader(sources), as_of=day)
+
+    assert pipeline.retry_dead() == 1
+    after_the_fix = pipeline.run(InMemoryLoader(sources), as_of=DUE[-1])
+
+    assert after_the_fix.counts.statuses == {"indexed": 1}
+    indexed = records.get_by_url(BROKEN)
+    assert indexed is not None
+    assert (indexed.status, indexed.failure) == (INDEXED, None)
+
+
+def test_a_source_that_never_failed_is_left_alone_by_retry_dead(
+    pipeline: IndexPipeline, records: InMemorySourceRecordStore
+) -> None:
+    pipeline.run(JsonFileLoader(FIXTURE), as_of=AS_OF)
+
+    assert pipeline.retry_dead() == 0
+
+    indexed = records.get_by_url(AI_FUNDING)
+    assert indexed is not None
+    assert indexed.status == INDEXED
+
+
+def test_a_failure_is_forgotten_when_the_page_goes_back_to_the_indexed_version(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    enricher = BreakingEnricher()
+    pipeline = pipeline_with(PassEverything(), records, vectors, enricher=enricher)
+    pipeline.run(InMemoryLoader([raw("a", BROKEN, "A fine story.")]), as_of=AS_OF)
+    pipeline.run(InMemoryLoader([raw("b", BROKEN, "A broken story.")]), as_of=AS_OF)
+
+    unchanged = pipeline.run(
+        InMemoryLoader([raw("c", BROKEN, "A fine story.")]), as_of=DUE[1]
+    )
+
+    assert unchanged.counts.statuses == {"skipped": 1}
+    source = records.get_by_url(BROKEN)
+    assert source is not None
+    assert (source.status, source.failure) == (INDEXED, None)

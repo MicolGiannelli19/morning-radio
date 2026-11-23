@@ -1,8 +1,9 @@
+from datetime import date
 from typing import Any
 
 import pytest
 
-from rag.models import INDEXED, SKIPPED, CheckResult, Status
+from rag.models import DEAD, INDEXED, SKIPPED, CheckResult, Failure, Source, Status
 
 
 def test_a_status_is_written_with_its_reason() -> None:
@@ -39,3 +40,34 @@ def test_every_verdict_but_a_pass_must_say_why(verdict: Any) -> None:
 def test_a_pass_has_no_reason() -> None:
     with pytest.raises(ValueError, match="pass"):
         CheckResult("a_check", "pass", "because")
+
+
+def test_a_failure_that_is_waiting_keeps_the_reason_it_will_be_counted_under() -> None:
+    waiting = Failure(attempts=1, reason="timeout", retry_after=date(2025, 5, 7))
+
+    assert not waiting.is_dead
+    assert waiting.status == Status("failed", "timeout")
+    assert not waiting.due(date(2025, 5, 6))
+    assert waiting.due(date(2025, 5, 7))
+
+
+def test_a_failure_with_no_attempt_left_is_dead() -> None:
+    dead = Failure(attempts=3, reason="timeout", retry_after=None)
+
+    assert dead.is_dead
+    assert dead.status == DEAD
+    assert not dead.due(date(2099, 1, 1))
+
+
+@pytest.mark.parametrize(
+    ("attempts", "reason"), [(0, "timeout"), (-1, "timeout"), (1, "")]
+)
+def test_a_failure_must_count_an_attempt_and_say_why(
+    attempts: int, reason: str
+) -> None:
+    with pytest.raises(ValueError, match="failure"):
+        Failure(attempts=attempts, reason=reason, retry_after=None)
+
+
+def test_a_source_has_no_failure_until_an_attempt_fails() -> None:
+    assert Source("s1", "https://example.com/a", "A title", "", "text").failure is None
