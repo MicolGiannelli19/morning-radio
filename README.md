@@ -46,6 +46,7 @@ The walking skeleton runs: a FastAPI backend serves Markdown briefings, and a Re
 | --- | --- | --- |
 | [uv](https://docs.astral.sh/uv/getting-started/installation/) | any recent | Installs Python 3.14 and the backend and RAG pipeline dependencies |
 | [Node.js](https://nodejs.org/) | 20.19+ or 22.12+ (Vite's minimum) | Runs the frontend |
+| [Docker](https://docs.docker.com/get-started/get-docker/) with Compose | any recent | Runs Postgres and Qdrant for the tests and for an index that is kept. Not needed for `make dev` |
 | `make`, `curl` | system | Preinstalled on macOS and most Linux distributions |
 
 Check with `uv --version` and `node --version`.
@@ -82,7 +83,9 @@ Run `make help` to list them.
 | `make dev` | Run backend and frontend together |
 | `make backend` | Run only the backend, reloading on code changes |
 | `make frontend` | Run only the frontend. It forwards `/api` to `BACKEND_PORT` |
-| `make test` | Backend and RAG pipeline tests (pytest, with the coverage floor) and frontend tests (Vitest) |
+| `make stores`, `make stores-down` | Start and stop the index's Postgres and Qdrant. `INDEX_DB_PORT` and `QDRANT_PORT` change their ports |
+| `make migrate` | Create or update the index's tables and vector collection |
+| `make test` | Backend and RAG pipeline tests (pytest, with the coverage floor) and frontend tests (Vitest). Starts the stores first |
 | `make lint` | Ruff and mypy in both Python projects, and the TypeScript type-check |
 | `make check` | `lint`, then `test`. CI runs this |
 | `make build` | Production build of the frontend into `frontend/dist` |
@@ -105,6 +108,8 @@ cd frontend && npm ci && VITE_API_URL=http://127.0.0.1:8000 npm run dev -- --por
 | `VITE_API_URL` | environment, frontend | `http://127.0.0.1:8000` | Where the Vite dev server forwards `/api` |
 | `DATA_DIR` | `.env` or environment, backend | `backend/data` | Folder holding `users.json` and `briefings/` |
 | `APP_DATA_DIR` | `.env` or environment, RAG pipeline | `backend/data` | The same folder, as `brief` sees it. Run records go in its `runs/` |
+| `INDEX_DATABASE_URL`, `QDRANT_URL` | `.env` or environment, RAG pipeline | none | The index's Postgres and Qdrant. Set both, or neither for in-memory stores that forget everything after a run |
+| `QDRANT_API_KEY`, `QDRANT_COLLECTION` | `.env` or environment, RAG pipeline | none, `index` | For a Qdrant that needs a key, and the collection to use in it |
 | `OPENAI_API_KEY` | `.env` | none | Not used yet. The RAG pipeline will read it |
 
 Copy [.env.example](.env.example) to `.env` in the repo root. Put one `KEY=value` per line: a bare key with no name can't be read, and the backend logs `python-dotenv could not parse statement`. `.env` is git-ignored, so it won't be committed.
@@ -134,6 +139,9 @@ Until the RAG pipeline writes them, briefings are plain files. Users and profile
 | The page loads but shows "Could not load users." | The backend isn't running, or the frontend forwards to the wrong port. Use `make dev`, or pass the same `BACKEND_PORT` to `make backend` and `make frontend` |
 | `401 Unknown or missing user` | Send `X-User-Id` with an id from `GET /api/v1/login/users` |
 | `python-dotenv could not parse statement` | A line in `.env` isn't `KEY=value`. See [.env.example](.env.example) |
+| `Postgres isn't running` or `Qdrant isn't running` in the tests | Run `make stores` |
+| `make stores` says a port is already allocated | Run `make stores INDEX_DB_PORT=5434 QDRANT_PORT=6335`, and pass the same to `make test` |
+| `the stores aren't set up` | Run `make migrate` |
 | Vite says the Node.js version is unsupported | Upgrade Node.js to 20.19+ or 22.12+ |
 
 ### Tests
@@ -163,7 +171,7 @@ To change what is checked, edit the skill. CI runs the base branch's copy, so a 
 
 ### Layout
 
-The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template), cut down to what the docs call for so far: no deployment files, Docker, Traefik, JWT auth, email, Postgres, Alembic or Playwright.
+The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template), cut down to what the docs call for so far: no deployment files, Traefik, JWT auth, email, Alembic or Playwright, and no database for the app yet.
 
 | Path | What it holds |
 | --- | --- |
@@ -175,6 +183,7 @@ The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full
 | `backend/tests/` | Route, store-contract, OpenAPI and doc-freshness tests. `pytest` fails below 95% coverage |
 | `rag/` | A separate project, the RAG pipeline: the Index pipeline and the `brief` command. It shares no code with `backend/` and meets it only in the App DB ([docs/rag/rag.md](docs/rag/rag.md)) |
 | `frontend/src/` | `api.ts` (typed client), `App.tsx`, `components.tsx` (login, profile, briefing list, Markdown view) |
+| `compose.yml` | The index's Postgres and Qdrant, for local use |
 | `Makefile`, `scripts/dev.sh` | The local commands above. `dev.sh` starts and stops both servers together |
 | `.env.example` | The settings the root `.env` can hold |
 | `.github/workflows/ci.yml` | CI: `make check` (lint, type-check, tests) on every push and pull request |

@@ -134,3 +134,19 @@ class TestPartitions:
             job.result()
 
         assert sum(partitions(database).values()) == 1
+
+    def test_saving_to_a_week_that_exists_does_not_wait_for_readers(
+        self, database: Connection, empty_database: str
+    ) -> None:
+        """Making a partition does, and Generate may be reading."""
+        records = PostgresSourceRecordStore(database)
+        records.upsert(source(published_at=date(2025, 5, 5)))
+
+        with postgres.connect(empty_database) as reader, reader.transaction():
+            reader.execute("SELECT count(*) FROM source")
+            database.execute("SET lock_timeout = '1s'")
+            records.upsert(source(published_at=date(2025, 5, 6)))
+
+        found = records.get(source().id)
+        assert found is not None
+        assert found.published_at == date(2025, 5, 6)

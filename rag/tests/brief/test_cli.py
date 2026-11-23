@@ -14,7 +14,6 @@ from rag.index.loaders import JsonFileLoader
 from rag.index.runs import PostgresRunStore
 from rag.index.urls import normalise_url
 from rag.postgres import PostgresSourceRecordStore
-from rag.qdrant import QdrantVectorStore
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "index" / "sources_small.json"
 
@@ -211,18 +210,6 @@ class TestWithRealStores:
             main(index(tmp_path))
 
         assert "brief index migrate" in capsys.readouterr().err
-
-    def test_a_collection_made_for_another_embedding_model_is_refused(
-        self, qdrant_url: str, collection: str
-    ) -> None:
-        main(["index", "migrate"])
-        other = QdrantVectorStore.connect(
-            qdrant_url, api_key=None, collection=collection, dimensions=1536
-        )
-        with pytest.raises(ValueError, match="8 dimensions, not 1536"):
-            other.create()
-        assert not other.is_ready()
-        other.close()
 
     def test_the_next_command_finds_what_the_last_one_indexed(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]

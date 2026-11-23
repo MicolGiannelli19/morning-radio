@@ -99,7 +99,16 @@ What I did, in order, and why. The detail is in the linked documents.
 - Pages are untrusted, so I timed the patterns on hostile text. One took two minutes and is fixed.
 - Broke the code on purpose in 40 places. The tests missed 8, so I added tests until they caught all 40.
 
+## 13. Real stores (MIC-32)
+
+- `brief index` now keeps its index: source records in Postgres and vectors in Qdrant, both in Compose. Without them it still runs on the in-memory stores.
+- One set of contract tests runs against every store, real and in-memory. Search (window, regions) was added to the interface for them.
+- Writing the cut-off test first found a real problem: a changed page that was cut off between the stores still said `indexed`. Records now have no status until their vectors are in.
+- Sources are untrusted, so the stores take any text: NUL characters, and URLs too long for a normal index.
+- Tests make their own database and collections, so they can't touch a real index. CI can't skip them.
+- Broke the code on purpose in 35 places. The tests missed 2 (no search indexes in Qdrant, and an unneeded lock), so I added tests for both.
+
 ## Next
 
-- Dating (MIC-37), enrichment and embeddings, with the real stores (MIC-32) alongside. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
-- The Generate pipeline, the App DB and the evaluation dashboard. Generate starts with a search method on `VectorStore`, with contract tests.
+- Dating (MIC-37), enrichment and embeddings. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
+- The Generate pipeline, the App DB and the evaluation dashboard.
