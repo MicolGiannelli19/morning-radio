@@ -229,7 +229,9 @@ _BY_USING_THE_SITE = re.compile(
     r"^by (?:clicking|continuing|using)\b.*\bcookies?\b", re.I
 )
 _THE_READER_AGREES = re.compile(
-    r"\byou\b[^.!?\n]{0,40}\b(?:agree|consent|accept|acknowledge)\b", re.I
+    # No closing \b: a banner says "you agree", "you are agreeing", "you consented".
+    r"\byou\b[^.!?\n]{0,40}\b(?:agree|consent|accept|acknowledg)",
+    re.I,
 )
 
 

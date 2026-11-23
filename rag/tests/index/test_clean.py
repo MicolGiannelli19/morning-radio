@@ -210,6 +210,8 @@ def test_a_footnote_is_not_a_link_definition() -> None:
         # Banners whose sentence is short and says nothing to the reader.
         "We use cookies.",
         "We use cookies to improve this site.",
+        # From the sample: the reader agrees in the continuous tense.
+        "By continuing to browse the site you are agreeing to our use of cookies.",
     ],
 )
 def test_cookie_and_newsletter_text_is_dropped(line: str) -> None:
