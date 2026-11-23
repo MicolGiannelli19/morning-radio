@@ -3,6 +3,7 @@
     brief index --source sample-data/sources_06-05-25.json
                 [--as-of DATE | --offset-days N | --demo-start DATE]
                 [--retry-dead]
+    brief index --retry-dead
 
 The CLI picks the components, asks the clock for the as-of date once, runs the
 pipeline, prints the run counts and decides where the Run record is saved.
@@ -27,7 +28,7 @@ from rag.index.dates import UrlDater
 from rag.index.enrich import FakeEnricher
 from rag.index.loaders import JsonFileLoader
 from rag.index.models import Run
-from rag.index.retries import RetryPolicy
+from rag.index.retries import InMemoryFailedSourceStore, RetryPolicy
 from rag.stores import InMemorySourceRecordStore, InMemoryVectorStore
 
 DEMO_DATE = date(2025, 5, 6)
@@ -50,6 +51,7 @@ def stand_in_index_pipeline() -> IndexPipeline:
         embedder=FakeEmbedder(),
         records=InMemorySourceRecordStore(),
         vectors=InMemoryVectorStore(),
+        failed=InMemoryFailedSourceStore(),
         retries=RetryPolicy(),
     )
 
@@ -59,9 +61,7 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
 
     index = commands.add_parser("index", help="Index the sources in a file.")
-    index.add_argument(
-        "--source", type=Path, required=True, help="A sources JSON file."
-    )
+    index.add_argument("--source", type=Path, help="A sources JSON file.")
     when = index.add_mutually_exclusive_group()
     when.add_argument(
         "--as-of",
@@ -82,8 +82,8 @@ def _parser() -> argparse.ArgumentParser:
     index.add_argument(
         "--retry-dead",
         action="store_true",
-        help="Try every dead source again in this run, as if it had never failed. "
-        "Use it once whatever made them fail is fixed.",
+        help="Give every dead source its attempts back, once whatever made them fail is "
+        "fixed. They are tried in this run, or in the next one if there is no --source.",
     )
     index.add_argument(
         "--runs-dir",
@@ -126,6 +126,7 @@ def _summary(run: Run) -> str:
     lines = [
         f"Index run {run.id} as of {run.as_of.isoformat()} ({run.duration_seconds:.2f}s)",
         f"  {'loaded':<{width}} {counts.loaded}",
+        f"  {'retried':<{width}} {counts.retried}",
         *(
             f"  {status:<{width}} {n}{_top_domains(counts.domains.get(status, {}))}"
             for status, n in sorted(counts.statuses.items())
@@ -152,12 +153,18 @@ def _save(run: Run, runs_dir: Path) -> Path:
 def main(
     argv: Sequence[str] | None = None, *, index_pipeline: IndexPipeline | None = None
 ) -> int:
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if args.source is None and not args.retry_dead:
+        parser.error("brief index needs --source or --retry-dead")
     pipeline = index_pipeline or stand_in_index_pipeline()
+    as_of = _clock(args).as_of()
     if args.retry_dead:
-        revived = pipeline.retry_dead()
-        sys.stdout.write(f"Dead sources tried again in this run: {revived}\n")
-    run = pipeline.run(JsonFileLoader(args.source), as_of=_clock(args).as_of())
+        requeued = pipeline.retry_dead(as_of=as_of)
+        sys.stdout.write(f"Dead sources to try again: {requeued}\n")
+    if args.source is None:
+        return 0
+    run = pipeline.run(JsonFileLoader(args.source), as_of=as_of)
     saved = _save(run, args.runs_dir)
     sys.stdout.write(f"{_summary(run)}\nRun record saved to {saved}\n")
     if isinstance(pipeline.records, InMemorySourceRecordStore):

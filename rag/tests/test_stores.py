@@ -9,7 +9,7 @@ from datetime import date
 
 import pytest
 
-from rag.models import INDEXED, CheckResult, Failure, Source, Status, VectorRecord
+from rag.models import INDEXED, CheckResult, Source, Status, VectorRecord
 from rag.stores import (
     InMemorySourceRecordStore,
     InMemoryVectorStore,
@@ -99,34 +99,6 @@ class TestSourceRecordStore:
         found = records.get_by_url("https://example.com/a")
         assert found is not None
         assert found.content_hash == "new"
-
-    def test_a_source_keeps_the_attempts_that_failed(
-        self, records: SourceRecordStore
-    ) -> None:
-        failure = Failure(attempts=1, reason="timeout", retry_after=date(2025, 5, 7))
-        records.upsert(replace(source(), failure=failure))
-
-        found = records.get("s1")
-        assert found is not None
-        assert found.failure == failure
-
-    def test_clearing_the_dead_leaves_the_sources_still_being_tried(
-        self, records: SourceRecordStore
-    ) -> None:
-        waiting = Failure(attempts=1, reason="timeout", retry_after=date(2025, 5, 7))
-        dead = Failure(attempts=3, reason="timeout", retry_after=None)
-        records.upsert(replace(source(), failure=waiting))
-        records.upsert(
-            replace(source(id="s2", url="https://example.com/b"), failure=dead)
-        )
-
-        assert records.clear_dead_failures() == 1
-        assert records.clear_dead_failures() == 0
-
-        still_waiting, revived = records.get("s1"), records.get("s2")
-        assert still_waiting is not None and revived is not None
-        assert still_waiting.failure == waiting
-        assert revived.failure is None
 
 
 class TestVectorStore:

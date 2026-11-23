@@ -15,7 +15,11 @@ class Embedder(Protocol):
     model: str
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
-        """One vector per text, in the same order."""
+        """One vector per text, in the same order.
+
+        Raises `StageFailure` (`failures.py`) if it can't: the source is tried
+        again in a later run.
+        """
         ...
 
 
