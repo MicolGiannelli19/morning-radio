@@ -34,6 +34,11 @@ rag/                          its own uv project, venv and image
 - **Every component sits behind a `Protocol`, with an offline fake** (embedder, LLM, stores, source loader, and every stage). `brief` is the only place that picks implementations (`stand_in_index_pipeline` today).
 - **A run asks the clock once.** `brief` gets the as-of date and passes it in, and no stage reads the system date.
 - **One `Settings` object** (`brief/config.py`) reads the environment. Secrets such as `OPENAI_API_KEY` come only from the environment or the git-ignored `.env`.
+- **Notebooks change with the code.** A change to a pipeline step updates its notebook in the same commit. `pytest` fails on stale outputs, but these are checked by hand:
+  - the text, headings and links still describe the step
+  - the **Today** notes and the stand-ins named in `overview.ipynb` match what is built: replacing a stand-in removes its note
+  - the pictures still show what the step does (`figures.py`)
+  - a new step or check hook has a notebook or section, and is listed in `overview.ipynb`, in `figures.py` (`STEPS`, `CHECKED`) and in [ingestion.md](ingestion.md)
 
 ## Run
 
@@ -45,7 +50,7 @@ uv run brief index --source ../sample-data/sources_06-05-25.json --as-of 2025-05
 
 Run records go to `backend/data/runs/` (git-ignored), or under `APP_DATA_DIR` if it is set.
 
-To see each step in pictures, start from [overview.ipynb](../../rag/notebooks/index/overview.ipynb). When a change makes its saved outputs stale, `pytest` fails. Refresh them, and the text around them if it no longer fits:
+To see each step in pictures, start from [overview.ipynb](../../rag/notebooks/index/overview.ipynb). To refresh the saved outputs:
 
 ```bash
 uv run jupyter execute --inplace notebooks/*/*.ipynb

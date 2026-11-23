@@ -74,6 +74,7 @@ What I did, in order, and why. The detail is in the linked documents.
 
 - One notebook per Index step, each with pictures made by running the real code on made-up sources ([overview.ipynb](../rag/notebooks/index/overview.ipynb)). Stand-ins are labelled.
 - `pytest` runs them and compares the saved values, so they can't drift from the code. Pictures aren't compared, because their pixels differ between machines.
+- Updating the text and the stand-in labels with the code is a written rule ([rag.md](../docs/rag/rag.md#rules)), because a test can't check them. `rag/CLAUDE.md` points agents working in that folder to it.
 
 ## Next
 
