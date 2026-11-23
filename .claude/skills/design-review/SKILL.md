@@ -37,7 +37,7 @@ When a JSON schema was supplied (CI), return exactly that object. Otherwise prin
 ## Design review: PASS | FAIL
 
 ### Rules
-- **R3** `backend/pipeline/index/rank.py:12`: <one sentence>. `<quoted line>` → <fix>
+- **R3** `rag/rag/index/rank.py:12`: <one sentence>. `<quoted line>` → <fix>
 
 ### Preferences
 - **Deep modules** `path:line`: <one sentence>

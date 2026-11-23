@@ -24,7 +24,9 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-          cache-dependency-glob: backend/uv.lock
+          cache-dependency-glob: |
+            backend/uv.lock
+            rag/uv.lock
 
       - uses: actions/setup-node@v4
         with:

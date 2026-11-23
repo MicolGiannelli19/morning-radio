@@ -4,7 +4,7 @@ How the FastAPI backend is organised, the conventions every change follows, how 
 
 ## Layout
 
-The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template), cut down to what the requirements need so far. It keeps the template's layout, its tooling (uv, ruff, mypy) and its `/api/v1` prefix. It leaves out deployment (Docker, Compose, Traefik, CI, the copier setup) and everything no requirement needs yet: JWT login, user management, email, Sentry, Postgres and Alembic, and the generated API client. Each comes back when a requirement needs it.
+The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template), cut down to what the requirements need so far. It keeps the template's layout, its tooling (uv, ruff, mypy) and its `/api/v1` prefix. It leaves out deployment (Docker, Compose, Traefik, the copier setup) and everything no requirement needs yet: JWT login, user management, email, Sentry, Postgres and Alembic, and the generated API client. Each comes back when a requirement needs it.
 
 ```
 backend/

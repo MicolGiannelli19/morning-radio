@@ -15,21 +15,21 @@ Anything ruff, mypy or the test suite already enforces is out of scope for revie
 
 Every pipeline component (source loader, cleaner, dater, enricher, chunker, embedder, LLM client, record store, vector store, and any new stage) is a `typing.Protocol`. Code that uses a component depends on the Protocol and receives the adapter as a constructor or function argument, as `IndexPipeline.__init__` does.
 
-Concrete adapters are constructed in one composition root (`backend/app/cli.py` today; the API's equivalent lives in `backend/app/api/deps.py`). A violation is a module outside a composition root that constructs or imports a concrete adapter of another component.
+Concrete adapters are constructed in one composition root per project: `rag/brief/cli.py` for the RAG pipeline, `backend/app/api/deps.py` for the API. A violation is a module outside a composition root that constructs or imports a concrete adapter of another component.
 
 _Why_: each component can be swapped for another (`code-structure.md`), and tests can run every stage offline.
 
 ### R2. Every interface has an offline fake and a contract test
 
-Each Protocol ships with an offline adapter: no network, deterministic, in the same module (`FakeEmbedder`, `InMemoryVectorStore`). Behaviour the Protocol promises in its docstrings is pinned by a contract test that every adapter runs (see `tests/pipeline/index/test_stores.py`). A new adapter is added to that test's parametrisation; a new Protocol arrives with its fake and its contract test in the same change.
+Each Protocol ships with an offline adapter: no network, deterministic, in the same module (`FakeEmbedder`, `InMemoryVectorStore`). Behaviour the Protocol promises in its docstrings is pinned by a contract test that every adapter runs (see `rag/tests/test_stores.py` and `backend/tests/test_store.py`). A new adapter is added to that test's parametrisation; a new Protocol arrives with its fake and its contract test in the same change.
 
 ### R3. Every module is tested through its interface
 
-A new or changed module under `backend/app`, `backend/pipeline` or `frontend/src` comes with tests in the matching place (`backend/tests/<same path>/test_<module>.py`, `frontend/src/<module>.test.ts(x)`) that exercise the new behaviour. Tests call the module's interface, not its private helpers (`_name`).
+A new or changed module under `backend/app`, `backend/scripts`, `rag/rag`, `rag/brief` or `frontend/src` comes with tests in the matching place that exercise the new behaviour: `backend/tests/`, `rag/tests/` (`rag/tests/index/` for `rag/rag/index/`, `rag/tests/brief/` for `rag/brief/`) or `frontend/src/<module>.test.ts(x)`. Tests call the module's interface, not its private helpers (`_name`).
 
 ### R4. Source checks live in the checks registry
 
-A rule that decides whether a source is rejected, flagged or failed is a check in `pipeline/index/checks`, registered at one of its hooks (`on_load`, `after_clean`, `after_enrich`) with its thresholds in the checks config ([ADR 0003](adr/0003-checks-package.md)). Pipeline stages call `checks.run(hook, source)` and contain no source-quality `if`s of their own.
+A rule that decides whether a source is rejected, flagged or failed is a check in `rag/rag/index/checks`, registered at one of its hooks (`on_load`, `after_clean`, `after_enrich`) with its thresholds in the checks config ([ADR 0003](adr/0003-checks-package.md)). Pipeline stages call `checks.run(hook, source)` and contain no source-quality `if`s of their own.
 
 ### R5. Sized for many users and a stream of sources
 
@@ -51,7 +51,14 @@ A change that departs from an accepted ADR in `docs/adr/` or from `docs/architec
 
 ### R8. Layering
 
-`pipeline` never imports `app`, FastAPI or Starlette (enforced by `tests/pipeline/test_boundaries.py`). In the frontend, `api.ts` is the only module that talks to the backend; components get data through it.
+The app (`backend/`) and the RAG pipeline (`rag/`) are separate projects that share no code and meet only in the App DB ([ADR 0006](adr/0006-pipeline-is-its-own-project.md)):
+
+- Nothing in `rag/` imports `app`, FastAPI or Starlette, and the `rag` package never imports `brief` (enforced by `rag/tests/test_boundaries.py`).
+- Nothing in `backend/` imports `rag` or `brief`, or starts a pipeline run.
+- Only `brief` touches the App DB. The `rag` package takes its inputs as arguments and returns results.
+- Code used by both Index and Generate sits at the top of the `rag` package. `generate/` never imports from `index/`.
+
+In the frontend, `api.ts` is the only module that talks to the backend; components get data through it.
 
 ## Preferences
 
@@ -64,4 +71,4 @@ A change that departs from an accepted ADR in `docs/adr/` or from `docs/architec
 
 ## Enforced by tooling (out of scope for review)
 
-`make check` runs in CI on every push and pull request ([ci.yml](../.github/workflows/ci.yml)) and covers: formatting and import order (ruff), the ruff lint set in `backend/pyproject.toml`, strict typing (mypy, `tsc -b`), `print` in library code (ruff T201), and the pipeline-to-app import ban (R8, backend half).
+`make check` runs in CI on every push and pull request ([ci.yml](../.github/workflows/ci.yml)) and covers: formatting and import order (ruff), the ruff lint set in `backend/pyproject.toml` and `rag/pyproject.toml`, strict typing (mypy, `tsc -b`), `print` in library code (ruff T201), the 95% coverage floor in both Python projects, the generated parts of `docs/data-model.md`, and the imports `rag/tests/test_boundaries.py` checks (R8, first bullet).

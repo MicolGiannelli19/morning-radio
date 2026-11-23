@@ -11,6 +11,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "backend/**"
+      - "rag/**"
       - "frontend/src/**"
       - "docs/design-principles.md"
       - ".claude/skills/design-review/**"

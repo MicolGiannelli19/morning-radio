@@ -4,9 +4,11 @@ How morning-brief is tested today. The per-file test tables are in [backend.md](
 
 ## Run
 
+`make check` from the repo root runs everything below. CI runs it on every pull request and every push to `main` ([ci.yml](../.github/workflows/ci.yml)). One project at a time:
+
 ```bash
-cd backend && uv run pytest && uv run ruff check . && uv run mypy app tests scripts
-cd rag && uv run pytest && uv run ruff check . && uv run mypy rag brief tests
+cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run mypy app tests scripts
+cd rag && uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run mypy rag brief tests
 cd frontend && npm test && npm run build      # build also type-checks
 ```
 
