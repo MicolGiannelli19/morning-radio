@@ -6,6 +6,7 @@ What I did, in order, and why. The detail is in the linked documents.
 
 - Broke the brief into requirements in build order, plus my assumptions and the questions I sent to the team ([requirements.md](requirements.md)).
 - Walking skeleton first: an API and UI with placeholder briefings. Each pipeline step then replaces part of the placeholder.
+- Later added an evaluation dashboard and two stretch goals: no repeats across briefings, and letting users see what retrieval found for them.
 
 ## 2. Architecture, from high level to low level
 
@@ -17,15 +18,28 @@ What I did, in order, and why. The detail is in the linked documents.
 
 - Compared eight layouts, from running inside the API to a separate microservice ([process-layout-options.md](process-layout-options.md)).
 - Chose the simplest: `brief index` and `brief generate` are commands, and the API only reads their results. Workers or a queue come later, as loops around the same functions.
-- The pipeline is its own package and never imports FastAPI or the app's database, so it is testable and every part can be swapped.
+- The pipeline never imports FastAPI or the app, so it is testable and every part can be swapped.
+- Later, when the real components began to need their own dependencies, I made the RAG pipeline its own project, `rag/`, next to `backend/`. They share no code and meet only in the App DB. They are still not microservices: nothing calls the pipeline over the network ([ADR 0006](../docs/adr/0006-pipeline-is-its-own-project.md)).
 
 ## 4. Walking skeleton: backend and frontend
 
-- FastAPI, cut down from full-stack-fastapi-template, plus React and Vite. It serves placeholder briefings under `/me`, so each user only reaches their own.
-- Storage behind interfaces (files now, Postgres later), stub login in one function, and briefing Markdown treated as untrusted.
-- 28 backend and 11 frontend tests.
+- FastAPI, cut down from full-stack-fastapi-template, plus React and Vite. It serves placeholder briefings, and the pipeline will replace them without changing the API.
+- Every user route is under `/me`, with access control in one dependency and a stub login for now ([ADR 0004](../docs/adr/0004-per-user-api-under-me.md)). Users can edit their profile on its own page.
+- Storage behind interfaces: files now, and Postgres later as one more implementation that passes the same contract tests ([ADR 0005](../docs/adr/0005-storage-behind-interfaces.md)). Briefing Markdown is treated as untrusted.
+- The Pydantic models are the data model, and their reference is generated so it can't drift ([data-model.md](../docs/data-model.md)).
+- Every module is tested, and `pytest` enforces coverage and keeps the docs current ([testing.md](../docs/testing.md)).
+- Conventions and what's still missing: [backend.md](../docs/backend.md).
 
-## 5. Index pipeline design
+## 5. Data model for scale
+
+- Designed the App DB that will replace the files, sized for 1M users. Not built yet ([data-model.md](../docs/data-model.md#app-db-schema-decided-not-built-yet)).
+- Postgres 18 with SQLAlchemy 2.0 and Alembic. The row types stay inside the store module, so the API models don't change.
+- Interests are shared rows, linked to each profile, so users with the same interest can later share retrieval and caching. When two interests count as the same is still open (MIC-47).
+- One briefing per user per day, enforced by a unique rule, so re-running Generate replaces the day's briefing.
+- Citations are rows that copy their source's URL, title and date. The no-repeat goal needs them (Requirement 12), and past briefings stay readable after their sources expire.
+- Briefings are Markdown in Postgres, not S3: partitioned by day and kept for a month, so an expired day is dropped in one step. Tested on a local Postgres 18: about 8 GB a day at 1M users ([briefing-storage-options.md](briefing-storage-options.md)).
+
+## 6. Index and Generate design
 
 - Compared options for storage, search, cleaning, dating, retrieval and frameworks ([rag-pipeline-options.md](rag-pipeline-options.md)), then settled every Index decision ([index-pipeline.md](index-pipeline.md)).
 - Three ADRs:
@@ -33,14 +47,15 @@ What I did, in order, and why. The detail is in the linked documents.
   - [0002](../docs/adr/0002-source-identity.md): a source is identified by its normalised URL, and changes are found with a hash of its cleaned text
   - [0003](../docs/adr/0003-checks-package.md): checks live in their own package
 - Free checks come before paid steps, every source goes through the LLM once (never once per user), and only the last month is kept.
+- Wrote down the high-level steps of both halves before building the real pipeline: ingestion turns web pages into searchable records, once per source ([ingestion.md](../docs/ingestion.md)), and retrieval turns one profile into a short list of sources ([retrieval.md](../docs/retrieval.md)). Generate's open decisions: [generate-pipeline.md](generate-pipeline.md).
 
-## 6. Index walking skeleton (MIC-31)
+## 7. Index walking skeleton (MIC-31)
 
 - `brief index` runs every stage end to end and offline, with a stand-in for each. Later issues swap them out one at a time.
 - Built test-first at each interface, and reviewed against the standards and the spec before opening the PR.
 - On the sample: 273 sources loaded, 268 indexed, and 5 skipped as duplicates.
 
-## 7. Design review in CI
+## 8. Design review in CI
 
 - Wrote the design principles down as rules that can be checked against a diff ([design-principles.md](../docs/design-principles.md)). They come from patterns already in the code: interfaces with offline fakes, contract tests, the checks registry, sizing for scale, and names from `CONTEXT.md`.
 - A `design-review` Claude skill checks each PR against them. Breaking a rule fails the check; preferences only get a comment. Linters and tests cover what tools can check, and the review covers only what they can't.
@@ -54,4 +69,4 @@ What I did, in order, and why. The detail is in the linked documents.
 ## Next
 
 - The real Index stores (MIC-32), the checks package (MIC-33), then real cleaning, dating and enrichment.
-- The Generate pipeline, the App DB, profile editing and the evaluation dashboard.
+- The Generate pipeline, the App DB and the evaluation dashboard.

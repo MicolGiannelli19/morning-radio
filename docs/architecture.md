@@ -19,17 +19,17 @@ flowchart LR
 
 The Index has two stores ([ADR 0001](adr/0001-postgres-records-qdrant-vectors.md)): source records in their own Postgres server, separate from the App DB, and vectors in Qdrant. Both sit behind interfaces (`SourceRecordStore`, `VectorStore`) with shared contract tests, so either can be swapped.
 
-## 1. Full system (B1: the pipeline runs as commands)
+## 1. Full system (B1: the RAG pipeline runs as commands)
 
 ```mermaid
 flowchart LR
     SRC[/"Sources · JSON file<br/>scraper stream later"/]
     OP(["make demo / operator<br/>scheduler later"])
 
-    subgraph CLI["brief CLI (backend image)"]
+    subgraph CLI["brief CLI (RAG image)"]
         IDXC["brief index"]
         GENC["brief generate --all"]
-        subgraph PKG["pipeline package · no FastAPI · no app DB"]
+        subgraph PKG["rag package · no FastAPI · no app DB"]
             IP["Index pipeline"]
             GP["Generate pipeline"]
         end
@@ -80,7 +80,7 @@ flowchart LR
 |---|---|
 | **Sources** | Raw scraped web pages: the sample JSON now, a stream from the Collect pipeline (scraper) later. They are only read, and only through a `SourceLoader`. |
 | **Trigger** (operator, `make demo`, scheduler later) | Decides *when* indexing and generation run. It holds no logic of its own. |
-| **brief CLI** | The only bridge between the pipeline and the app's database. It loads profiles and history, calls the pipeline, and saves briefings, citations and run records. |
+| **brief CLI** | The only bridge between the RAG pipeline and the app's database. It loads profiles and history, calls the RAG pipeline, and saves briefings, citations and run records. It lives in the `rag/` project with the `rag` package, and shares no code with the app ([ADR 0006](adr/0006-pipeline-is-its-own-project.md)). |
 | **Index pipeline** | Runs once a day. Checks each raw source, then turns it into clean, dated, enriched, chunked and embedded records, once per source. It is incremental, gives the same result when re-run, and one bad source never stops a run. |
 | **Generate pipeline** | Takes a profile, a date window and an exclusion set, and returns one checked, cited Markdown briefing. It never touches the database. |
 | **Index DB** (Postgres) | The source of truth for Source records, statuses and check results. Only the last month is kept. |
@@ -135,7 +135,9 @@ Every box sits behind an interface and has an offline fake for tests. The Index 
 
 ## 3. Backend (FastAPI)
 
-The routes live under `/me`, so a user can only ever reach their own data. Access control is one `current_user` dependency: for now a stub that reads an `X-User-Id` header, with real auth later. All routes are served under the `/api/v1` prefix. The walking skeleton (see [step-by-step-approach.md](../decisions/step-by-step-approach.md), Step 3) builds the read-only routes. Until the App DB exists, they read files through `UserStore` and `BriefingStore` interfaces, and Postgres replaces the files behind the same interfaces.
+Conventions, testing and the status of each backend concern are in [backend.md](backend.md). The data model is in [data-model.md](data-model.md), and the per-user API in [ADR 0004](adr/0004-per-user-api-under-me.md).
+
+The routes live under `/me`, so a user can only ever reach their own data. Access control is one `current_user` dependency: for now a stub that reads an `X-User-Id` header, with real auth later. All routes are served under the `/api/v1` prefix. The walking skeleton builds these routes. Until the App DB exists, they read files through `UserStore` and `BriefingStore` interfaces, and Postgres replaces the files behind the same interfaces.
 
 ```mermaid
 flowchart LR
@@ -165,13 +167,13 @@ flowchart LR
 | `GET /health` | Liveness check, used by the testing skill | Built |
 | `GET /login/users` | Stub login only: the ids and names you can sign in as. Removed with real auth | Built |
 | `GET /me` | The current user and their profile | Built |
-| `PUT /me/profile` | Edit position, interests and location. Applies from the next briefing | Not built |
+| `PUT /me/profile` | Edit position, interests and location. Applies from the next briefing | Built |
 | `GET /me/briefings` | List past briefings: date and headline | Built, no paging yet |
 | `GET /me/briefings/latest` | Today's briefing: Markdown, citations and profile snapshot | Built, Markdown only. Citations and snapshot come with Generate |
 | `GET /me/briefings/:id` | One past briefing | Built. The id is the date for now |
 | `GET /runs` | Index and generate runs with scores, cost and time, for the dashboard | Not built |
 | *later* `PUT /me/cadence` | Daily, weekdays or weekly, plus a timezone (MIC-25) | Later |
-| *later* `POST /me/briefings/regenerate` | Queue a new briefing. Needs B2 or B3 | Later |
+| *later* `POST /me/briefings/regenerate` | Queue a new briefing that replaces today's (at most one a day). Needs B2 or B3 | Later |
 
 ## 4. Frontend
 
@@ -197,12 +199,44 @@ flowchart LR
 
 User actions: choose a user, read today's briefing, open a cited source, browse and read past briefings, view and edit the profile. Later: set cadence, regenerate.
 
-Built in the walking skeleton (React, Vite and TypeScript): every action except editing the profile. A refresh signs you out, and past briefings have no URL of their own yet.
+Built in the walking skeleton (React, Vite and TypeScript): every action, including editing the profile on its own page (`#/profile`). A refresh signs you out, and past briefings have no URL of their own yet; a router fixes both once there are more screens.
+
+- **Briefing Markdown is rendered without raw HTML**, because it quotes scraped web pages.
+- **Seed briefings are labelled as placeholders** and cite `example.com`, so nothing invented can be mistaken for real output.
+- **Look:** the briefing sits in its own framed card, with square corners throughout and the signed-in name next to the title. It is black and white, with red only for highlights (links, the open briefing, focus, the primary action), and passes WCAG AA contrast in light and dark mode.
+
+## 5. Deployment (example)
+
+> **This section is an example, not a decision.** It shows one way to host the architecture above, using AWS because the storage research already uses AWS prices ([briefing-storage-options.md](../decisions/briefing-storage-options.md)). No cloud has been chosen, and nothing is deployed yet. Every service named here could be swapped for its equivalent elsewhere (see the table below).
+
+The plan is to run everything locally in Docker Compose. There are no Dockerfiles, Compose file or `make demo` yet. In the example, each Compose service maps to one managed service, and the same two images (the app and the RAG pipeline) run in both places.
+
+![Example deployment on AWS, with vendor logos](diagrams/deployment-example.png)
+
+The diagram is drawn as code in [diagrams/deployment_example.py](diagrams/deployment_example.py) with the [`diagrams`](https://diagrams.mingrammer.com/) library, which ships the AWS, Postgres, Qdrant, FastAPI and GitHub Actions icons. The OpenAI logo comes from [Simple Icons](https://simpleicons.org/) (CC0). To redraw it after a change, run `uv run --with diagrams python docs/diagrams/deployment_example.py` from the repo root (needs Graphviz).
+
+| Part | Locally (Compose) | Example on AWS | Equivalent elsewhere | Why this shape |
+|---|---|---|---|---|
+| Frontend | Vite dev server | S3 + CloudFront | Vercel, Netlify, Cloud Storage + Cloud CDN | Static files, so a CDN serves them and FastAPI doesn't have to |
+| API | `uvicorn` container | ECS Fargate service behind a load balancer | Cloud Run service, Fly.io | One stateless image, scaled by request load |
+| `brief index`, `brief generate --all` | `make demo` | ECS tasks started daily by EventBridge Scheduler | Cloud Run Jobs + Cloud Scheduler | B1 unchanged: the same commands, run on a timer instead of by hand |
+| App DB | `postgres:18` container | RDS for PostgreSQL | Cloud SQL, Neon | Managed backups, and read replicas if serving needs them |
+| Index DB | a second `postgres:18` container | A second RDS instance | Cloud SQL, Neon | Kept apart from the App DB ([ADR 0001](adr/0001-postgres-records-qdrant-vectors.md)) |
+| Index vectors | `qdrant` container | Qdrant Cloud, in the same AWS region | Qdrant Cloud on GCP, or self-hosted Qdrant on ECS | Managed, and sized for about 700 searches a second at peak |
+| Secrets | git-ignored `.env` | Secrets Manager | Secret Manager, Vercel env | Secrets never live in an image or the repo |
+| Images | built locally | ECR, pushed by GitHub Actions | Artifact Registry, GHCR | One image per project ([ADR 0006](adr/0006-pipeline-is-its-own-project.md)) |
+| Logs and metrics | the terminal | CloudWatch | Cloud Logging | Pipeline metrics still go to Run records for the dashboard |
+
+**How it grows, still as an example.** Each step adds a service and changes no existing code:
+
+- **Regenerate from the UI (B2 or B3).** The API records a request, and a worker service built from the RAG image does the generating. SQS is the example queue. The API still never runs the RAG pipeline itself.
+- **Generation for many users.** `brief generate --all` fans out to many ECS tasks or AWS Batch jobs with a concurrency limit, or uses OpenAI's Batch API overnight ([process-layout-options.md](../decisions/process-layout-options.md)).
+- **Continuous indexing.** Once the Collect pipeline exists, a worker fed by a queue of new sources replaces the daily index task.
 
 ## Decided
 
 - **Process layout B1.** `brief index` and `brief generate --all` are commands, and the API only reads. Workers or managed jobs (B3/E) come later and are loops around the same functions.
-- **Pipeline independence.** The pipeline package never imports FastAPI or the app's DB models. The CLI does the DB reads and writes.
+- **RAG pipeline independence.** The app (`backend/`) and the RAG pipeline (`rag/`) are separate projects, each with its own venv and image, and share no code. They meet only in the App DB, whose schema `backend` owns. The `brief` CLI does the App DB reads and writes ([ADR 0006](adr/0006-pipeline-is-its-own-project.md)).
 - **Swappable components.** Every component sits behind an interface with an offline fake, and every module is tested.
 - **Models.** `gpt-5.6-luna` for writing, and an OpenAI embedding model.
 - **Generated ahead of time.** Briefings are generated ahead of time and users never wait for one. Nothing in the first UI starts a generation.
@@ -210,7 +244,7 @@ Built in the walking skeleton (React, Vite and TypeScript): every action except 
 - **Index.** Runs once a day with the Batch API. Postgres for records and Qdrant for vectors, each behind an interface. Only the last month is kept. Every source passes a checks package and ends with one status. Details in [index-pipeline.md](../decisions/index-pipeline.md) and [docs/adr/](adr/).
 - **The briefing.** Fresh (G1), cited (G4), grounded (G5), one page of Markdown (G6), with a profile snapshot (G7), and one check before saving (G8).
 - **Dates.** Dates come from rules first, the LLM last. Every Source gets a date method or is marked undated, a date is never guessed, and undated sources are left out of briefings.
-- **One clock.** Every run takes an `as_of` date. The demo moves the clock back to 6 May 2025.
+- **One clock.** Every run takes an `as_of` date. In production it is the real date in UTC, because the service is global. The demo moves the clock back to 6 May 2025.
 - **No-repeat hooks.** `window_start` and `exclude` are inputs, and citations are saved as rows (G13).
 - **Per-user API.** Every route is scoped to the current user, so access control lives in one place.
 
@@ -238,5 +272,6 @@ Numbers refer to the "Still to define" lists in [index-pipeline.md](../decisions
 **Backend and frontend**
 - The final route list, and when stub login becomes real auth
 - When the file stores give way to the App DB, and what a briefing id is once there can be more than one a day
-- How the built frontend is served (from FastAPI or a CDN), once deployment is in scope
+- Which cloud to deploy on. [Section 5](#5-deployment-example) is an example on AWS, not a choice
+- How the built frontend is served (from FastAPI or a CDN), once deployment is in scope. The example uses a CDN
 - Whether the dashboard lives in the frontend or is its own app

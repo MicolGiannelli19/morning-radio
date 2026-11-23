@@ -7,6 +7,9 @@ Personalised Markdown briefings for many users, built from a continuous feed of 
 - The step-by-step approach and the reasoning behind decisions, written for the assessors: `decisions/step-by-step-approach.md`
 - Options considered, proposals and open decisions (working documents): the rest of `decisions/`
 - Final, settled architecture: `docs/` (starting with `docs/architecture.md`)
+- Backend conventions, testing and core decisions: `docs/backend.md`. Data model: `docs/data-model.md`, whose model reference is generated (`cd backend && uv run python -m scripts.gen_data_model_doc`); `pytest` fails if it is stale
+- RAG pipeline layout, rules and tests: `docs/rag.md`. The RAG pipeline (`rag/`) and the app (`backend/`) are separate uv projects with their own venvs: run `uv` commands in the right folder
+- How the project is tested and what each test covers: `docs/testing.md`
 - Engineering preferences: every module is tested, and each pipeline component (embedding model, store, LLM, source loader) can be swapped for another (`code-structure.md`)
 - Design principles, the rules every change is checked against: `docs/design-principles.md`. Run `/design-review` before opening a PR; CI runs the same check (`.github/workflows/design-review.yml`)
 - This system should be thought out to be scalable to thousands of users and be able to support thousands of concepts

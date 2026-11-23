@@ -31,12 +31,12 @@ The target is decision 1 below: 1,000,000 users. [rag-pipeline-options.md](rag-p
 - A snapshot of the profile it was built from.
 - `as_of`, the run config, and usage: tokens, cost and time.
 
-The pipeline returns the Briefing. The command or worker that runs it saves it, so the pipeline never touches the app's database. Saving writes one `briefing_citation` row per cited source (user, source id, cluster id, date). This lets the dashboard query citations and later serves as the Briefing history.
+The pipeline returns the Briefing. The command or worker that runs it saves it, so the pipeline never touches the app's database. Saving writes one `briefing_citation` row per cited source: the user, the date, the citation number, and the source's id, URL, title, published date and cluster id ([data-model.md](../docs/data-model.md#citations-are-rows-not-just-links-in-the-markdown)). This lets the dashboard query citations and later serves as the Briefing history.
 
 ## Already decided
 
 - Briefings are generated ahead of time. Users read stored briefings and never wait for one to be generated.
-- The pipeline package never imports FastAPI or the app's database models.
+- The `rag` package never imports FastAPI or the app's database models.
 - Every component sits behind an interface and can be swapped: embedder, store, reranker, LLM, renderer. Every module has tests, and they run offline.
 - The LLM is GPT-5.6 luna (`gpt-5.6-luna`). Embeddings come from an OpenAI model.
 - Retrieval finds the information, and the LLM turns it into a formatted briefing.

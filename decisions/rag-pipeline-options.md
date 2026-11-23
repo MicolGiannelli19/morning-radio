@@ -1,6 +1,6 @@
 # RAG pipeline options
 
-How the pipeline turns `sources_06-05-25.json` into one cited Markdown briefing per profile: where sources are stored, how they are cleaned, dated, searched and ranked, and how the briefing is written. The process layout (commands, not a worker) is already settled in [process-layout-options.md](process-layout-options.md) and [step-by-step-approach.md](step-by-step-approach.md) Step 2. "Requirement N" below means the numbered requirements in [requirements.md](requirements.md); "R1, R2…" are the pipeline requirements in the next section.
+How the pipeline turns `sources_06-05-25.json` into one cited Markdown briefing per profile: where sources are stored, how they are cleaned, dated, searched and ranked, and how the briefing is written. The process layout (commands, not a worker) is already settled in [process-layout-options.md](process-layout-options.md#decision). "Requirement N" below means the numbered requirements in [requirements.md](requirements.md); "R1, R2…" are the pipeline requirements in the next section.
 
 Every fact about a tool, model, price or limit links to the page it comes from. Numbers about our data come from small local scripts run on the sources file. Anything I could not confirm from a primary source is marked **(not verified)**.
 
@@ -81,6 +81,8 @@ Generating briefings is about 90% of the cost and nearly all of the time, and it
 
 ### a. Source storage
 
+> **Superseded by [ADR 0001](../docs/adr/0001-postgres-records-qdrant-vectors.md).** Source records go in a Postgres server of their own, separate from the app's database, and vectors go in Qdrant. The recommendation below is kept as the reasoning at the time.
+
 Where cleaned sources, their metadata (date, region, summary) and their chunks live.
 
 | Option | How a continuous feed would work | Queryable | R6/R7 | R10 | Notes |
@@ -91,7 +93,7 @@ Where cleaned sources, their metadata (date, region, summary) and their chunks l
 | Parquet + DuckDB | Write new Parquet files per batch; dedup on read or compact | SQL, very good for analytics | Easy | One writer process: DuckDB allows either one read-write process or many read-only ones ([concurrency](https://duckdb.org/docs/2.0/connect/concurrency.html)) | Good shape for a later warehouse export, awkward as the live store |
 | Dedicated warehouse | Streaming inserts or batch loads | SQL at large scale | Hard to run locally | Good | Overkill for 273 documents and 2 users |
 
-**Recommendation: Postgres tables in the app's database, owned by the pipeline package.** It is already running, handles upserts and concurrent writers, and keeps sources, chunks, vectors and runs queryable with plain SQL. The JSON file becomes one `SourceLoader` implementation; a scraper later becomes another.
+**Recommendation: Postgres tables in the app's database, owned by the `rag` package.** It is already running, handles upserts and concurrent writers, and keeps sources, chunks, vectors and runs queryable with plain SQL. The JSON file becomes one `SourceLoader` implementation; a scraper later becomes another.
 
 The pipeline still never imports the app's models: it defines a `SourceStore` interface and ships a Postgres adapter with its own table definitions, plus an in-memory adapter for tests. Who runs the migrations for those tables is an open question (section 4).
 
@@ -142,6 +144,8 @@ erDiagram
 **When to switch:** add a Parquet export (read with DuckDB) or a warehouse when analytical queries over a long history of sources start competing with the app for the database. Postgres stays the live store.
 
 ### b. Vector store and search
+
+> **Superseded by [ADR 0001](../docs/adr/0001-postgres-records-qdrant-vectors.md).** Vectors go in Qdrant, not pgvector. pgvector stays a possible `VectorStore` for small setups. The recommendation below is kept as the reasoning at the time.
 
 At ~1,500–2,500 chunks, any option is fast. The choice is about operations, filtering and testability.
 
@@ -308,6 +312,8 @@ Cost per briefing, estimated: ~40k input + ~5k output tokens ≈ $0.008 + $0.006
 
 ## 3. Recommended end-to-end pipeline
 
+> **Storage superseded by [ADR 0001](../docs/adr/0001-postgres-records-qdrant-vectors.md).** Read "pgvector" below as Qdrant, and the source tables as a Postgres server of their own. The stages are unchanged.
+
 ```mermaid
 flowchart LR
     subgraph IDX["brief index"]
@@ -374,7 +380,7 @@ Estimated cost on this file: about $0.45 to index everything once, and about $0.
 1. **`as_of`:** fix it to 6 May 2025, as the brief and filename say, or compute it as the newest extracted date (which a mis-dated source could push forward)?
 2. **Undated sources:** exclude them from briefings (proposed), or include them marked "date unknown"?
 3. **Duplicate URLs:** 5 URLs appear twice with different text. Keep the longer text, the later one, or both as separate versions?
-4. **Schema ownership:** should the app's Alembic migrate the pipeline's `source` / `chunk` / `run` tables, or should the pipeline package own its own migrations?
+4. **Schema ownership:** should the app's Alembic migrate the pipeline's `source` / `chunk` / `run` tables, or should the `rag` package own its own migrations?
 5. **Non-OpenAI models:** is a local cross-encoder reranker acceptable, or should every model call be OpenAI (LLM rerank only)?
 6. **Location:** soft boost (proposed), or should the London founder's briefing exclude US-only stories?
 7. **Briefing size:** how many items or sources should a morning briefing hold? (Proposed: 10–12 sources, one section per interest that has news.)

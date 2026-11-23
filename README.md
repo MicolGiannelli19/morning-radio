@@ -23,20 +23,28 @@ Issues live there; code and pull requests stay on GitHub.
 | [decisions/step-by-step-approach.md](decisions/step-by-step-approach.md) | How I worked through the project, step by step, and the reasoning behind each decision |
 | [decisions/](decisions/) | Options considered and open decisions: process layout, RAG pipeline, Index and Generate requirements |
 | [docs/architecture.md](docs/architecture.md) | One-page architecture: diagrams, what's decided, what's open |
+| [docs/backend.md](docs/backend.md) | Backend layout, conventions, testing, and the status of each core backend decision |
+| [docs/rag.md](docs/rag.md) | RAG pipeline layout, rules, how to run `brief` and how it is tested |
+| [docs/ingestion.md](docs/ingestion.md) | The steps of ingestion (the Index pipeline), at a high level, and what is built |
+| [docs/retrieval.md](docs/retrieval.md) | The steps of retrieval (the first half of Generate), at a high level, and what is still open |
+| [docs/testing.md](docs/testing.md) | How the project is tested, what each test covers, and where to see coverage |
+| [docs/data-model.md](docs/data-model.md) | The data model, with decisions; its model reference is generated from the code |
+| [docs/adr/](docs/adr/) | Architecture decision records |
 | [code-structure.md](code-structure.md) | Engineering preferences: every module tested, every pipeline component swappable |
 | [docs/design-principles.md](docs/design-principles.md) | The design rules every change is checked against, by `/design-review` and in CI |
-| `sources_06-05-25.json` | The 273 scraped web sources the briefings are built from |
+| [docs/design-review.md](docs/design-review.md) | How the design review works, and how to swap each part |
+| `sample-data/sources_06-05-25.json` | A sample of 273 scraped web sources: the source format, used for tests and the demo. Not committed: put the file from the task here |
 | [docs/agents/](docs/agents/) | How coding agents work with this repo (issue tracker, triage labels, domain docs) |
 
 ## Running the program
 
-The walking skeleton runs: a FastAPI backend serves Markdown briefings, and a React frontend displays them. The briefings are placeholders for now (Requirement 1). The pipeline will replace them.
+The walking skeleton runs: a FastAPI backend serves Markdown briefings, and a React frontend displays them. The briefings are placeholders for now (Requirement 1). The RAG pipeline will replace them.
 
 ### Prerequisites
 
 | Tool | Version | Why |
 | --- | --- | --- |
-| [uv](https://docs.astral.sh/uv/getting-started/installation/) | any recent | Installs Python 3.14 and the backend dependencies |
+| [uv](https://docs.astral.sh/uv/getting-started/installation/) | any recent | Installs Python 3.14 and the backend and RAG pipeline dependencies |
 | [Node.js](https://nodejs.org/) | 20.19+ or 22.12+ (Vite's minimum) | Runs the frontend |
 | `make`, `curl` | system | Preinstalled on macOS and most Linux distributions |
 
@@ -45,7 +53,7 @@ Check with `uv --version` and `node --version`.
 ### Quick start
 
 ```bash
-make install   # backend (uv sync) and frontend (npm ci) dependencies
+make install   # backend and rag (uv sync) and frontend (npm ci) dependencies
 make dev       # backend and frontend together; Ctrl-C stops both
 ```
 
@@ -53,7 +61,7 @@ Then open http://localhost:5173 and pick a user (stub login: Person 1 or Person 
 
 `make dev` runs [scripts/dev.sh](scripts/dev.sh). The script:
 
-- installs dependencies on first run if `make install` was skipped,
+- installs backend and frontend dependencies on first run if `make install` was skipped,
 - refuses to start if a port is already in use, and says how to pick another,
 - waits for the backend's health check, then prints the URLs,
 - prefixes each log line with `[backend]` or `[frontend]`, and stops both servers when either one exits or you press Ctrl-C.
@@ -70,13 +78,13 @@ Run `make help` to list them.
 
 | Command | What it does |
 | --- | --- |
-| `make install` | Install backend and frontend dependencies |
+| `make install` | Install backend, RAG pipeline and frontend dependencies |
 | `make dev` | Run backend and frontend together |
 | `make backend` | Run only the backend, reloading on code changes |
 | `make frontend` | Run only the frontend. It forwards `/api` to `BACKEND_PORT` |
-| `make test` | Backend tests (pytest) and frontend tests (Vitest) |
-| `make lint` | Ruff, mypy and the TypeScript type-check |
-| `make check` | `lint`, then `test` |
+| `make test` | Backend and RAG pipeline tests (pytest, with the coverage floor) and frontend tests (Vitest) |
+| `make lint` | Ruff and mypy in both Python projects, and the TypeScript type-check |
+| `make check` | `lint`, then `test`. CI runs this |
 | `make build` | Production build of the frontend into `frontend/dist` |
 | `make clean` | Remove `.venv`, `node_modules`, build output and caches |
 
@@ -96,7 +104,8 @@ cd frontend && npm ci && VITE_API_URL=http://127.0.0.1:8000 npm run dev -- --por
 | `BACKEND_PORT`, `FRONTEND_PORT` | `make` variables or environment | `8000`, `5173` | Ports for `make dev`, `make backend` and `make frontend` |
 | `VITE_API_URL` | environment, frontend | `http://127.0.0.1:8000` | Where the Vite dev server forwards `/api` |
 | `DATA_DIR` | `.env` or environment, backend | `backend/data` | Folder holding `users.json` and `briefings/` |
-| `OPENAI_API_KEY` | `.env` | none | Not used yet. The pipeline will read it |
+| `APP_DATA_DIR` | `.env` or environment, RAG pipeline | `backend/data` | The same folder, as `brief` sees it. Run records go in its `runs/` |
+| `OPENAI_API_KEY` | `.env` | none | Not used yet. The RAG pipeline will read it |
 
 Copy [.env.example](.env.example) to `.env` in the repo root. Put one `KEY=value` per line: a bare key with no name can't be read, and the backend logs `python-dotenv could not parse statement`. `.env` is git-ignored, so it won't be committed.
 
@@ -115,7 +124,7 @@ curl -H "X-User-Id: startup-founder" http://127.0.0.1:8000/api/v1/me/briefings/2
 
 ### Adding or changing briefings
 
-Until the pipeline writes them, briefings are plain files. Users and profiles are in `backend/data/users.json`. To add a briefing, create `backend/data/briefings/<user_id>/<YYYY-MM-DD>.md`: the file name is the id and date, and the first `# ` heading is the headline. The backend reads the files on every request, so new briefings appear without a restart.
+Until the RAG pipeline writes them, briefings are plain files. Users and profiles are in `backend/data/users.json`. To add a briefing, create `backend/data/briefings/<user_id>/<YYYY-MM-DD>.md`: the file name is the id and date, and the first `# ` heading is the headline. The backend reads the files on every request, so new briefings appear without a restart.
 
 ### Troubleshooting
 
@@ -132,6 +141,8 @@ Until the pipeline writes them, briefings are plain files. Users and profiles ar
 ```bash
 make test    # or: make check, to lint and type-check as well
 ```
+
+To run one project's checks on its own, and for what each test covers, see [docs/testing.md](docs/testing.md).
 
 CI runs `make check` on every push to `main` and on every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
@@ -158,8 +169,11 @@ The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full
 | --- | --- |
 | `backend/app/api/routes/` | `GET /api/v1/health`, `GET /api/v1/login/users` (stub login), `GET /api/v1/me`, `GET /api/v1/me/briefings`, `GET /api/v1/me/briefings/latest`, `GET /api/v1/me/briefings/{id}` |
 | `backend/app/api/deps.py` | `get_current_user`, the one place access control lives. For now it trusts an `X-User-Id` header (stub login), and real auth replaces it later |
+| `backend/app/models.py` | The data model. [docs/data-model.md](docs/data-model.md) is generated from it: run `uv run python -m scripts.gen_data_model_doc` after changing a model |
 | `backend/app/store.py` | `UserStore` and `BriefingStore` interfaces, with file-backed and in-memory implementations. The App DB slots in here later |
 | `backend/data/` | `users.json` (the two profiles from the brief) and `briefings/<user_id>/<YYYY-MM-DD>.md` |
+| `backend/tests/` | Route, store-contract, OpenAPI and doc-freshness tests. `pytest` fails below 95% coverage |
+| `rag/` | A separate project, the RAG pipeline: the Index pipeline and the `brief` command. It shares no code with `backend/` and meets it only in the App DB ([docs/rag.md](docs/rag.md)) |
 | `frontend/src/` | `api.ts` (typed client), `App.tsx`, `components.tsx` (login, profile, briefing list, Markdown view) |
 | `Makefile`, `scripts/dev.sh` | The local commands above. `dev.sh` starts and stops both servers together |
 | `.env.example` | The settings the root `.env` can hold |

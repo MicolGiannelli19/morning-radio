@@ -31,6 +31,7 @@ What the sample shows about the raw text:
 - `text` is raw scraped Markdown full of navigation links and iframes. A simple line filter keeps about 60% of the tokens.
 - Some pages are longer than the embedding model's limit of 8,192 tokens (56 of 273).
 - The same URL can appear more than once with different text (5 of 273). In the sample these are the same article scraped twice with different amounts of page clutter, not real revisions.
+- Not every source is a web page. 17 of 273 are documents, mostly PDFs (GAO, CDC and CMS reports, bills, an EU regulation proposal, arXiv and medRxiv preprints), found by the URL alone, so a few more may be hidden behind URLs that don't say so. Their `text` is already extracted to Markdown, with headings, image links and some LaTeX, so Index treats them as text like any other source. They are about five times longer (median 68K characters against 14K for web pages), and about 9 of the 17 run past the 15-chunk cap (decision 14), so only their first part is indexed (estimate, at about 4 characters a token).
 - There is no published-date field. Some sources have the date in the URL (39 of 273), and many more have it near the top of the text (142 of 273).
 
 **Output:**
@@ -63,13 +64,13 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 ### When it runs and what "now" means
 
 1. **Index runs once a day**, not as a worker that indexes each source as it arrives. Sources only need to be ready for the next morning's briefings. A continuous worker is listed under Additional features in [requirements.md](requirements.md).
-2. **Every run takes an `as_of` date from a `Clock`.** In production the clock is the system date. For the demo, an offset clock moves today back so that it lands on 6 May 2025, the sample's newest date, and the demo's date still moves forward one day per real day. Tests use a fixed clock. Generate uses the same `as_of`.
+2. **Every run takes an `as_of` date from a `Clock`.** In production the clock is the real date in UTC: the service is global, so the date must not depend on the timezone of the machine that runs it. For the demo, an offset clock moves today back so that it lands on 6 May 2025, the sample's newest date, and the demo's date still moves forward one day per real day. Tests use a fixed clock. Generate uses the same `as_of`.
 
 ### Storage ([ADR 0001](../docs/adr/0001-postgres-records-qdrant-vectors.md))
 
 3. **Two stores.** Postgres holds the Source records, statuses and check results. Qdrant holds the vectors and the fields searches filter on.
 4. **A separate Postgres server for the index**, not the app's. It is one more Compose service and a second connection string. Index and app records can't be joined, so a `briefing_citation` stores the source id and URL as plain values.
-5. **The pipeline package owns its migrations.** It never imports the app's models.
+5. **The `rag` package owns its migrations.** It never imports the app's models.
 6. **Postgres is the source of truth.** Writes to Qdrant are idempotent upserts keyed by chunk id, and a source is marked `indexed` only after the upsert succeeds. A nightly reconcile job repairs any drift between the two.
 7. **Expiry.** A nightly job deletes vectors with `published_at < as_of − 1 month` from Qdrant and drops the matching weekly partitions in Postgres.
 8. **Swappable.** Both stores sit behind interfaces (`VectorStore`, `SourceRecordStore`). One set of contract tests runs against every implementation: the in-memory fake, Qdrant, and any later one (pgvector, Pinecone). Adding a store means writing one class and passing those tests.
