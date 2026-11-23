@@ -22,7 +22,7 @@ rag/                          its own uv project, venv and image
 ├── notebooks/index/          one notebook per Index step, with pictures
 │   ├── figures.py            draws the pictures
 │   └── mock_data/            the made-up source files the notebooks read
-├── tests/                    mirrors the packages; fixtures/ holds a small sources file
+├── tests/                    mirrors the packages; fixtures/ holds the fixture sources
 └── pyproject.toml            dependencies (uv), ruff, mypy, pytest and coverage settings
 ```
 
@@ -76,6 +76,8 @@ uv run mypy rag brief tests
 | **Shared records** | `tests/test_models.py` | A status is written with its reason, and a check result says why unless it passed |
 | **Embedder** | `tests/test_embed.py` | The fake, through its `Protocol`: one unit-length vector per text, the same every time |
 | **Store contract**: every implementation behaves the same | `tests/test_stores.py` | The same tests run against every implementation, through parametrised fixtures. A real store joins the params |
+| **Fixture sources**: one per thing a source can be | `tests/index/test_cases.py` | Each source in `fixtures/index/cases.json` is cleaned as expected and ends with its status and date. What a stage that isn't built decides is a strict expected failure |
+| **The whole sample** | `tests/index/test_sample.py` | Duplicate URLs, a second run, and the hardest PDFs. Skipped where `sample-data/` is missing, as in CI |
 | **The whole Index run** | `tests/index/test_pipeline.py` | Every stage's stand-in over `tests/fixtures/index/sources_small.json`: counts, statuses, and running twice |
 | **The command** | `tests/brief/test_cli.py` | `main()` with arguments: printed counts, the saved run record, and each clock option |
 | **Notebooks** | `tests/test_notebooks.py` | Each notebook runs, and its saved values are current. Pixels aren't compared |

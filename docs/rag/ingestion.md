@@ -47,8 +47,13 @@ _In pictures: [2_clean.ipynb](../../rag/notebooks/index/2_clean.ipynb)_
 
 Line rules strip navigation, link lists, iframes, cookie banners and other clutter, leaving mostly the article body. The raw text is kept too, so cleaning can be re-run. The cleaned text is hashed.
 
+- **Dropped:** lines of only links or images, cookie and newsletter text, garbled lines, and very short lines.
+- **Kept although short:** headings, table rows, lines with a date (the next step needs them), lines that are part of wrapped text, and list items next to a longer one.
+- **Links:** only `http` and `https` links stay links. Any other becomes plain text.
+- **Site rules:** a site whose clutter these rules miss can have its own, by domain. They are part of the `cleaner_version` on each record.
+
 - **Skip:** same URL and same hash as last time means nothing changed, so the source is `skipped` at no cost. A changed hash means the new version replaces the old one. If one URL arrives twice in a run, the longer cleaned text wins.
-- **Checks (`after_clean`):** too little text left (paywalls, 404 pages), and moderation, which rejects or flags.
+- **Checks (`after_clean`):** too little text left (paywalls, menus, 404 pages), and moderation, which rejects or flags.
 
 ### 3. Date by rules
 

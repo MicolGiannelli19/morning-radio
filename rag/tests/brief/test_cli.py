@@ -5,6 +5,8 @@ from pathlib import Path
 import pytest
 
 from brief.cli import main, stand_in_index_pipeline
+from rag.index.checks import ConfiguredChecks
+from rag.index.clean import LineRuleCleaner
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "index" / "sources_small.json"
 
@@ -126,3 +128,9 @@ def test_the_printed_counts_show_rejected_sources_by_reason_and_by_domain(
     [saved] = (tmp_path / "runs").glob("index-*.json")
     domains = json.loads(saved.read_text())["counts"]["domains"]
     assert domains["rejected:invalid_input"]["site3.example"] == 1
+
+
+def test_brief_index_uses_the_real_checks_and_cleaner() -> None:
+    pipeline = stand_in_index_pipeline()
+    assert isinstance(pipeline.checks, ConfiguredChecks)
+    assert isinstance(pipeline.cleaner, LineRuleCleaner)

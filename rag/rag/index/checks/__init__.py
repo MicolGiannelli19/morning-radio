@@ -6,7 +6,7 @@ and give it an entry in `checks.toml`. No pipeline code changes.
 """
 
 # Importing a module of checks is what registers them.
-from rag.index.checks import on_load
+from rag.index.checks import after_clean, on_load
 from rag.index.checks.base import (
     Check,
     CheckServices,
@@ -35,6 +35,7 @@ __all__ = [
     "Hook",
     "PassEverything",
     "Registry",
+    "after_clean",
     "load_checks",
     "on_load",
     "registry",

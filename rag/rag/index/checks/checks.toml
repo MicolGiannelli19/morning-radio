@@ -18,3 +18,9 @@ max_chars = 1_000_000
 [url_reputation]
 # Records itself as skipped until a Web Risk key is set up.
 enabled = true
+
+[extraction_failed]
+enabled = true
+# Letters and digits outside headings. In the sample, the three pages below this are
+# a menu, a company's "about" box and a paywall. The next one up has 336.
+min_letters = 300
