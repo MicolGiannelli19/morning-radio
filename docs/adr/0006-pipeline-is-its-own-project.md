@@ -2,6 +2,8 @@
 
 **Status:** Accepted, 20 Nov 2026
 
+**Renamed, 23 Nov 2026:** the `pipeline/` project and its `pipeline` package are now `rag/` and `rag`. "Pipeline" was the name of the project, the package and each ordered list of stages, so it now means only the last. The decision is unchanged: read `pipeline` below as `rag`.
+
 ## Context
 
 The app and the pipeline do different jobs. The pipeline sorts the data: Index turns raw sources into records and vectors, and Generate turns a profile and the index into a briefing. The app serves the data: it reads stored briefings and edits profiles, in milliseconds. They run at different times, and they will need to scale differently: thousands of users mean many pipeline workers, while the API stays small.

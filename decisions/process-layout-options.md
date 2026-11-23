@@ -12,13 +12,13 @@ The app has three workloads:
 
 ## Decision
 
-**Start with B1: the pipeline runs as commands.** `brief index` and `brief generate --all` run in their own pipeline image and write briefings to the database. The API only reads them. The aim is to keep the first version as simple as possible and add to it once there is a reason to.
+**Start with B1: the pipeline runs as commands.** `brief index` and `brief generate --all` run in their own RAG image and write briefings to the database. The API only reads them. The aim is to keep the first version as simple as possible and add to it once there is a reason to.
 
 - **Nothing in the first UI starts a generation.** Regenerating after a profile edit is a stretch goal, so there is nothing yet for a background worker to listen for.
 - **Indexing is an explicit command.** It doesn't run when the app starts, because that would make startup take minutes and spend money on embeddings without saying so. `make demo` runs index, then generate, then serve, so the whole thing is still one command.
 - **Nothing is scheduled.** The input is one fixed file dated 06/05/25, so a daily run would pay for nearly the same briefings every day. In production, `brief generate --all` runs daily from a scheduler.
 - **The pipeline is its own package that never imports FastAPI or the app's database models.** It takes a profile and the index and returns a briefing, and the `brief` command saves it. That keeps the pipeline testable without a database, and it is what makes each later layout an addition rather than a rewrite.
-- **Revisited on 20 Nov 2026: the pipeline is now its own project.** It was a package inside the backend project, and the commands ran in the backend image. The real pipeline needs dependencies the API doesn't (the OpenAI SDK, the Qdrant client), so `pipeline/` became a separate uv project with its own venv and image. It meets the app only in the App DB. This is still B1 and still not a microservice: nothing calls the pipeline over the network ([ADR 0006](../docs/adr/0006-pipeline-is-its-own-project.md)).
+- **Revisited on 20 Nov 2026: the pipeline is now its own project.** It was a package inside the backend project, and the commands ran in the backend image. The real pipeline needs dependencies the API doesn't (the OpenAI SDK, the Qdrant client), so `rag/` (called `pipeline/` until 23 Nov 2026) became a separate uv project with its own venv and image. It meets the app only in the App DB. This is still B1 and still not a microservice: nothing calls the pipeline over the network ([ADR 0006](../docs/adr/0006-pipeline-is-its-own-project.md)).
 
 **Rejected for now:** A, inside the API (a restart silently loses a run, and slow LLM calls tie up API workers). C, a microservice (service auth, an API contract, retries and a second deployment, for no current need). D, an orchestrator (too heavy for one sources file). F, precomputing at build time (profile edits would change nothing).
 
@@ -82,7 +82,7 @@ flowchart LR
 | # | Option | How it works | Good at | Weak at | Fits when |
 |---|---|---|---|---|---|
 | A | Inside the API | FastAPI `BackgroundTasks` or a startup hook runs index and generate in the API process | One process, nothing extra to deploy | A restart loses work in progress without any error; slow LLM calls take up API workers; serving and generation can't scale separately | A demo where losing a run doesn't matter |
-| B1 | Commands | `brief index` and `brief generate --all` run as commands (in their own pipeline image, [ADR 0006](../docs/adr/0006-pipeline-is-its-own-project.md)) and write to the DB; the API only reads | Simplest separation; easy to test; each run is visible and can be repeated; no extra infrastructure | Nothing reacts to a click in the UI | Briefings are produced in batches and the UI never triggers a generation |
+| B1 | Commands | `brief index` and `brief generate --all` run as commands (in their own RAG image, [ADR 0006](../docs/adr/0006-pipeline-is-its-own-project.md)) and write to the DB; the API only reads | Simplest separation; easy to test; each run is visible and can be repeated; no extra infrastructure | Nothing reacts to a click in the UI | Briefings are produced in batches and the UI never triggers a generation |
 | B2 | Worker service, DB as the queue | A second Compose service from the same code picks up `pending` briefing rows and generates them | UI-triggered Regenerate works; runs survive restarts; no new infrastructure | Needs statuses, retries and handling of duplicate requests; the UI has to poll; checking the DB in a loop is crude at high volume | A user can request a generation and volume is low |
 | B3 | Worker with a task queue | Celery, RQ or Arq with Redis; the API enqueues tasks and workers take them | Built-in retries, scheduling and concurrency limits; scales to many workers | Adds Redis and a queue library; task state lives in two places | Many users, frequent regenerations, or several job types |
 | C | Pipeline microservice | A separate service with its own HTTP API; the app calls it | The pipeline can be deployed, scaled and versioned on its own; other apps can use it | Needs service-to-service auth, a contract, retries, two deployments and network failures to handle | Several products use the pipeline, or a separate team owns it |
@@ -128,9 +128,9 @@ flowchart LR
     API -->|read| DB[("POSTGRES relational")]
 
     OP(["Operator / make demo / cron"]) -.->|runs| CLI
-    subgraph CLI_RUN["one-off container (pipeline image)"]
+    subgraph CLI_RUN["one-off container (RAG image)"]
         CLI["brief index<br/>brief generate --all"]
-        PIPE["pipeline package"]
+        PIPE["rag package"]
         CLI --> PIPE
     end
     CLI -->|write briefings| DB
@@ -163,7 +163,7 @@ flowchart LR
 
     subgraph WORKER["worker service (same image)"]
         LOOP["poll loop"]
-        PIPE["pipeline package"]
+        PIPE["rag package"]
         LOOP --> PIPE
     end
     LOOP <-->|"claim pending →<br/>write done / failed"| DB
@@ -234,7 +234,7 @@ flowchart LR
     API -->|"HTTP + service auth<br/>POST /briefings"| PAPI
     subgraph PIPE_SVC["Pipeline service (own deploy)"]
         PAPI["Pipeline API"]
-        PIPE["pipeline package"]
+        PIPE["rag package"]
         PAPI --> PIPE
     end
     PIPE <-->|embed / search| IDX[("Index · VECTOR STORE")]

@@ -1,6 +1,6 @@
 # Ingestion
 
-How a raw web page becomes something a briefing can search. In the code this is the **Index pipeline** (`pipeline/pipeline/index/`). It runs once a day as `brief index`, never as part of a user's briefing. This page is the high-level walk-through. The full requirements and the reasoning behind each decision are in [index-pipeline.md](../decisions/index-pipeline.md), and the code layout is in [pipeline.md](pipeline.md). For what reads its output, see [retrieval.md](retrieval.md).
+How a raw web page becomes something a briefing can search. In the code this is the **Index pipeline** (`rag/rag/index/`). It runs once a day as `brief index`, never as part of a user's briefing. This page is the high-level walk-through. The full requirements and the reasoning behind each decision are in [index-pipeline.md](../decisions/index-pipeline.md), and the code layout is in [rag.md](rag.md). For what reads its output, see [retrieval.md](retrieval.md).
 
 ## In one picture
 
@@ -115,6 +115,6 @@ Separate nightly jobs keep the stores healthy (not built yet):
 ## Run it
 
 ```bash
-cd pipeline
+cd rag
 uv run brief index --source ../sample-data/sources_06-05-25.json --as-of 2025-05-06
 ```

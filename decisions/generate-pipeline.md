@@ -36,7 +36,7 @@ The pipeline returns the Briefing. The command or worker that runs it saves it, 
 ## Already decided
 
 - Briefings are generated ahead of time. Users read stored briefings and never wait for one to be generated.
-- The pipeline package never imports FastAPI or the app's database models.
+- The `rag` package never imports FastAPI or the app's database models.
 - Every component sits behind an interface and can be swapped: embedder, store, reranker, LLM, renderer. Every module has tests, and they run offline.
 - The LLM is GPT-5.6 luna (`gpt-5.6-luna`). Embeddings come from an OpenAI model.
 - Retrieval finds the information, and the LLM turns it into a formatted briefing.

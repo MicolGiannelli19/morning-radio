@@ -93,7 +93,7 @@ Where cleaned sources, their metadata (date, region, summary) and their chunks l
 | Parquet + DuckDB | Write new Parquet files per batch; dedup on read or compact | SQL, very good for analytics | Easy | One writer process: DuckDB allows either one read-write process or many read-only ones ([concurrency](https://duckdb.org/docs/2.0/connect/concurrency.html)) | Good shape for a later warehouse export, awkward as the live store |
 | Dedicated warehouse | Streaming inserts or batch loads | SQL at large scale | Hard to run locally | Good | Overkill for 273 documents and 2 users |
 
-**Recommendation: Postgres tables in the app's database, owned by the pipeline package.** It is already running, handles upserts and concurrent writers, and keeps sources, chunks, vectors and runs queryable with plain SQL. The JSON file becomes one `SourceLoader` implementation; a scraper later becomes another.
+**Recommendation: Postgres tables in the app's database, owned by the `rag` package.** It is already running, handles upserts and concurrent writers, and keeps sources, chunks, vectors and runs queryable with plain SQL. The JSON file becomes one `SourceLoader` implementation; a scraper later becomes another.
 
 The pipeline still never imports the app's models: it defines a `SourceStore` interface and ships a Postgres adapter with its own table definitions, plus an in-memory adapter for tests. Who runs the migrations for those tables is an open question (section 4).
 
@@ -380,7 +380,7 @@ Estimated cost on this file: about $0.45 to index everything once, and about $0.
 1. **`as_of`:** fix it to 6 May 2025, as the brief and filename say, or compute it as the newest extracted date (which a mis-dated source could push forward)?
 2. **Undated sources:** exclude them from briefings (proposed), or include them marked "date unknown"?
 3. **Duplicate URLs:** 5 URLs appear twice with different text. Keep the longer text, the later one, or both as separate versions?
-4. **Schema ownership:** should the app's Alembic migrate the pipeline's `source` / `chunk` / `run` tables, or should the pipeline package own its own migrations?
+4. **Schema ownership:** should the app's Alembic migrate the pipeline's `source` / `chunk` / `run` tables, or should the `rag` package own its own migrations?
 5. **Non-OpenAI models:** is a local cross-encoder reranker acceptable, or should every model call be OpenAI (LLM rerank only)?
 6. **Location:** soft boost (proposed), or should the London founder's briefing exclude US-only stories?
 7. **Briefing size:** how many items or sources should a morning briefing hold? (Proposed: 10–12 sources, one section per interest that has news.)

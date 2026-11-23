@@ -24,7 +24,7 @@ Issues live there; code and pull requests stay on GitHub.
 | [decisions/](decisions/) | Options considered and open decisions: process layout, RAG pipeline, Index and Generate requirements |
 | [docs/architecture.md](docs/architecture.md) | One-page architecture: diagrams, what's decided, what's open |
 | [docs/backend.md](docs/backend.md) | Backend layout, conventions, testing, and the status of each core backend decision |
-| [docs/pipeline.md](docs/pipeline.md) | Pipeline layout, rules, how to run `brief` and how it is tested |
+| [docs/rag.md](docs/rag.md) | RAG pipeline layout, rules, how to run `brief` and how it is tested |
 | [docs/ingestion.md](docs/ingestion.md) | The steps of ingestion (the Index pipeline), at a high level, and what is built |
 | [docs/retrieval.md](docs/retrieval.md) | The steps of retrieval (the first half of Generate), at a high level, and what is still open |
 | [docs/testing.md](docs/testing.md) | How the project is tested, what each test covers, and where to see coverage |
@@ -36,7 +36,7 @@ Issues live there; code and pull requests stay on GitHub.
 
 ## Running the program
 
-The walking skeleton runs: a FastAPI backend serves Markdown briefings, and a React frontend displays them. The briefings are placeholders for now (Requirement 1). The pipeline will replace them.
+The walking skeleton runs: a FastAPI backend serves Markdown briefings, and a React frontend displays them. The briefings are placeholders for now (Requirement 1). The RAG pipeline will replace them.
 
 Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs Python 3.14 for you) and Node.js 20 or later.
 
@@ -58,7 +58,7 @@ Open http://localhost:5173 and pick a user. The Vite dev server forwards `/api` 
 
 ```bash
 cd backend && uv run pytest && uv run ruff check . && uv run mypy app tests scripts
-cd pipeline && uv run pytest && uv run ruff check . && uv run mypy pipeline brief tests
+cd rag && uv run pytest && uv run ruff check . && uv run mypy rag brief tests
 cd frontend && npm test && npm run build
 ```
 
@@ -74,7 +74,7 @@ The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full
 | `backend/app/store.py` | `UserStore` and `BriefingStore` interfaces, with file-backed and in-memory implementations. The App DB slots in here later |
 | `backend/data/` | `users.json` (the two profiles from the brief) and `briefings/<user_id>/<YYYY-MM-DD>.md` |
 | `backend/tests/` | Route, store-contract, OpenAPI and doc-freshness tests. `pytest` fails below 95% coverage |
-| `pipeline/` | A separate project: the Index pipeline and the `brief` command. It shares no code with `backend/` and meets it only in the App DB ([docs/pipeline.md](docs/pipeline.md)) |
+| `rag/` | A separate project, the RAG pipeline: the Index pipeline and the `brief` command. It shares no code with `backend/` and meets it only in the App DB ([docs/rag.md](docs/rag.md)) |
 | `frontend/src/` | `api.ts` (typed client), `App.tsx`, `components.tsx` (login, profile, briefing list, Markdown view) |
 
 The OpenAI API key goes in a `.env` file in the repo root. It is git-ignored, so it won't be committed.

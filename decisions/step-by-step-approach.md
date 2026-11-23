@@ -27,7 +27,7 @@ I defined the high-level architecture first, then broke each part down. Each doc
 
 **The key decision: the pipeline runs as commands.** `brief index` and `brief generate --all` write briefings to the database, and the API only reads them. It is the simplest layout that keeps the pipeline apart from the API, and every later layout (a worker, a queue, managed jobs) adds to it rather than replacing it. [Why, and when I'd move on](process-layout-options.md#decision).
 
-Later, when the real pipeline components began to need their own dependencies, I made the pipeline its own project, next to `backend/`. The pipeline sorts the data and the app serves it, so they share no code and meet only in the App DB. They are still not microservices: nothing calls the pipeline over the network. [ADR 0006](../docs/adr/0006-pipeline-is-its-own-project.md).
+Later, when the real pipeline components began to need their own dependencies, I made the RAG pipeline its own project, `rag/`, next to `backend/`. The RAG pipeline sorts the data and the app serves it, so they share no code and meet only in the App DB. They are still not microservices: nothing calls the pipeline over the network. [ADR 0006](../docs/adr/0006-pipeline-is-its-own-project.md).
 
 ## Step 3 walking skeleton: backend and frontend
 

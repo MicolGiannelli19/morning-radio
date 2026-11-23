@@ -14,7 +14,7 @@ Options considered:
 
 ## Decision
 
-- **Postgres** (its own server, separate from the app's database) holds Source records, statuses, check results and versions. It is the source of truth. The pipeline package owns its migrations.
+- **Postgres** (its own server, separate from the app's database) holds Source records, statuses, check results and versions. It is the source of truth. The `rag` package owns its migrations.
 - **Qdrant** holds chunk vectors and one title-and-summary vector per source, with the fields searches filter on (`source_id`, `published_at`, `regions`, `language`, `cluster_id`, `is_primary`, `embedding_model`).
 - Writes to Qdrant are idempotent upserts keyed by chunk id. A source is marked `indexed` only after its upsert succeeds. A nightly reconcile job repairs drift.
 - A nightly expiry job deletes vectors older than `as_of − 1 month` and drops the matching weekly Postgres partitions.

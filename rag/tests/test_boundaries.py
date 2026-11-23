@@ -1,0 +1,44 @@
+"""Which code may import which (ADR 0006).
+
+The app is a separate project with its own venv, so importing it from here
+fails anyway. These tests keep the two rules a shared venv can't enforce: the
+`rag` package never imports the `brief` command, and nothing here imports a web
+framework.
+"""
+
+import ast
+from pathlib import Path
+
+import pytest
+
+PROJECT = Path(__file__).parents[1]
+WEB = {"app", "fastapi", "starlette"}
+
+
+def imported_roots(path: Path) -> set[str]:
+    tree = ast.parse(path.read_text())
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            names.add(node.module)
+    return {name.split(".")[0] for name in names}
+
+
+def modules(package: str) -> list[Path]:
+    return sorted((PROJECT / package).rglob("*.py"))
+
+
+def label(path: Path) -> str:
+    return str(path.relative_to(PROJECT))
+
+
+@pytest.mark.parametrize("path", modules("rag"), ids=label)
+def test_the_rag_package_never_imports_the_brief_command_or_the_app(path: Path) -> None:
+    assert imported_roots(path).isdisjoint(WEB | {"brief"})
+
+
+@pytest.mark.parametrize("path", modules("brief"), ids=label)
+def test_the_brief_command_never_imports_the_app(path: Path) -> None:
+    assert imported_roots(path).isdisjoint(WEB)

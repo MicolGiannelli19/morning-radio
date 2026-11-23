@@ -1,6 +1,6 @@
 # Data model
 
-What each piece of the backend's data is, where it lives, and why it has that shape. The terms follow [CONTEXT.md](../CONTEXT.md). The Index's own records (Sources, chunks, statuses) belong to the pipeline and are covered in [index-pipeline.md](../decisions/index-pipeline.md) and [ADR 0001](adr/0001-postgres-records-qdrant-vectors.md).
+What each piece of the backend's data is, where it lives, and why it has that shape. The terms follow [CONTEXT.md](../CONTEXT.md). The Index's own records (Sources, chunks, statuses) belong to the RAG pipeline and are covered in [index-pipeline.md](../decisions/index-pipeline.md) and [ADR 0001](adr/0001-postgres-records-qdrant-vectors.md).
 
 The [API models](#api-models) are built. Their diagram and the [Model reference](#model-reference) are generated from the code. The [App DB schema](#app-db-schema-decided-not-built-yet) is decided but not built yet.
 

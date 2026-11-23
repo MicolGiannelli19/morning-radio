@@ -91,6 +91,6 @@ The target is 1,000,000 users with about 5 interests each: about 5M filtered sea
 
 ## What exists for it today
 
-- The shared `Embedder` interface (`pipeline/pipeline/embed.py`), which queries will use.
+- The shared `Embedder` interface (`rag/rag/embed.py`), which queries will use.
 - `VectorRecord` already carries every field retrieval filters or groups on: `published_at`, `regions`, `language`, `cluster_id`, `is_primary`, `embedding_model`.
 - `VectorStore` has no search method yet. Adding one, with contract tests that every store must pass, is the first retrieval task.
