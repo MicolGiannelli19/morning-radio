@@ -78,5 +78,5 @@ What I did, in order, and why. The detail is in the linked documents.
 
 ## Next
 
-- Real cleaning (MIC-34), dating, enrichment and embeddings, with the real stores (MIC-32) alongside.
-- The Generate pipeline, the App DB and the evaluation dashboard.
+- Real cleaning (MIC-34), dating, enrichment and embeddings, with the real stores (MIC-32) alongside. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
+- The Generate pipeline, the App DB and the evaluation dashboard. Generate starts with a search method on `VectorStore`, with contract tests.
