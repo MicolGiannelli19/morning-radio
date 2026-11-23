@@ -99,6 +99,17 @@ What I did, in order, and why. The detail is in the linked documents.
 - Pages are untrusted, so I timed the patterns on hostile text. One took two minutes and is fixed.
 - Broke the code on purpose in 40 places. The tests missed 8, so I added tests until they caught all 40.
 
+## 13. Cleaning: what the rules were dropping (MIC-48)
+
+- Reviewed my own PR and found the cleaner dropping real article text in three ways. Fixed them rather than carrying on, because a wrong hash is re-processed but lost text isn't.
+- Wrote the rule down first: **when a line could be text or clutter, keep it.** Leftover clutter costs a few tokens; dropped text can't be found again. Every threshold is drawn on that side.
+- Cookie and newsletter patterns dropped news about cookies ("Marketing cookies are being phased out, Google confirmed"). Narrowed each pattern by what a banner actually looks like, not by subject: its buttons and form end the line, a consent category says what it does on this site now, and the two patterns that read exactly like a report need a second condition.
+- Took the 11 example lines from the review as tests first, then changed the patterns until all of them survived and the 15 banner lines still went.
+- A page written in Windows-1252 but declared as something else lost its quotes and dashes to control characters, so prose looked garbled. Read those ten characters back. Kept the rest of the range as control characters: it is what the sample's garbled brochure is made of, so it still has to be dropped.
+- Added short lines that are sentences of their own, and lists a colon leads into. A bare number isn't a sentence, so a line needs a word in it.
+- The hostile-text test caught my own regression: walking back over a list to find its colon was quadratic and took 200 seconds. Each line's kind is now settled in one pass.
+- Measured old against new on the sample: characters kept 69.8% → 69.9%, `extraction_failed` 3 → 2, 251 lines back. Read them by eye: mostly wrapped PDF text and footnotes, plus about 15 lines of UI chrome ("Loading...", "Apply now!") that MIC-45 can judge.
+
 ## Next
 
 - Dating (MIC-37), enrichment and embeddings, with the real stores (MIC-32) alongside. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
