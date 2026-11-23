@@ -70,6 +70,8 @@ class Source:
     description: str
     raw_text: str
     source_type: str = ""
+    first_seen_at: date | None = None
+    """The as-of date of the run that first loaded the page. An undated source expires by it."""
     # Clean
     cleaned_text: str = ""
     content_hash: str = ""
@@ -89,7 +91,8 @@ class Source:
     embedding_model: str = ""
     cluster_id: str = ""
     is_primary: bool = False
-    # Checks: every result so far, and the status once something has decided it
+    # Checks: every result so far, and the status once something has decided it.
+    # A saved record with no status is still being processed.
     check_results: tuple[CheckResult, ...] = ()
     status: Status | None = None
 
@@ -115,3 +118,23 @@ class VectorRecord:
     is_primary: bool
     flagged: bool
     """Held back from briefings, so every search that feeds one must leave it out."""
+
+
+@dataclass(frozen=True, slots=True)
+class SearchHit:
+    """One vector a search found, with the fields results are filtered and grouped on.
+
+    The vector itself stays in the store: a search returns many hits, and nothing
+    after it needs the numbers again.
+    """
+
+    vector_id: str
+    source_id: str
+    text: str
+    score: float
+    """Cosine similarity to the query: 1 is the same direction, 0 is unrelated."""
+    published_at: date
+    regions: tuple[str, ...]
+    language: str
+    cluster_id: str
+    is_primary: bool

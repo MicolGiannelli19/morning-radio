@@ -6,10 +6,12 @@ interfaces, and every implementation must pass the contract tests in
 `tests/test_stores.py`.
 """
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
+from dataclasses import replace
+from datetime import date
 from typing import Protocol
 
-from rag.models import Source, VectorRecord
+from rag.models import SearchHit, Source, VectorKind, VectorRecord
 
 
 class SourceRecordStore(Protocol):
@@ -20,7 +22,13 @@ class SourceRecordStore(Protocol):
         ...
 
     def upsert(self, source: Source) -> None:
-        """Save the source, replacing any saved source with the same id."""
+        """Save the source, replacing any saved source with the same id.
+
+        The earliest `first_seen_at` is kept, so a newer copy of a page doesn't
+        restart its month. A source that has none is refused with `ValueError`.
+        Text comes from untrusted pages, so a character the store can't hold is
+        replaced rather than refused.
+        """
         ...
 
 
@@ -30,12 +38,38 @@ class VectorStore(Protocol):
 
         New vectors are upserted by id first and stale ones removed after, so a
         failure part-way never leaves the source with fewer vectors than before.
+        Vectors have unit length, and are kept as 32-bit floats.
         """
         ...
 
     def vectors_for(self, source_id: str) -> list[VectorRecord]:
-        """One source's vectors, in the order they were first saved."""
+        """One source's vectors, in the order they were last saved."""
         ...
+
+    def search(
+        self,
+        query: Sequence[float],
+        *,
+        embedding_model: str,
+        kind: VectorKind,
+        window_start: date,
+        as_of: date,
+        regions: Collection[str] = (),
+        limit: int,
+    ) -> list[SearchHit]:
+        """The vectors most similar to `query`, best first.
+
+        Only vectors made by `embedding_model`, published from `window_start` to
+        `as_of` (both included), and about at least one of `regions`, if any are
+        given. Undated and flagged vectors are never found.
+        """
+        ...
+
+
+def require_first_seen_at(source: Source) -> date:
+    if source.first_seen_at is None:
+        raise ValueError(f"source {source.id} does not say when it was first seen")
+    return source.first_seen_at
 
 
 class InMemorySourceRecordStore:
@@ -53,7 +87,10 @@ class InMemorySourceRecordStore:
         return None if source_id is None else self._by_id[source_id]
 
     def upsert(self, source: Source) -> None:
-        self._by_id[source.id] = source
+        first_seen_at = require_first_seen_at(source)
+        if (saved := self._by_id.get(source.id)) is not None:
+            first_seen_at = min(first_seen_at, require_first_seen_at(saved))
+        self._by_id[source.id] = replace(source, first_seen_at=first_seen_at)
         self._id_by_url[source.url] = source.id
 
 
@@ -64,12 +101,41 @@ class InMemoryVectorStore:
         self._by_source: dict[str, dict[str, VectorRecord]] = {}
 
     def replace_source(self, source_id: str, vectors: Sequence[VectorRecord]) -> None:
-        saved = self._by_source.setdefault(source_id, {})
-        for vector in vectors:
-            saved[vector.id] = vector
-        keep = {vector.id for vector in vectors}
-        for stale in [id for id in saved if id not in keep]:
-            del saved[stale]
+        self._by_source[source_id] = {vector.id: vector for vector in vectors}
 
     def vectors_for(self, source_id: str) -> list[VectorRecord]:
         return list(self._by_source.get(source_id, {}).values())
+
+    def search(
+        self,
+        query: Sequence[float],
+        *,
+        embedding_model: str,
+        kind: VectorKind,
+        window_start: date,
+        as_of: date,
+        regions: Collection[str] = (),
+        limit: int,
+    ) -> list[SearchHit]:
+        hits = [
+            SearchHit(
+                vector_id=v.id,
+                source_id=v.source_id,
+                text=v.text,
+                score=sum(a * b for a, b in zip(query, v.vector, strict=True)),
+                published_at=v.published_at,
+                regions=v.regions,
+                language=v.language,
+                cluster_id=v.cluster_id,
+                is_primary=v.is_primary,
+            )
+            for saved in self._by_source.values()
+            for v in saved.values()
+            if v.embedding_model == embedding_model
+            and v.kind == kind
+            and v.published_at is not None
+            and window_start <= v.published_at <= as_of
+            and (not regions or not set(regions).isdisjoint(v.regions))
+            and not v.flagged
+        ]
+        return sorted(hits, key=lambda hit: -hit.score)[:limit]
