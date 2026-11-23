@@ -239,6 +239,7 @@ The diagram is drawn as code in [diagrams/deployment_example.py](diagrams/deploy
 - **Process layout B1.** `brief index` and `brief generate --all` are commands, and the API only reads. Workers or managed jobs (B3/E) come later and are loops around the same functions.
 - **RAG pipeline independence.** The app (`backend/`) and the RAG pipeline (`rag/`) are separate projects, each with its own venv and image, and share no code. They meet only in the App DB, whose schema `backend` owns. The `brief` CLI does the App DB reads and writes ([ADR 0006](adr/0006-pipeline-is-its-own-project.md)).
 - **Swappable components.** Every component sits behind an interface with an offline fake, and every module is tested.
+- **LangChain inside the interfaces.** It implements the chunker, the embedder and the LLM calls, and its types never cross an interface. LangSmith tracing is off, and LLM calls use `store=False` ([ADR 0007](adr/0007-langchain-inside-interfaces.md)).
 - **Models.** `gpt-5.6-luna` for writing, and an OpenAI embedding model.
 - **Generated ahead of time.** Briefings are generated ahead of time and users never wait for one. Nothing in the first UI starts a generation.
 - **Per-source work happens once.** Checking, cleaning, dating, enrichment, embedding and grouping happen in Index, once per source. Retrieval runs per user, one query per interest, and the store is sized for it (1M users, about 5M searches a day).

@@ -77,6 +77,19 @@ What I did, in order, and why. The detail is in the linked documents.
 - `pytest` runs them and compares the saved values, so they can't drift from the code. Pictures aren't compared, because their pixels differ between machines.
 - Updating the text and the stand-in labels with the code is a written rule ([rag.md](../docs/rag/rag.md#rules)), because a test can't check them. `rag/CLAUDE.md` points agents working in that folder to it.
 
+## 11. LangChain (ADR 0007)
+
+- First chose plain Python and the OpenAI SDK, then changed to LangChain while every stage it fills was still a stand-in, so nothing was rewritten ([ADR 0007](../docs/adr/0007-langchain-inside-interfaces.md)).
+- Why: less splitting, prompt and structured-output code to maintain, easier provider swaps, and a library many engineers know.
+- Used inside my interfaces, not instead of them, so every component stays swappable. It does chunking, embeddings and direct LLM calls.
+- Not used for the Batch API (OpenAI SDK), writing to Qdrant (`qdrant-client`), or cleaning, dating, checks and citation checking (my own code). How Generate searches Qdrant is still open.
+- Tested it against a fake OpenAI server before deciding the details:
+  - The enricher and embedder will take bounded groups of sources, not one at a time, because one at a time can't run in parallel or use the Batch API.
+  - Privacy: LangSmith tracing will be forced off and LLM calls will use `store=False`, so profiles don't go to LangSmith and the Responses API doesn't store them.
+  - Embedding tokens will be counted locally, because LangChain discards them.
+  - Retries will be LangChain's within a run and mine across runs.
+- No LangChain code yet: it starts with the enricher (MIC-40). Real model quality and cost aren't checked.
+
 ## Next
 
 - Real cleaning (MIC-34), dating, enrichment and embeddings, with the real stores (MIC-32) alongside. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.

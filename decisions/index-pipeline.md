@@ -90,7 +90,7 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 ### Cleaning and chunking
 
 13. **Cleaning v1 is generic line rules**: drop link-only lines, iframes, image-only lines, cookie and newsletter text, and very short lines. Every row records its `cleaner_version`. A hook for per-site rules exists, but per-site rules themselves are a later improvement, driven by the `extraction_failed` rate per domain.
-14. **Chunks are about 800 tokens**, split on headings and paragraphs, with about 10% overlap and the source title at the start of each chunk. At most 15 chunks per source, because in news what matters is near the top, and the cap limits the cost of very long pages.
+14. **Chunks are about 800 tokens**, split on headings and paragraphs, with about 10% overlap and the source title at the start of each chunk. At most 15 chunks per source, because in news what matters is near the top, and the cap limits the cost of very long pages. The splitting itself uses LangChain's text splitters.
 
 ### Dates
 
@@ -100,14 +100,14 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 
 ### Enrichment
 
-18. **One structured LLM call per source** (`gpt-5.6-luna`), only for sources that passed every earlier check. It returns: a 2–3 sentence summary in English, regions, topics, `is_article`, `language`, `suspected_injection`, and a date with its quote when the rules found none.
+18. **One structured LLM call per source** (`gpt-5.6-luna`), only for sources that passed every earlier check. It returns: a 2–3 sentence summary in English, regions, topics, `is_article`, `language`, `suspected_injection`, and a date with its quote when the rules found none. Direct calls use LangChain's `ChatOpenAI` with `store=False`, so the Responses API doesn't store them. The enricher takes a bounded group of sources, so calls can run in parallel under a limit.
 19. **Regions are ISO 3166 country codes plus `EU` and `GLOBAL`**, and a source can have several. A profile's location is mapped to the same codes (London → `GB`).
 20. **Non-English sources are kept.** The summary is written in English, and the language is recorded. A config switch can reject them if quality suffers.
-21. **Batch API with a deadline.** Enrichment is submitted to the Batch API as early as possible, and anything not back by a configured deadline (for example 04:00) is sent as direct calls, so the morning briefings never wait. The demo and development use direct calls. Both sit behind the `Enricher` interface.
+21. **Batch API with a deadline.** Enrichment is submitted to the Batch API as early as possible, and anything not back by a configured deadline (for example 04:00) is sent as direct calls, so the morning briefings never wait. The demo and development use direct calls. Both sit behind the `Enricher` interface. Batch uses the OpenAI SDK, since LangChain doesn't wrap the Batch API, and needs separate submit and collect steps.
 
 ### Embeddings
 
-22. **`text-embedding-3-small` at 1,536 dimensions.** Every vector records which model made it. Comparing it with `-large` (shortened to 1,536 dimensions) is a dashboard experiment.
+22. **`text-embedding-3-small` at 1,536 dimensions.** Every vector records which model made it. Comparing it with `-large` (shortened to 1,536 dimensions) is a dashboard experiment. Calls go through LangChain's `OpenAIEmbeddings`, for a group of sources at a time. It discards token usage, so tokens are counted locally.
 23. **Re-indexing.** A changed content hash re-processes that source automatically. A new cleaner version, enrichment prompt version or embedding model is never applied automatically. It is applied by an explicit backfill command over the live window, which is bounded by the one-month window. Each row records `cleaner_version`, `enrich_prompt_version` and `embedding_model`, so a backfill knows which rows are out of date.
 
 ### Checks and statuses ([ADR 0003](../docs/adr/0003-checks-package.md))
@@ -144,6 +144,10 @@ Links inside the cleaned text that use any scheme other than `http`/`https` (the
 
 27. **Source text is always treated as data.** It is wrapped in delimiters, the LLM returns structured output, and the briefing writer can only cite from a fixed list of ids (Gen #16). This is the main defence against prompt injection; the `suspected_injection` flag is the second.
 28. **Each rejection reason has an owner.** If one domain's `extraction_failed` rate suddenly rises, the site has probably changed its layout, which means a per-site cleaner rule. If the `dead` count or any rejection rate moves well away from its usual level, the dashboard alerts.
+
+### Framework ([ADR 0007](../docs/adr/0007-langchain-inside-interfaces.md))
+
+29. **LangChain is used inside implementations only**, never in a `Protocol` or `models.py`, so every component stays swappable. LangSmith tracing is forced off.
 
 ## Stage order
 
