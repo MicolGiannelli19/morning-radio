@@ -162,7 +162,7 @@ News that quotes a banner carries on past it, to who said it and what it means.
 """
 
 BANNER_SENTENCE = 60
-"""A banner's own sentence is at most this wide, unless it addresses the reader."""
+"""A banner's own sentence is at most this wide, unless it speaks in a banner's voice."""
 
 _DATE = re.compile(
     r"\b(?:"
@@ -327,13 +327,13 @@ def _kinds_of(lines: list[str]) -> list[_Kind]:
 
     A short list item is text when a line ending in a colon leads into its
     list: the colon promises the list, so even a list of only short items is
-    not a menu. Blank lines and the other items in the list don't break the
-    promise; any other line does.
+    not a menu. Only a line that is kept can promise or break the promise, so
+    blank and clutter lines are passed over, and so are the items themselves.
     """
     kinds = [_kind_of(line) for line in lines]
     promised = False
     for i, line in enumerate(lines):
-        if kinds[i] == "blank":
+        if kinds[i] in ("blank", "clutter"):
             continue
         if not _LIST_ITEM.match(line):
             promised = visible_text(line).endswith(":")

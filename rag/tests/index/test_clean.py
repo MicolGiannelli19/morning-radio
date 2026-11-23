@@ -334,6 +334,11 @@ def test_a_list_of_only_short_items_after_a_colon_is_not_a_menu() -> None:
     assert clean(text) == text
 
 
+def test_a_dropped_line_cannot_promise_a_list() -> None:
+    menu = "Manage your cookie settings:\n\n- Necessary\n- Marketing"
+    assert clean(f"{PROSE}\n\n{menu}") == PROSE
+
+
 def test_a_colon_promises_only_the_list_that_follows_it() -> None:
     text = f"The council agreed on this:\n\n- Lower costs\n\n{PROSE}\n\n- Home\n- News"
     assert clean(text) == f"The council agreed on this:\n\n- Lower costs\n\n{PROSE}"
