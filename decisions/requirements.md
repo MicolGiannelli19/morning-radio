@@ -29,6 +29,15 @@ Backend and UI come first as a walking skeleton: a FastAPI endpoint that returns
 
 - **Briefings are built from public information; personalisation comes from the profile.** All 273 sources are public and reached by URL (`source_type: "web_results"`, from 135 sites such as news outlets, gov.uk, cms.gov, fda.gov and EU institutions). Most are web pages, but 17 are documents, mostly PDFs such as GAO and CDC reports, bills and preprints, whose text the scraper has already extracted. The task provides no private data such as emails or calendars. The profile (role, interests, location) decides which public sources are selected and how they are framed. Pulling in private data is listed as an optional extension (Requirement 11).
 
+- **Sources arrive as text. Index never opens a file.** Every source in the sample is a URL plus text the scraper already extracted to Markdown, and that is the only input supported. Extracting text belongs to the Collect pipeline. Any format works once its text is extracted, but the quality depends on that extraction. Not supported, because the sample has none of it:
+  - Raw files: PDF, Word, PowerPoint, Excel, CSV or EPUB.
+  - Audio and video, such as podcasts and YouTube, unless the page itself includes a transcript.
+  - Feeds and other raw data, such as RSS, XML and JSON APIs.
+
+  The sample does mention or contain these, but they are not used either:
+  - Images and charts, which appear as links, or in a few pages as embedded image data. Text inside them is not read (no OCR), which also rules out scanned PDFs.
+  - Files a page links to. 88 sources link to a PDF, and those PDFs are not fetched.
+
 - **Users receive briefings repeatedly, and each one only covers what's new.** The brief describes a single briefing, but a product like this is read every morning (or every week). I assume each user has a cadence, and that a briefing never repeats a source, or a story, that the user was already sent (Requirement 12).
 
 - **A user gets at most one briefing a day.** Every cadence (daily, weekdays or weekly) fits that, so one briefing per user per day is a rule the App DB enforces, not a limit users will hit. If regenerating is built later, it replaces the day's briefing rather than adding a second one, and the replaced briefing's citations go with it. Supporting several briefings a day would mean a version column in the unique rule ([data-model.md](../docs/data-model.md#one-briefing-per-user-per-day)).
@@ -52,6 +61,8 @@ Things noted while designing that are worth doing later, but are not built now. 
 - **Investigate undated sources.** Measure how often "first seen" is a wrong date before using it, and decide whether undated sources can appear in briefings marked "date unknown".
 - **Remember expired URLs (stretch goal).** A slim `seen_url` table (URL hash, content hash, published date, final status, last seen) kept for 6 months, so a page that comes back after it expires isn't checked and enriched again.
 - **Per-site cleaning rules.** Rules for sites that the generic cleaner handles badly, chosen by each domain's `extraction_failed` rate.
+- **More source formats.** The Collect pipeline extracts text from the formats listed under [Assumptions](#assumptions) and delivers it through `SourceLoader`. Each record would also say what format it came from, because the sample's `source_type` is `web_results` for web pages and PDFs alike.
+- **Long documents.** Only the first 15 chunks of a source are searchable, which suits news better than long reports. How much this loses on the sample is checked in MIC-45. A different rule for documents, such as a higher cap, comes after that.
 - **Continuous batches.** Index runs once a day and uses the Batch API, with direct calls after a deadline. If news from the same day matters later, a worker can send batches every few hours instead.
 - **Batch API for enrichment.** Already the production default (about half the cost of direct calls), so it's listed here only so the demo's use of direct calls isn't mistaken for the production setup.
 - **Non-English sources.** They are kept, summarised in English, and their language is recorded. A config switch can reject them if briefing quality suffers.

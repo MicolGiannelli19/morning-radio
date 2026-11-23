@@ -42,6 +42,7 @@ What I did, in order, and why. The detail is in the linked documents.
 ## 6. Index and Generate design
 
 - Compared options for storage, search, cleaning, dating, retrieval and frameworks ([rag-pipeline-options.md](rag-pipeline-options.md)), then settled every Index decision ([index-pipeline.md](index-pipeline.md)).
+- Checked which formats the sample contains: 256 web pages and 17 PDFs, all already extracted to text. Index supports text only, and the formats left out are listed as an assumption ([requirements.md](requirements.md#assumptions)). What the PDFs need (titles, dates, cleaning, long documents) is added to MIC-34, 37, 40 and 45.
 - Three ADRs:
   - [0001](../docs/adr/0001-postgres-records-qdrant-vectors.md): Postgres for source records, Qdrant for vectors
   - [0002](../docs/adr/0002-source-identity.md): a source is identified by its normalised URL, and changes are found with a hash of its cleaned text
