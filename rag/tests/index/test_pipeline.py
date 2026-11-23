@@ -1,6 +1,7 @@
 import logging
 from datetime import date
 from pathlib import Path
+from typing import get_args
 
 import pytest
 
@@ -11,6 +12,7 @@ from rag.index.checks import (
     Checks,
     CheckServices,
     CheckSettings,
+    Hook,
     PassEverything,
     Registry,
     load_checks,
@@ -298,10 +300,13 @@ def test_the_run_records_the_components_and_versions_it_used(
 # says so, one that flags it, and one that fails it.
 
 
+HOOKS: tuple[Hook, ...] = get_args(Hook)
+
+
 def checks_by_title() -> Registry:
     """A check per hook and verdict, which fires on sources titled "<verdict> <hook>"."""
     made = Registry()
-    for at in ("on_load", "after_clean", "after_enrich"):
+    for at in HOOKS:
         for says in ("reject", "flag", "fail"):
 
             class ByTitle(Check[CheckSettings]):
@@ -350,9 +355,6 @@ def titled(title: str, *, text: str = "The story.", ref_id: str = "a") -> RawSou
     return RawSource(ref_id=ref_id, url=URL, title=title, description="", text=text)
 
 
-HOOKS = ("on_load", "after_clean", "after_enrich")
-
-
 @pytest.mark.parametrize("hook", HOOKS)
 def test_a_rejected_source_is_recorded_but_not_searchable(
     checked: IndexPipeline,
@@ -372,7 +374,7 @@ def test_a_rejected_source_is_recorded_but_not_searchable(
     assert run.counts.chunks == 0
 
 
-@pytest.mark.parametrize("hook", ["on_load", "after_clean"])
+@pytest.mark.parametrize("hook", ["on_load", "after_clean", "after_date"])
 def test_a_source_stopped_before_enrichment_is_never_paid_for(
     checked: IndexPipeline, hook: str
 ) -> None:
@@ -457,7 +459,7 @@ def test_an_unchanged_page_is_rejected_once_a_load_check_starts_rejecting_it(
     assert run.counts.statuses == {"rejected:bad": 1}
 
 
-@pytest.mark.parametrize("hook", ["after_clean", "after_enrich"])
+@pytest.mark.parametrize("hook", ["after_clean", "after_date", "after_enrich"])
 def test_a_rejected_source_is_not_retried_while_its_text_is_the_same(
     checked: IndexPipeline, hook: str
 ) -> None:
@@ -558,3 +560,41 @@ def test_a_new_check_needs_only_a_class_and_a_config_entry(
     )
 
     assert run.counts.statuses == {"indexed": 1, "rejected:no_press_releases": 1}
+
+
+BODY = "The council approved the new budget on Monday. " * 10
+
+
+def test_a_source_older_than_the_window_never_reaches_the_enricher(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    enricher = CountingEnricher()
+    stale, fresh = (
+        "https://example.com/2025/04/05/a",
+        "https://example.com/2025/04/06/b",
+    )
+    undated = "https://example.com/c"
+    sources = [raw(url, url, BODY + url) for url in (stale, fresh, undated)]
+
+    run = pipeline_with(
+        load_checks(CheckServices()), records, vectors, enricher=enricher
+    ).run(InMemoryLoader(sources), as_of=AS_OF)
+
+    assert enricher.enriched == [fresh, undated]
+    assert run.counts.statuses == {"indexed": 2, "rejected:stale_on_arrival": 1}
+    assert run.counts.dated_by == {"url": 2, "undated": 1}
+    saved = records.get_by_url(stale)
+    assert saved is not None
+    assert saved.published_at == date(2025, 4, 5)
+    assert vectors.vectors_for(saved.id) == []
+
+
+def test_how_old_is_too_old_moves_with_the_as_of_date(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    source = raw("a", "https://example.com/2025/04/06/b", BODY)
+    pipeline = pipeline_with(load_checks(CheckServices()), records, vectors)
+
+    run = pipeline.run(InMemoryLoader([source]), as_of=date(2025, 5, 7))
+
+    assert run.counts.statuses == {"rejected:stale_on_arrival": 1}

@@ -2,7 +2,7 @@
 
     1. Load      SourceLoader → normalise URL          checks: on_load
     2. Clean     cleaned text → content hash           checks: after_clean
-    3. Date      by rules: loader → URL → text
+    3. Date      by rules: loader → URL → text         checks: after_date
     4. Enrich    one LLM read per source               checks: after_enrich
     5. Chunk + embed
     6. Group     near-duplicates → cluster_id, is_primary
@@ -84,7 +84,7 @@ class IndexPipeline:
         """
         started = time.perf_counter()
         counts = RunCounts()
-        loaded = self._pick_one_version_per_url(loader)
+        loaded = self._pick_one_version_per_url(loader, as_of)
         for raw in loader.load():
             counts.loaded += 1
             status = self._index_one(raw, loaded, as_of, counts)
@@ -115,7 +115,7 @@ class IndexPipeline:
             "vector_store": type(self.vectors).__name__,
         }
 
-    def _pick_one_version_per_url(self, loader: SourceLoader) -> _Loaded:
+    def _pick_one_version_per_url(self, loader: SourceLoader, as_of: date) -> _Loaded:
         """Run the `on_load` checks, then choose one version of each page.
 
         When one URL arrives more than once in a run, the version with the
@@ -127,7 +127,7 @@ class IndexPipeline:
         checked: dict[str, tuple[tuple[CheckResult, ...], Status | None]] = {}
         best: dict[str, tuple[int, str]] = {}
         for raw in loader.load():
-            source = self.checks.run("on_load", _source_from(raw))
+            source = self.checks.run("on_load", _source_from(raw), as_of=as_of)
             checked[raw.ref_id] = (source.check_results, source.status)
             if _stopped(source):
                 continue
@@ -179,19 +179,22 @@ class IndexPipeline:
             return SKIPPED  # Unchanged since the last run, so nothing is paid for.
         if stored is not None:
             log.info("%s changed: hash %s replaced", source.url, stored.content_hash)
-        source = self.checks.run("after_clean", source)
+        source = self.checks.run("after_clean", source, as_of=as_of)
         if stopped := _stopped(source):
             return self._stop(source, stopped)
 
-        # 3. Date by rules. Stale-on-arrival rejection comes with the dating issue.
+        # 3. Date by rules. A source they can't date carries on, for the LLM to try.
         finding = self.dater.find_date(raw, cleaned_text=cleaned, as_of=as_of)
         if finding is not None:
             source = replace(
                 source, published_at=finding.published_at, date_method=finding.method
             )
         counts.count_date_method(source.date_method)
+        source = self.checks.run("after_date", source, as_of=as_of)
+        if stopped := _stopped(source):
+            return self._stop(source, stopped)
 
-        # 4. Enrich. Accepting an LLM date (with its quote) comes with the dating issue.
+        # 4. Enrich. Accepting an LLM date (with its quote) comes with the real enricher.
         enrichment = self.enricher.enrich(
             source, needs_date=finding is None, as_of=as_of
         )
@@ -205,7 +208,7 @@ class IndexPipeline:
             suspected_injection=enrichment.suspected_injection,
             enrich_prompt_version=self.enricher.prompt_version,
         )
-        source = self.checks.run("after_enrich", source)
+        source = self.checks.run("after_enrich", source, as_of=as_of)
         if stopped := _stopped(source):
             return self._stop(source, stopped)
 

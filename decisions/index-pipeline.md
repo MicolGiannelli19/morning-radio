@@ -118,7 +118,7 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 
 ### Checks and statuses ([ADR 0003](../docs/adr/0003-checks-package.md))
 
-24. **Checks are their own package.** Each check declares its name, the hook it runs at (`on_load`, `after_clean` or `after_enrich`), its cost tier, and its result (`pass`, `reject:<reason>`, `flag:<reason>`, `fail:<reason>`, or `skip:<reason>` when it can't run). Thresholds, the domain blocklist and which checks are on live in one config file. The pipeline only calls `checks.run(hook, source)` at three fixed points, so adding or changing a check never touches pipeline code.
+24. **Checks are their own package.** Each check declares its name, the hook it runs at (`on_load`, `after_clean`, `after_date` or `after_enrich`), its cost tier, and its result (`pass`, `reject:<reason>`, `flag:<reason>`, `fail:<reason>`, or `skip:<reason>` when it can't run). Thresholds, the domain blocklist and which checks are on live in one config file. The pipeline only calls `checks.run(hook, source, as_of)` at four fixed points, so adding or changing a check never touches pipeline code.
 25. **Every source ends with exactly one status:**
 
 | Status | Meaning | What happens |
@@ -141,7 +141,7 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 | `extraction_failed`: fewer than 300 letters and digits left outside headings after cleaning (paywall stubs, menus, cookie walls, 404 pages) | `after_clean` | reject |
 | Moderation (`omni-moderation-latest`, free): categories news never needs, such as sexual content involving minors | `after_clean` | reject |
 | Moderation: categories news legitimately covers, such as violence or self-harm statistics | `after_clean` | flag |
-| `stale_on_arrival`: dated as older than the window | after dating | reject |
+| `stale_on_arrival`: dated by rules as older than `as_of − 1 month` | `after_date` | reject |
 | `not_article`: listing and index pages | `after_enrich` | reject |
 | `undated`: no date from any method | `after_enrich` | reject |
 | `suspected_injection`: the page contains instructions aimed at an LLM | `after_enrich` | flag |
@@ -166,7 +166,7 @@ The free checks come first, then the cheap ones, then the paid steps.
                    same URL + same hash → skipped (no cost)
    checks.after_clean  extraction_failed · moderation (reject or flag)
 3. Date by rules   loader hint → URL → text regex
-                   dated and older than as_of − 1 month → rejected:stale_on_arrival
+   checks.after_date   stale_on_arrival (dated and older than as_of − 1 month)
 4. Enrich (LLM)    Batch, then direct after the deadline: summary · regions · topics · is_article ·
                    language · suspected_injection · date + quote (only if step 3 found none)
                    quote not found in the text → treated as undated

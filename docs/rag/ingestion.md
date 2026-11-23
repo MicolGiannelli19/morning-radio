@@ -26,7 +26,7 @@ flowchart LR
     classDef file fill:#f5f5f4,stroke:#78716c,color:#1c1917
 ```
 
-Checks run at three fixed points: after Load, after Clean and after Enrich. A source that fails a check stops there, so it never reaches a paid step it can't use.
+Checks run at four fixed points: after Load, Clean, Date and Enrich. A source that fails a check stops there, so it never reaches a paid step it can't use.
 
 ## The steps
 
