@@ -2,7 +2,7 @@
 
 How a user's profile becomes the short list of sources their briefing is written from. Retrieval is the first half of the **Generate pipeline**. It runs per user inside `brief generate`, reads only what [ingestion](ingestion.md) has stored, and hands its result to the writer. This page is the high-level walk-through. The requirements and every open question are in [generate-pipeline.md](../../decisions/generate-pipeline.md), and the options behind them in [rag-pipeline-options.md](../../decisions/rag-pipeline-options.md).
 
-**Status: not built yet, and only partly decided.** The overall shape and the guarantees below are settled. Most of the details inside each step are proposals. Each one is marked, with its number in the "Still to define" list of [generate-pipeline.md](../../decisions/generate-pipeline.md) (Gen #n).
+**This page describes the design, and parts of it are still proposals.** The overall shape and the guarantees below are settled. Most of the details inside each step are not, and each proposal is marked, with its number in the "Still to define" list of [generate-pipeline.md](../../decisions/generate-pipeline.md) (Gen #n).
 
 ## In one picture
 
@@ -40,8 +40,8 @@ flowchart LR
 
 - A **Profile**: position, free-text interests (such as "telemedicine") and location.
 - `as_of`: the date the briefing is for, from the same clock as ingestion.
-- `window_start`: the oldest publish date allowed. The caller sets it, and it is never earlier than `as_of − 1 month`. For now it is always exactly that.
-- `exclude`: source ids and cluster ids the user has already been sent. Empty for now. It fills in once the cadence epic adds the Briefing history.
+- `window_start`: the oldest publish date allowed. The caller sets it, and it is never earlier than `as_of − 1 month`, which is the default.
+- `exclude`: source ids and cluster ids the user has already been sent. They come from the Briefing history, and the list is empty without one.
 
 **Out:** about 10–12 sources (proposal, Gen #13), each with its title, site, date, the summary written at ingestion and its best-matching chunks (proposal, Gen #17), and the interest it answers. The writer may cite only these sources, by id.
 
@@ -55,7 +55,7 @@ One query per interest, because a single embedding of the whole profile blurs se
 
 ### 2. Search inside the window
 
-A filtered similarity search over the chunk vectors: the most similar chunks published between `window_start` and `as_of`. Only `indexed` sources are searchable. Undated sources were never embedded. Flagged sources never reach a briefing: their vectors are marked `flagged`, and the search filters them out. Chunks are then grouped by their source.
+A filtered similarity search over the chunk vectors: the most similar chunks published between `window_start` and `as_of`. Everything it filters or groups on is a field of the `VectorRecord` ingestion stored, so it needs no second lookup. Only `indexed` sources are searchable. Undated sources were never embedded. Flagged sources never reach a briefing: their vectors are marked `flagged`, and the search filters them out. Chunks are then grouped by their source.
 
 - **Decided:** the date filter is applied here and checked again before the briefing is saved (G1).
 - **Proposals:** location is a soft boost, not a filter, since a London founder still needs US funding news (Gen #10). Regions use the same codes as ingestion, and the profile's location is mapped to them (London → `GB`). Keyword search alongside vector search is off at first, and later a dashboard experiment for acronyms like CMS and FDA (Gen #12).
@@ -81,16 +81,10 @@ Each chosen source is looked up in the Index DB for its title, site, date and su
 
 - **Fresh.** Only sources inside `[window_start, as_of]`. Retrieval never works out the window itself.
 - **Per user, nothing per source.** Cleaning, dating, summarising, embedding and grouping were all done at ingestion. Retrieval only queries.
-- **No repeats.** `exclude` is honoured in the merge, even while it is always empty.
+- **No repeats.** `exclude` is honoured in the merge, even when it is empty.
 - **Swappable and offline.** Embedder, vector store and any reranker sit behind interfaces with fakes, so the whole step runs in tests without the network.
 - **Logged.** Each run records the candidates, their scores and the sources chosen, for the dashboard (G12).
 
 ## Scale and speed
 
 The target is 1,000,000 users with about 5 interests each: about 5M filtered searches a day, mostly early in the morning, or roughly 700 a second at peak. Ingestion sizes the vector store for that. Measured once on the sample, embedding 6 queries took 0.2–0.5 s and searching about 4,000 chunks took about 1.5 ms. Retrieval is a small part of a briefing's time; writing it takes over 95%.
-
-## What exists for it today
-
-- The shared `Embedder` interface (`rag/rag/embed.py`), which queries will use.
-- `VectorRecord` already carries every field retrieval filters or groups on: `published_at`, `regions`, `language`, `cluster_id`, `is_primary`, `embedding_model`.
-- `VectorStore` has no search method yet. Adding one, with contract tests that every store must pass, is the first retrieval task.

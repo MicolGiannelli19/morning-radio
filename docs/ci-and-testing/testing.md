@@ -22,7 +22,7 @@ cd frontend && npm test && npm run build      # build also type-checks
 - **Offline and repeatable.** No test calls the network. Route tests use in-memory stores through `app.dependency_overrides`, files go in `tmp_path`, and nothing writes to `backend/data`.
 - **Swappable components share a contract suite.** The same store tests run against every implementation (in-memory and file), in the app and in the RAG pipeline. A new store must pass them unchanged ([ADR 0005](../adr/0005-storage-behind-interfaces.md)).
 - **Test behaviour, through the public surface.** Route tests go through HTTP, and test names state the behaviour (`test_cannot_read_another_users_briefing`).
-- **Tests keep docs and contracts honest.** `pytest` fails if the data-model doc, the OpenAPI schema or the frontend's profile limits drift from the code.
+- **Tests keep docs and contracts honest.** `pytest` fails if the data-model doc, the OpenAPI schema, the frontend's profile limits or a notebook's outputs drift from the code.
 
 ## What is tested
 
@@ -36,8 +36,11 @@ cd frontend && npm test && npm run build      # build also type-checks
 | Docs | `backend/tests/test_data_model_doc.py` | `docs/data-model.md` matches the models, and every model has a docstring |
 | Index stages | `rag/tests/index/` | Each stage through its interface, and a whole run over a small sources file: counts, statuses, running twice |
 | Source checks | `rag/tests/index/checks/` | Each check on its own, how results become a status, and that `checks.toml` matches the checks |
+| Shared records | `rag/tests/test_models.py` | A status is written with its reason, and a check result says why unless it passed |
+| Embedder | `rag/tests/test_embed.py` | One unit-length vector per text, the same every time, and the model is named |
 | Index store contract | `rag/tests/test_stores.py` | Every source-record and vector store behaves the same |
 | `brief` command | `rag/tests/brief/` | Printed counts, the saved run record, the clock options, settings |
+| Notebooks | `rag/tests/test_notebooks.py` | Each notebook runs, and its saved values match the code |
 | Boundaries | `rag/tests/test_boundaries.py` | The `rag` package never imports `brief`, and nothing in `rag/` imports the app |
 | Frontend API client | `frontend/src/api.test.ts` | Headers, path encoding, errors |
 | Frontend components | `frontend/src/components.test.tsx` | Markdown rendering (citations, links, no raw HTML), profile editing |
