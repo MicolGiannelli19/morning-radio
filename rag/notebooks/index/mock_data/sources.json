@@ -1,0 +1,32 @@
+{
+  "reference_by_id": {
+    "11111111-0000-0000-0000-000000000001": {
+      "source_type": "web_results",
+      "url": "https://News.Example.com/2025/05/02/ai-funding/",
+      "title": "AI startups raise record funding",
+      "description": "European AI startups raised a record amount in April.",
+      "text": "[iframe](javascript:false)\n\nEuropean AI startups raised a record amount in April, led by three large rounds.\n\nInvestors expect the pace to continue."
+    },
+    "11111111-0000-0000-0000-000000000002": {
+      "source_type": "web_results",
+      "url": "https://policy.example.org/health/telemedicine-rules?utm_source=feed",
+      "title": "New telemedicine rules",
+      "description": "The health department proposed new telemedicine rules.",
+      "text": "The health department proposed new rules for telemedicine prescriptions on Monday."
+    },
+    "11111111-0000-0000-0000-000000000003": {
+      "source_type": "web_results",
+      "url": "https://news.example.com/2025/05/02/ai-funding#comments",
+      "title": "AI startups raise record funding",
+      "description": "European AI startups raised a record amount in April.",
+      "text": "[iframe](javascript:false)\n\n[Home](https://news.example.com/)\n\nEuropean AI startups raised a record amount in April, led by three large rounds.\n\nInvestors expect the pace to continue.\n\n[Subscribe to our newsletter](https://news.example.com/subscribe)"
+    },
+    "11111111-0000-0000-0000-000000000004": {
+      "source_type": "web_results",
+      "url": "https://health.example.net/guidance/clinical-ai-2025-04-28",
+      "title": "Guidance on clinical AI tools",
+      "description": "",
+      "text": "Paragraph 1. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 2. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 3. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 4. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 5. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 6. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 7. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 8. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 9. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 10. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 11. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 12. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 13. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 14. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 15. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 16. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 17. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 18. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 19. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 20. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 21. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 22. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 23. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 24. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 25. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 26. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 27. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 28. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 29. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment.\n\nParagraph 30. The regulator published guidance on clinical AI tools and how hospitals should evaluate them before deployment."
+    }
+  }
+}
