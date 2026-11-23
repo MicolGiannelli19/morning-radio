@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import react from "@vitejs/plugin-react-swc"
+import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 
 // https://vitejs.dev/config/
@@ -9,7 +9,7 @@ export default defineConfig({
     // The browser only talks to Vite; /api is forwarded to FastAPI, so the
     // backend needs no CORS setup.
     proxy: {
-      "/api": process.env.VITE_API_URL ?? "http://localhost:8000",
+      "/api": process.env.VITE_API_URL ?? "http://127.0.0.1:8000",
     },
   },
   test: {

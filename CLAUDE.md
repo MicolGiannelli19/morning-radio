@@ -8,11 +8,15 @@ Personalised Markdown briefings for many users, built from a continuous feed of 
 - Options considered, proposals and open decisions (working documents): the rest of `decisions/`
 - Final, settled architecture: `docs/` (starting with `docs/architecture.md`)
 - Backend conventions, testing and core decisions: `docs/backend.md`. Data model: `docs/data-model.md`, whose model reference is generated (`cd backend && uv run python -m scripts.gen_data_model_doc`); `pytest` fails if it is stale
-- RAG pipeline layout, rules and tests: `docs/rag.md`. The RAG pipeline (`rag/`) and the app (`backend/`) are separate uv projects with their own venvs: run `uv` commands in the right folder
-- How the project is tested and what each test covers: `docs/testing.md`
-- Engineering preferences: every module is tested, and each pipeline component (embedding model, store, LLM, source loader) can be swapped for another(`code-structure.md`)
+- RAG pipeline layout, rules and tests: `docs/rag/rag.md`. The RAG pipeline (`rag/`) and the app (`backend/`) are separate uv projects with their own venvs: run `uv` commands in the right folder
+- How the project is tested and what each test covers: `docs/ci-and-testing/testing.md`
+- Engineering preferences: every module is tested, and each pipeline component (embedding model, store, LLM, source loader) can be swapped for another
+- Design rules every change is checked against: in the skill, `.claude/skills/design-review/SKILL.md`. Run `/design-review` before opening a PR; CI runs the same check (`.github/workflows/design-review.yml`)
 - This system should be thought out to be scalable to thousands of users and be able to support thousands of concepts
 - **Design for scale, not for the sample.** `sources_06-05-25.json` (273 sources) shows what raw sources look like, not how many there will be. Two users is not the target either. Size every design choice for many users and a constant stream of sources, and keep the sample only for tests and the demo.
+- Repo is currently private but never work based on the assumption the repo is private make sure information such as secrets and user details is never leaked
+
+- I want to keep track of how I approach this project in `decisions/step-by-step-approach.md` we should keep this slim and in bullet points so I can go back and report on how I did this task
 
 ## Agent skills
 

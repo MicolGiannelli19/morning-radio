@@ -1,10 +1,10 @@
 # Backend
 
-How the FastAPI backend is organised, the conventions every change follows, how it is tested, and where each core backend decision stands. For the system as a whole, see [architecture.md](architecture.md). For the data itself, see [data-model.md](data-model.md). The RAG pipeline and the `brief` command are a separate project with their own venv: see [rag.md](rag.md).
+How the FastAPI backend is organised, the conventions every change follows, how it is tested, and where each core backend decision stands. For the system as a whole, see [architecture.md](architecture.md). For the data itself, see [data-model.md](data-model.md). The RAG pipeline and the `brief` command are a separate project with their own venv: see [rag.md](rag/rag.md).
 
 ## Layout
 
-The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template), cut down to what the requirements need so far. It keeps the template's layout, its tooling (uv, ruff, mypy) and its `/api/v1` prefix. It leaves out deployment (Docker, Compose, Traefik, CI, the copier setup) and everything no requirement needs yet: JWT login, user management, email, Sentry, Postgres and Alembic, and the generated API client. Each comes back when a requirement needs it.
+The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template), cut down to what the requirements need so far. It keeps the template's layout, its tooling (uv, ruff, mypy) and its `/api/v1` prefix. It leaves out deployment (Docker, Compose, Traefik, the copier setup) and everything no requirement needs yet: JWT login, user management, email, Sentry, Postgres and Alembic, and the generated API client. Each comes back when a requirement needs it.
 
 ```
 backend/
@@ -90,7 +90,7 @@ Follow these when adding or changing backend code. Each has a reason, so break o
 
 ## Testing
 
-How the whole project is tested, frontend included, is in [testing.md](testing.md).
+How the whole project is tested, frontend included, is in [testing.md](ci-and-testing/testing.md).
 
 ```bash
 cd backend
@@ -111,9 +111,9 @@ uv run mypy app tests scripts
 Rules for tests:
 
 - Tests never call the network and never write to `backend/data`. Files go in `tmp_path`.
-- Every module is tested ([code-structure.md](../code-structure.md)). `pytest` fails if coverage of `app` and `scripts` drops below 95% (`[tool.coverage.report]` in `pyproject.toml`).
+- Every module is tested. `pytest` fails if coverage of `app` and `scripts` drops below 95% (`[tool.coverage.report]` in `pyproject.toml`).
 - Test names state the behaviour (`test_cannot_read_another_users_briefing`), using the terms in [CONTEXT.md](../CONTEXT.md).
-- The RAG pipeline is tested in its own project, with offline fakes and contract tests for each component ([rag.md](rag.md#testing)).
+- The RAG pipeline is tested in its own project, with offline fakes and contract tests for each component ([rag.md](rag/rag.md#testing)).
 
 ## Core backend decisions
 
@@ -140,5 +140,5 @@ Where each standard backend concern stands. **Decided** means it is built and te
 | Logging and tracing | Not yet | Uvicorn's access log only. Add structured JSON logs with a request id once deployed. Pipeline metrics go to runs (`GET /runs`), not logs |
 | Rate limiting | Not yet | Needed once real auth exists, and before any route can start an LLM call (`POST /me/briefings/regenerate`) |
 | Frontend types | Hand-written | `frontend/src/api.ts`. Generate them from `openapi.json` once the API grows |
-| CI | Not yet | It will run the commands above, with quiet logs, because the repo will be public |
+| CI | Decided | `make check` on every pull request and push to `main` ([ci.yml](../.github/workflows/ci.yml)) |
 | Deployment | Not yet | Docker, and serving the built frontend, come with deployment |

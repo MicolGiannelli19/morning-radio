@@ -1,8 +1,8 @@
 # Retrieval
 
-How a user's profile becomes the short list of sources their briefing is written from. Retrieval is the first half of the **Generate pipeline**. It runs per user inside `brief generate`, reads only what [ingestion](ingestion.md) has stored, and hands its result to the writer. This page is the high-level walk-through. The requirements and every open question are in [generate-pipeline.md](../decisions/generate-pipeline.md), and the options behind them in [rag-pipeline-options.md](../decisions/rag-pipeline-options.md).
+How a user's profile becomes the short list of sources their briefing is written from. Retrieval is the first half of the **Generate pipeline**. It runs per user inside `brief generate`, reads only what [ingestion](ingestion.md) has stored, and hands its result to the writer. This page is the high-level walk-through. The requirements and every open question are in [generate-pipeline.md](../../decisions/generate-pipeline.md), and the options behind them in [rag-pipeline-options.md](../../decisions/rag-pipeline-options.md).
 
-**Status: not built yet, and only partly decided.** The overall shape and the guarantees below are settled. Most of the details inside each step are proposals. Each one is marked, with its number in the "Still to define" list of [generate-pipeline.md](../decisions/generate-pipeline.md) (Gen #n).
+**Status: not built yet, and only partly decided.** The overall shape and the guarantees below are settled. Most of the details inside each step are proposals. Each one is marked, with its number in the "Still to define" list of [generate-pipeline.md](../../decisions/generate-pipeline.md) (Gen #n).
 
 ## In one picture
 
