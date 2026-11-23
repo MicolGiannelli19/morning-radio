@@ -140,5 +140,5 @@ Where each standard backend concern stands. **Decided** means it is built and te
 | Logging and tracing | Not yet | Uvicorn's access log only. Add structured JSON logs with a request id once deployed. Pipeline metrics go to runs (`GET /runs`), not logs |
 | Rate limiting | Not yet | Needed once real auth exists, and before any route can start an LLM call (`POST /me/briefings/regenerate`) |
 | Frontend types | Hand-written | `frontend/src/api.ts`. Generate them from `openapi.json` once the API grows |
-| CI | Not yet | It will run the commands above, with quiet logs, because the repo will be public |
+| CI | Decided | `make check` on every pull request and push to `main` ([ci.yml](../.github/workflows/ci.yml)) |
 | Deployment | Not yet | Docker, and serving the built frontend, come with deployment |
