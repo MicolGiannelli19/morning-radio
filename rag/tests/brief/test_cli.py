@@ -5,9 +5,12 @@ from pathlib import Path
 import pytest
 
 from brief.cli import main, stand_in_index_pipeline
+from rag.index import IndexPipeline
 from rag.index.checks import ConfiguredChecks
 from rag.index.clean import LineRuleCleaner
-from rag.models import Failure, Source
+from rag.index.models import RawSource
+from rag.index.retries import FailedSource
+from rag.index.urls import source_id_for
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "index" / "sources_small.json"
 
@@ -131,29 +134,73 @@ def test_the_printed_counts_show_rejected_sources_by_reason_and_by_domain(
     assert domains["rejected:invalid_input"]["site3.example"] == 1
 
 
-def test_retry_dead_gives_the_dead_sources_their_attempts_back(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    pipeline = stand_in_index_pipeline()
-    dead = Source(
-        id="s1",
-        url="https://example.com/dead",
-        title="A title",
-        description="",
-        raw_text="",
-        failure=Failure(attempts=3, reason="timeout", retry_after=None),
-    )
-    pipeline.records.upsert(dead)
+URL = "https://example.com/dead"
 
+
+@pytest.fixture
+def with_a_dead_source() -> IndexPipeline:
+    pipeline = stand_in_index_pipeline()
+    article = "A sentence of the article. " * 20
+    pipeline.failed.upsert(
+        FailedSource(
+            source_id=source_id_for(URL),
+            raw=RawSource("a", URL, title="A title", description="", text=article),
+            attempts=3,
+            reason="timeout",
+            retry_after=None,
+            first_failed_on=date(2025, 5, 3),
+        )
+    )
+    return pipeline
+
+
+def test_retry_dead_tries_the_dead_sources_again_in_the_same_run(
+    with_a_dead_source: IndexPipeline,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     main(
         index(tmp_path, "--as-of", "2025-05-06", "--retry-dead"),
-        index_pipeline=pipeline,
+        index_pipeline=with_a_dead_source,
     )
 
-    assert "Dead sources tried again in this run: 1" in capsys.readouterr().out
-    revived = pipeline.records.get("s1")
-    assert revived is not None
-    assert revived.failure is None
+    out = capsys.readouterr().out
+    assert "Dead sources to try again: 1" in out
+    assert "retried   1" in out
+    assert with_a_dead_source.records.get_by_url(URL) is not None
+
+
+def test_without_retry_dead_a_dead_source_is_left_alone(
+    with_a_dead_source: IndexPipeline,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    main(index(tmp_path, "--as-of", "2025-05-06"), index_pipeline=with_a_dead_source)
+
+    assert "retried   0" in capsys.readouterr().out
+    assert with_a_dead_source.records.get_by_url(URL) is None
+
+
+def test_retry_dead_with_no_source_leaves_the_dead_sources_for_the_next_run(
+    with_a_dead_source: IndexPipeline, capsys: pytest.CaptureFixture[str]
+) -> None:
+    args = ["index", "--retry-dead", "--as-of", "2025-05-06"]
+
+    assert main(args, index_pipeline=with_a_dead_source) == 0
+
+    assert "Dead sources to try again: 1" in capsys.readouterr().out
+    failed = with_a_dead_source.failed.get(source_id_for(URL))
+    assert failed is not None
+    assert failed.due(date(2025, 5, 6))
+
+
+def test_a_source_file_is_needed_unless_dead_sources_are_retried(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit):
+        main(["index"])
+
+    assert "--source" in capsys.readouterr().err
 
 
 def test_brief_index_uses_the_real_checks_and_cleaner() -> None:

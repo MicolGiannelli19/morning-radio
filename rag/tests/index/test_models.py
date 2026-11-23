@@ -4,7 +4,7 @@ from rag.models import INDEXED, SKIPPED, Status
 
 def test_run_counts_start_empty() -> None:
     counts = RunCounts()
-    assert (counts.loaded, counts.chunks) == (0, 0)
+    assert (counts.loaded, counts.retried, counts.chunks) == (0, 0, 0)
     assert (counts.statuses, counts.domains, counts.dated_by) == ({}, {}, {})
 
 
