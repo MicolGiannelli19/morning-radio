@@ -11,7 +11,7 @@ Sources arrive repeatedly: the same page is scraped again, sometimes with differ
 - A Source is identified by its **normalised URL**: lowercase host, no tracking parameters, no `#fragment`, no trailing slash.
 - Changes are detected with a **hash of the cleaned text**, not the raw text. A re-scrape that only changes clutter has the same hash and is skipped at no cost.
 - **Latest wins.** A new hash replaces the old version, which is processed again, and the old hash is logged. Old versions are not kept.
-- When both versions arrive in the same run, there is no "latest", so the one with the **longer cleaned text** wins.
+- When both versions arrive in the same run, there is no "latest", so the one with the **longer cleaned text** wins, among the versions that passed the `on_load` checks. A bad copy never displaces a good one.
 
 ## Consequences
 

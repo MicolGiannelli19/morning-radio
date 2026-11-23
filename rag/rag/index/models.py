@@ -9,6 +9,9 @@ from datetime import date, datetime
 
 from rag.models import DateMethod, Status
 
+NO_DOMAIN = "(no domain)"
+"""Where sources are counted when their URL names no site."""
+
 
 @dataclass(frozen=True, slots=True)
 class RawSource:
@@ -32,7 +35,9 @@ class RawSource:
 class RunCounts:
     """What happened to the sources of one run.
 
-    `statuses` counts each loaded source once, by the status it ended with.
+    `statuses` counts each loaded source once, by the status it ended with, such
+    as `rejected:unsafe_url`. `domains` splits the rejected and flagged ones by
+    site, so a site that starts failing stands out (decision 28).
     `dated_by` counts the sources that reached dating, by how their date was
     found, with `undated` for those no method dated. `chunks` is how many chunks
     were embedded.
@@ -40,11 +45,16 @@ class RunCounts:
 
     loaded: int = 0
     statuses: dict[str, int] = field(default_factory=dict)
+    domains: dict[str, dict[str, int]] = field(default_factory=dict)
     dated_by: dict[str, int] = field(default_factory=dict)
     chunks: int = 0
 
-    def count_status(self, status: Status) -> None:
-        self.statuses[status] = self.statuses.get(status, 0) + 1
+    def count_status(self, status: Status, *, domain: str) -> None:
+        key = str(status)
+        self.statuses[key] = self.statuses.get(key, 0) + 1
+        if status.kind in ("rejected", "flagged"):
+            by_domain = self.domains.setdefault(key, {})
+            by_domain[domain or NO_DOMAIN] = by_domain.get(domain or NO_DOMAIN, 0) + 1
 
     def count_date_method(self, method: DateMethod | None) -> None:
         key = method or "undated"

@@ -7,14 +7,14 @@ How the RAG project (`rag/`) is organised, the rules every change follows, and h
 ```
 rag/                          its own uv project, venv and image
 ├── rag/                      the library: inputs as arguments, results returned
-│   ├── models.py             Source and VectorRecord: what Index writes and Generate reads
+│   ├── models.py             Source, Status and VectorRecord: what Index writes and Generate reads
 │   ├── stores.py             SourceRecordStore and VectorStore, with in-memory versions
 │   ├── embed.py              Embedder: Index embeds chunks, Generate its queries, with one model
 │   └── index/                the Index pipeline
 │       ├── pipeline.py       IndexPipeline: the stage order and each source's status
 │       ├── models.py         RawSource, Run, RunCounts (Index only)
 │       ├── loaders.py  clean.py  dates.py  enrich.py  chunk.py  urls.py
-│       └── checks/           source checks (ADR 0003)
+│       └── checks/           source checks (ADR 0003) and their settings, checks.toml
 ├── brief/                    the `brief` command: picks components, runs a pipeline, saves results
 │   ├── cli.py                `brief index` (and `brief generate` later)
 │   ├── clock.py              what "today" is for a run: real, fixed, offset or the demo clock
@@ -56,6 +56,9 @@ uv run mypy rag brief tests
 | What | Where | How |
 | --- | --- | --- |
 | **Each stage** | `tests/index/test_*.py` | The stage's fake or simple implementation, through its `Protocol` |
+| **Checks** | `tests/index/checks/` | Each check on its own, how results become a status, and a config that must match the checks |
+| **Shared records** | `tests/test_models.py` | A status is written with its reason, and a check result says why unless it passed |
+| **Embedder** | `tests/test_embed.py` | The fake, through its `Protocol`: one unit-length vector per text, the same every time |
 | **Store contract**: every implementation behaves the same | `tests/test_stores.py` | The same tests run against every implementation, through parametrised fixtures. A real store joins the params |
 | **The whole Index run** | `tests/index/test_pipeline.py` | Every stage's stand-in over `tests/fixtures/index/sources_small.json`: counts, statuses, and running twice |
 | **The command** | `tests/brief/test_cli.py` | `main()` with arguments: printed counts, the saved run record, and each clock option |

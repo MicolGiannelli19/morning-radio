@@ -75,8 +75,12 @@ The period a briefing may draw sources from, ending on the as-of date and never 
 _Avoid_: range, lookback, period
 
 **Check**:
-A rule a source must pass before it can appear in a briefing, such as "the link is safe" or "an article was found in the page".
+A condition a source must meet before it can appear in a briefing, such as "the link is safe" or "an article was found in the page".
 _Avoid_: filter, validator, guard, rule
+
+**Check result**:
+What one check said about one source: its verdict, and the reason unless it passed. The verdict is pass, reject, flag, fail, or skip when the check could not run.
+_Avoid_: outcome, score
 
 **Status**:
 Where a source ended up after indexing: indexed, skipped, rejected, flagged, failed or dead. Every source has exactly one.

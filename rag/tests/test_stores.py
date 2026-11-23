@@ -4,11 +4,12 @@ Add a real implementation to the fixture params and it runs the same tests.
 """
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date
 
 import pytest
 
-from rag.models import Source, VectorRecord
+from rag.models import INDEXED, CheckResult, Source, Status, VectorRecord
 from rag.stores import (
     InMemorySourceRecordStore,
     InMemoryVectorStore,
@@ -40,7 +41,7 @@ def source(
         raw_text="text",
         cleaned_text="text",
         content_hash=content_hash,
-        status="indexed",
+        status=INDEXED,
     )
 
 
@@ -57,7 +58,23 @@ def vector(id: str, source_id: str = "s1", text: str = "chunk") -> VectorRecord:
         language="en",
         cluster_id=source_id,
         is_primary=True,
+        flagged=False,
     )
+
+
+def test_a_source_keeps_its_status_and_check_results(
+    records: SourceRecordStore,
+) -> None:
+    rejected = replace(
+        source(),
+        status=Status("rejected", "unsafe_url"),
+        check_results=(
+            CheckResult("invalid_input", "pass"),
+            CheckResult("unsafe_url", "reject", "unsafe_url"),
+        ),
+    )
+    records.upsert(rejected)
+    assert records.get(rejected.id) == rejected
 
 
 class TestSourceRecordStore:

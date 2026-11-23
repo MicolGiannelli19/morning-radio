@@ -1,4 +1,4 @@
-"""The records Index writes and Generate reads: a Source and its vectors."""
+"""The records Index writes and Generate reads: a Source, its status and its vectors."""
 
 from dataclasses import dataclass
 from datetime import date
@@ -6,8 +6,54 @@ from typing import Literal
 
 DateMethod = Literal["loader", "url", "text", "llm"]
 
-Status = Literal["indexed", "skipped"]
-"""Where a source ended up. The checks issue adds rejected, flagged, failed and dead."""
+StatusKind = Literal["indexed", "skipped", "rejected", "flagged", "failed", "dead"]
+
+_KINDS_WITH_A_REASON: frozenset[StatusKind] = frozenset(
+    {"rejected", "flagged", "failed"}
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Status:
+    """Where a source ended up (decision 25). Written as `indexed` or `rejected:unsafe_url`.
+
+    Rejected, flagged and failed always say why, and the other kinds never do.
+    """
+
+    kind: StatusKind
+    reason: str = ""
+
+    def __post_init__(self) -> None:
+        if (self.kind in _KINDS_WITH_A_REASON) != bool(self.reason):
+            raise ValueError(f"status {self.kind!r} with reason {self.reason!r}")
+
+    def __str__(self) -> str:
+        return f"{self.kind}:{self.reason}" if self.reason else self.kind
+
+    @property
+    def ends_processing(self) -> bool:
+        """Whether the source goes no further. A flagged one is still indexed."""
+        return self.kind != "flagged"
+
+
+INDEXED = Status("indexed")
+SKIPPED = Status("skipped")
+
+Verdict = Literal["pass", "reject", "flag", "fail", "skip"]
+"""What one check says: `skip` means it could not run and has no opinion (ADR 0003)."""
+
+
+@dataclass(frozen=True, slots=True)
+class CheckResult:
+    """What one check said about one source. Everything but a pass says why."""
+
+    check: str
+    verdict: Verdict
+    reason: str = ""
+
+    def __post_init__(self) -> None:
+        if (self.verdict != "pass") != bool(self.reason):
+            raise ValueError(f"verdict {self.verdict!r} with reason {self.reason!r}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +89,8 @@ class Source:
     embedding_model: str = ""
     cluster_id: str = ""
     is_primary: bool = False
+    # Checks: every result so far, and the status once something has decided it
+    check_results: tuple[CheckResult, ...] = ()
     status: Status | None = None
 
 
@@ -65,3 +113,5 @@ class VectorRecord:
     language: str
     cluster_id: str
     is_primary: bool
+    flagged: bool
+    """Held back from briefings, so every search that feeds one must leave it out."""

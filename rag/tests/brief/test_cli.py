@@ -95,3 +95,34 @@ def test_the_cli_says_the_stand_in_stores_keep_nothing_between_runs(
     main(index(tmp_path, "--as-of", "2025-05-06"))
 
     assert "in-memory stores: nothing is kept after this run" in capsys.readouterr().out
+
+
+def test_the_printed_counts_show_rejected_sources_by_reason_and_by_domain(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    urls = [f"https://site{n}.example/a" for n in (1, 2, 3, 4)]
+    urls += ["https://site4.example/b", "javascript:alert(1)"]
+    sources = tmp_path / "sources.json"
+    sources.write_text(
+        json.dumps(
+            {
+                "reference_by_id": {
+                    str(n): {"url": url, "text": "", "title": "T"}
+                    for n, url in enumerate(urls[:5])
+                }
+                | {"last": {"url": urls[5], "text": "Text.", "title": "T"}}
+            }
+        )
+    )
+
+    main(["index", "--source", str(sources), "--runs-dir", str(tmp_path / "runs")])
+
+    out = capsys.readouterr().out
+    assert (
+        "rejected:invalid_input 5  "
+        "(site4.example 2, site1.example 1, site2.example 1, 1 more)" in out
+    )
+    assert "rejected:unsafe_url    1  ((no domain) 1)" in out
+    [saved] = (tmp_path / "runs").glob("index-*.json")
+    domains = json.loads(saved.read_text())["counts"]["domains"]
+    assert domains["rejected:invalid_input"]["site3.example"] == 1
