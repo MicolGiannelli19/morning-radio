@@ -50,7 +50,7 @@ Line rules strip navigation, link lists, iframes, cookie banners and other clutt
 When a line could be either, it stays: leftover clutter costs a few tokens, text that was dropped can't be found again.
 
 - **Dropped:** lines of only links or images, cookie and newsletter text, garbled lines, and very short lines.
-- **Kept although short:** headings, table rows, lines with a date (the next step needs them), lines that are part of wrapped text, list items next to a longer one or in a list a colon leads into, and sentences of their own ("He resigned.").
+- **Kept although short:** headings, table rows, lines with a date (the next step needs them), lines that are part of wrapped text, list items next to a longer one or in a list a kept line ending in a colon leads into, and sentences of their own ("He resigned."). A byline that ends in a full stop reads as a sentence, so it stays too.
 - **Cookie and newsletter text** has to say what a banner or a form says, so news about cookies stays: a banner's buttons and forms end the line, and "we use cookies" and "by continuing ..." each need a second condition, because a report uses the same words.
 - **Quotes and dashes** from a page written in Windows-1252 but declared as something else arrive as control characters. They are read back, so a line of prose isn't taken for a garbled one.
 - **Links:** only `http` and `https` links stay links. Any other becomes plain text.

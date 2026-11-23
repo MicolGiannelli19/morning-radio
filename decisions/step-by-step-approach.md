@@ -93,7 +93,7 @@ What I did, in order, and why. The detail is in the linked documents.
 ## 12. Cleaning and fixtures (MIC-34)
 
 - Looked at every kind of line in the sample before writing a rule, then read what each rule dropped and kept.
-- The cleaner keeps 70% of the sample's characters. `extraction_failed` rejects 3 of 273 pages: a menu, a company's "about" box and a paywall. Both numbers are checked by hand again in MIC-45.
+- The cleaner keeps 70% of the sample's characters. `extraction_failed` rejects 3 of 273 pages: a menu, a company's "about" box and a paywall (MIC-48 took it to 2). Both numbers are checked by hand again in MIC-45.
 - Cleaning must not cost dates: 218 sources have one near the top after cleaning, against 213 before, because the clutter above it is gone.
 - Fixtures are short real excerpts, with one file of expected results. They found a bug straight away: "5. Mai 2025" looked like a list item. What MIC-37, 38 and 40 decide is a strict expected failure, so building those stages turns the tests on.
 - Pages are untrusted, so I timed the patterns on hostile text. One took two minutes and is fixed.
@@ -108,7 +108,8 @@ What I did, in order, and why. The detail is in the linked documents.
 - A page written in Windows-1252 but declared as something else lost its quotes and dashes to control characters, so prose looked garbled. Read those ten characters back. Kept the rest of the range as control characters: it is what the sample's garbled brochure is made of, so it still has to be dropped.
 - Added short lines that are sentences of their own, and lists a colon leads into. A bare number isn't a sentence, so a line needs a word in it.
 - The hostile-text test caught my own regression: walking back over a list to find its colon was quadratic and took 200 seconds. Each line's kind is now settled in one pass.
-- Measured old against new on the sample: characters kept 69.8% → 69.9%, `extraction_failed` 3 → 2, 251 lines back. Read them by eye: mostly wrapped PDF text and footnotes, plus about 15 lines of UI chrome ("Loading...", "Apply now!") that MIC-45 can judge.
+- Measured old against new on the sample: characters kept 69.8% → 69.9%, `extraction_failed` 3 → 2, 316 lines back and **none lost**. Read them by eye: mostly wrapped PDF text and footnotes, plus about 15 lines of UI chrome ("Loading...", "Apply now!") that MIC-45 can judge.
+- Reviewed the result against the ticket again and found three of my own mistakes: "our" and "us" counted as a banner's voice, though news about a banner uses them too; a short "Menu:" was dropped but still rescued the menu under it; and the docs claimed bylines still go when one ending in a full stop now stays. Fixed the first two, corrected the third.
 
 ## Next
 

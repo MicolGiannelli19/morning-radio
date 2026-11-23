@@ -162,7 +162,7 @@ News that quotes a banner carries on past it, to who said it and what it means.
 """
 
 BANNER_SENTENCE = 60
-"""A banner's own sentence is at most this wide, unless it speaks in a banner's voice."""
+"""A banner's own sentence is at most this wide, unless it speaks to the reader."""
 
 _DATE = re.compile(
     r"\b(?:"
@@ -222,8 +222,8 @@ _WE_USE_COOKIES = re.compile(
     r".{0,60}\bcookies\b",
     re.I,
 )
-_BANNER_VOICE = re.compile(r"\b(?:you|your|our|us)\b", re.I)
-"""The voice a banner speaks in: this site, to its reader."""
+_ADDRESSES_THE_READER = re.compile(r"\b(?:you|your)\b", re.I)
+"""A banner speaks to the reader. News about a banner speaks about it."""
 
 _BY_USING_THE_SITE = re.compile(
     r"^by (?:clicking|continuing|using)\b.*\bcookies?\b", re.I
@@ -240,14 +240,14 @@ def _is_cookie_or_newsletter(seen: str) -> bool:
 
     "We use cookies" and "By continuing ..." are also how news reports on a
     banner, so each has to meet a second condition that a report doesn't: the
-    first is a short sentence or speaks in a banner's voice, the second asks the
+    first is a short sentence or speaks to the reader, the second asks the
     reader to agree.
     """
     return bool(
         _COOKIE_OR_NEWSLETTER.search(seen)
         or (
             _WE_USE_COOKIES.search(seen)
-            and (_width(seen) <= BANNER_SENTENCE or _BANNER_VOICE.search(seen))
+            and (_width(seen) <= BANNER_SENTENCE or _ADDRESSES_THE_READER.search(seen))
         )
         or (_BY_USING_THE_SITE.search(seen) and _THE_READER_AGREES.search(seen))
     )
@@ -258,7 +258,7 @@ _FULL_STOP = tuple(e for e in _SENTENCE_END if e not in (":", ";"))
 """What finishes a sentence. A colon or a semicolon only leads into the next one."""
 
 
-def _a_short_sentence(seen: str) -> bool:
+def _is_a_short_sentence(seen: str) -> bool:
     """Whether a short line is a sentence of its own, as "He resigned." is.
 
     A page number or a footnote marker also ends in a full stop, so the line
@@ -318,7 +318,7 @@ def _kind_of(line: str) -> _Kind:
         return "clutter"
     if _HEADING.match(line) or _TABLE_ROW.match(line):
         return "structure"
-    if _width(seen) >= SHORT_LINE or _a_short_sentence(seen):
+    if _width(seen) >= SHORT_LINE or _is_a_short_sentence(seen):
         return "text"
     # Not in `seen`: the "5." of "5. Mai 2025" looks like a list marker.
     return "structure" if _DATE.search(_LINK.sub(r"\1", line)) else "short"
@@ -329,17 +329,20 @@ def _kinds_of(lines: list[str]) -> list[_Kind]:
 
     A short list item is text when a line ending in a colon leads into its
     list: the colon promises the list, so even a list of only short items is
-    not a menu. Only a line that is kept can promise or break the promise, so
-    blank and clutter lines are passed over, and so are the items themselves.
+    not a menu. Only a line that is kept on its own can promise one, so
+    "Menu:" doesn't save the menu under it. Blank and clutter lines are passed
+    over, and so are the items themselves; any other line ends the promise.
     """
     kinds = [_kind_of(line) for line in lines]
-    promised = False
+    promised_a_list = False
     for i, line in enumerate(lines):
         if kinds[i] in ("blank", "clutter"):
             continue
         if not _LIST_ITEM.match(line):
-            promised = visible_text(line).endswith(":")
-        elif promised and kinds[i] == "short":
+            promised_a_list = kinds[i] in ("text", "structure") and visible_text(
+                line
+            ).endswith(":")
+        elif promised_a_list and kinds[i] == "short":
             kinds[i] = "text"
     return kinds
 

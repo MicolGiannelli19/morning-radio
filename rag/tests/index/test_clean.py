@@ -239,6 +239,9 @@ def test_cookie_and_newsletter_text_is_dropped(line: str) -> None:
         "Sign up rates for the bank's new email alerts doubled after the outage.",
         "Subscribe to our newsletter campaigns grew 40% at the Guardian last year, it reported.",
         "The scam emails were delivered straight to your inbox by a botnet, police said.",
+        # "our" and "us" are the site's own words, but news uses them too.
+        "We use cookies to track our readers, the paper's editor admitted in court.",
+        "This site uses cookies lawfully, the court told us in its ruling today.",
     ],
 )
 def test_news_about_cookies_and_newsletters_is_kept(line: str) -> None:
@@ -336,9 +339,12 @@ def test_a_list_of_only_short_items_after_a_colon_is_not_a_menu() -> None:
     assert clean(text) == text
 
 
-def test_a_dropped_line_cannot_promise_a_list() -> None:
-    menu = "Manage your cookie settings:\n\n- Necessary\n- Marketing"
-    assert clean(f"{PROSE}\n\n{menu}") == PROSE
+@pytest.mark.parametrize(
+    "header",
+    ["Manage your cookie settings:", "Menu:"],  # Dropped as clutter, and as short.
+)
+def test_a_dropped_line_cannot_promise_a_list(header: str) -> None:
+    assert clean(f"{PROSE}\n\n{header}\n- Home\n- News") == PROSE
 
 
 def test_a_colon_promises_only_the_list_that_follows_it() -> None:
@@ -463,6 +469,11 @@ def test_a_change_to_the_rules_of_a_site_changes_the_version() -> None:
         "* ",
         "- a\n\n",
         "a:\n- b\n",  # A colon leading into a list of short items.
+        # Lines just under CLUTTER_LINE, the widest the cookie and form patterns
+        # are ever searched on, where their two bounded spans multiply.
+        "subscribe to our " * 35 + "\n",
+        "we use cookies " * 39 + "\n",
+        "by using cookies you " * 28 + "\n",
         "we use cookies\n",  # The patterns that need a second condition.
         "by using cookies you agree\n",
         "subscribe to our newsletter\n",
