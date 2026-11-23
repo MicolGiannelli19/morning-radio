@@ -111,7 +111,15 @@ What I did, in order, and why. The detail is in the linked documents.
 - Measured old against new on the sample: characters kept 69.8% → 69.9%, `extraction_failed` 3 → 2, 316 lines back and **none lost**. Read them by eye: mostly wrapped PDF text and footnotes, plus about 15 lines of UI chrome ("Loading...", "Apply now!") that MIC-45 can judge.
 - Reviewed the result against the ticket again and found three of my own mistakes: "our" and "us" counted as a banner's voice, though news about a banner uses them too; a short "Menu:" was dropped but still rescued the menu under it; and the docs claimed bylines still go when one ending in a full stop now stays. Fixed the first two, corrected the third.
 
+## 14. Failures, retries and dead sources (MIC-35)
+
+- An error in any stage fails one source and the run goes on. It is tried again after 1 and then 2 more days, and is `dead` after three attempts. `brief index --retry-dead` gives it the attempts back.
+- Changed the design half-way. The first version put the failure on the Source record and relied on the loader giving the page again. That works for a file, but not for a daily feed, where it would never come back. Failed sources now have a store of their own that keeps the version that failed, and each run ends with the ones that are due.
+- Keeping them apart from the Source records also means a failure can't change what is indexed.
+- Reviewing it found problems the first tests didn't: a dead page wasn't taken out when its link became unsafe, a page that went back to its indexed version stayed dead, and repeating a run could use up the attempts.
+- Broke one component at a time, at every stage, to check that the rest of the run completes. That found a URL with half a Unicode character and a source that isn't an object, which each stopped the run.
+
 ## Next
 
-- Dating (MIC-37), enrichment and embeddings, with the real stores (MIC-32) alongside. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
+- Dating (MIC-37), enrichment and embeddings, with the real stores (MIC-32) alongside. Then grouping, the checks after Clean and Enrich, and the nightly jobs.
 - The Generate pipeline, the App DB and the evaluation dashboard. Generate starts with a search method on `VectorStore`, with contract tests.

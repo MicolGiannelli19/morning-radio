@@ -104,10 +104,21 @@ Every source ends with exactly one status ([ADR 0003](../adr/0003-checks-package
 | `rejected:<reason>` | A permanent problem with the content. Never retried |
 | `flagged:<reason>` | Indexed, but held back from briefings for review |
 | `failed:<reason>` | A temporary error (timeout, rate limit). Retried in later runs |
-| `dead` | Failed three times. Shown on the dashboard |
+| `dead` | Failed three times. Left alone until `brief index --retry-dead` |
 
 - **A rejected version replaces the one before it,** as any newer version does: its record is saved and the old vectors are removed. A source rejected on load keeps no text, and one with no usable URL has no identity, so it is only counted.
-- **A failure changes nothing.** What was already indexed stays, and a later run tries again, waiting longer after each failure. Three failures make the source `dead`.
+- **A failure changes nothing.** What was already indexed stays. The version that failed is kept apart from the Source records, in a `FailedSourceStore`.
+
+## When a source fails
+
+_In pictures: [overview.ipynb](../../rag/notebooks/index/overview.ipynb)_
+
+An error in any step, or a check that can't answer, fails that source alone, and the run goes on. A step says why by raising `StageFailure` with one of a few reasons (timeout, rate limit, server error, malformed output, unavailable). Any other error is counted as `unexpected_error`.
+
+- **Tried again:** each run ends with the failed sources that are due, whether or not the loader gave them again. The second attempt waits a day and the third two more. A source that is waiting costs nothing.
+- **Dead:** after three failed attempts the source is left alone. Once the cause is fixed, `brief index --retry-dead` gives every dead source its attempts back. Without `--source` it only re-queues them, for the next run.
+- **Newer versions:** a newer version of the page replaces the one kept for the next attempt. Going back to the indexed version ends the failure. A rejection is permanent, so it ends it too, and a page whose link has become unsafe is taken out at once, even while it waits.
+- **Expiry:** a failed or dead source is removed a month after it first failed.
 
 ## The checks
 
@@ -121,7 +132,6 @@ Separate nightly jobs keep the stores healthy:
 
 - **Expiry.** Anything published before `as_of − 1 month` is deleted from both stores. No briefing can use it.
 - **Reconcile.** Repairs any drift between Postgres and the vector store.
-- **Retry.** Re-runs `failed` sources with growing delays.
 
 ## What holds across every step
 

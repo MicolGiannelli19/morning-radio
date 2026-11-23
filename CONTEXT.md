@@ -94,6 +94,14 @@ _Avoid_: dropped, discarded, invalid
 A source that is indexed but held back from briefings until someone reviews it, such as one with suspected prompt injection.
 _Avoid_: quarantined, suspicious, held
 
+**Failed source**:
+A source that couldn't be processed because of a temporary problem, such as a timeout. It is kept, and later runs make another attempt, waiting longer each time.
+_Avoid_: errored, broken, pending
+
+**Dead source**:
+A source whose every attempt failed. It is left alone until someone re-queues it, and expires like any other source.
+_Avoid_: abandoned, dead letter
+
 **Run**:
 One execution of indexing or briefing generation, with its settings, counts, cost and time.
 _Avoid_: job, batch, execution
