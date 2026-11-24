@@ -7,16 +7,20 @@ How the RAG project (`rag/`) is organised, the rules every change follows, and h
 ```
 rag/                          its own uv project, venv and image
 ├── rag/                      the library: inputs as arguments, results returned
-│   ├── models.py             Source, Status and VectorRecord: what Index writes and Generate reads
+│   ├── models.py             Source, Status, VectorRecord, SearchHit: what Index writes and Generate reads
 │   ├── stores.py             SourceRecordStore and VectorStore, with in-memory versions
+│   ├── postgres.py           PostgresSourceRecordStore, and applying the migrations
+│   ├── migrations/           the Index DB's schema, as numbered SQL files
+│   ├── qdrant.py             QdrantVectorStore
 │   ├── embed.py              Embedder: Index embeds chunks, Generate its queries, with one model
 │   └── index/                the Index pipeline
 │       ├── pipeline.py       IndexPipeline: the stage order and each source's status
 │       ├── models.py         RawSource, Run, RunCounts (Index only)
+│       ├── runs.py           RunStore: in memory and in Postgres
 │       ├── loaders.py  clean.py  dates.py  enrich.py  chunk.py  urls.py
 │       └── checks/           source checks (ADR 0003) and their settings, checks.toml
 ├── brief/                    the `brief` command: picks components, runs a pipeline, saves results
-│   ├── cli.py                `brief index` (and `brief generate` later)
+│   ├── cli.py                `brief index`, `brief index migrate` (and `brief generate` later)
 │   ├── clock.py              what "today" is for a run: real, fixed, offset or the demo clock
 │   └── config.py             Settings, from the env and the repo-root .env
 ├── notebooks/index/          one notebook per Index step, with pictures
@@ -35,8 +39,10 @@ rag/                          its own uv project, venv and image
 - **Code used by both pipelines goes at the top of the package.** Code used by one pipeline goes in that pipeline's subpackage. Move a module up when a second pipeline needs it.
 - **Every component sits behind a `Protocol`, with an offline fake** (embedder, LLM, stores, source loader, and every stage). `brief` is the only place that picks implementations (`stand_in_index_pipeline`).
 - **LangChain stays inside implementations.** Its types never appear in a `Protocol` or `models.py`, LangSmith tracing is forced off, and LLM calls use `store=False` ([ADR 0007](../adr/0007-langchain-inside-interfaces.md)).
+- **Only the store implementations import a database client** (`psycopg`, `qdrant_client`). `tests/test_boundaries.py` checks this.
+- **A new field of `Source` needs a migration.** Each field has the column of the same name, so a field with no column fails the contract tests. A migration that has been merged is never edited: add the next number. They are plain SQL, applied in order and all together.
 - **A run asks the clock once.** `brief` gets the as-of date and passes it in, and no stage reads the system date.
-- **One `Settings` object** (`brief/config.py`) reads the environment. Secrets such as `OPENAI_API_KEY` come only from the environment or the git-ignored `.env`.
+- **One `Settings` object** (`brief/config.py`) reads the environment. The tests read their own variables, in `tests/conftest.py`. Secrets such as `OPENAI_API_KEY` come only from the environment or the git-ignored `.env`.
 - **Notebooks change with the code.** A change to a pipeline step updates its notebook in the same commit. `pytest` fails on stale outputs, but these are checked by hand:
   - the text, headings and links still describe the step
   - source files come from `mock_data/`, never from `tests/fixtures/` or the sample, so a notebook and a test can change without each other. Everything in it is made up
@@ -54,6 +60,15 @@ uv run brief index --source ../sample-data/sources_06-05-25.json --as-of 2025-05
 
 Run records go to `backend/data/runs/` (git-ignored), or under `APP_DATA_DIR` if it is set.
 
+With no settings, `brief` uses in-memory stores that forget everything after the run. To keep the index, start Postgres and Qdrant ([compose.yml](../../compose.yml)), set `INDEX_DATABASE_URL` and `QDRANT_URL` as in [.env.example](../../.env.example), and create the tables and the collection:
+
+```bash
+make stores    # needs Docker
+make migrate   # `brief index migrate`: safe to repeat
+```
+
+A collection holds vectors of one length. If the embedding model changes to another, set `QDRANT_COLLECTION` to a new name and migrate again.
+
 To see each step in pictures, start from [overview.ipynb](../../rag/notebooks/index/overview.ipynb). To refresh the saved outputs:
 
 ```bash
@@ -63,8 +78,10 @@ uv run jupyter execute --inplace notebooks/*/*.ipynb
 ## Testing
 
 ```bash
+make stores                      # Postgres and Qdrant, which some tests need
 cd rag
 uv run pytest                    # tests, plus the coverage floor (95%)
+uv run pytest --no-cov           # without Docker: skips the tests of the real stores
 uv run ruff check . && uv run ruff format --check .
 uv run mypy rag brief tests
 ```
@@ -75,12 +92,16 @@ uv run mypy rag brief tests
 | **Checks** | `tests/index/checks/` | Each check on its own, how results become a status, and a config that must match the checks |
 | **Shared records** | `tests/test_models.py` | A status is written with its reason, and a check result says why unless it passed |
 | **Embedder** | `tests/test_embed.py` | The fake, through its `Protocol`: one unit-length vector per text, the same every time |
-| **Store contract**: every implementation behaves the same | `tests/test_stores.py` | The same tests run against every implementation, through parametrised fixtures. A real store joins the params |
+| **Store contract**: every implementation behaves the same | `tests/test_stores.py`, `tests/index/test_runs.py` | The same tests run against the in-memory, Postgres and Qdrant stores, through the fixtures in `tests/conftest.py`. A new store joins their params |
+| **Index DB schema** | `tests/test_postgres.py` | Migrations apply once, all or nothing, and sources are filed by published week |
+| **A run that is cut off** | `tests/index/test_interrupted.py` | Over every pair of stores: whatever was cut off isn't indexed, and the next run settles it |
 | **Fixture sources**: one per thing a source can be | `tests/index/test_cases.py` | Each source in `fixtures/index/cases.json` is cleaned as expected and ends with its status and date. What a stage that isn't built decides is a strict expected failure |
 | **The whole sample** | `tests/index/test_sample.py` | Duplicate URLs, a second run, how many sources each rule dates, and the hardest PDFs. Skipped where `sample-data/` is missing, as in CI |
 | **The whole Index run** | `tests/index/test_pipeline.py` | Every stage's stand-in over `tests/fixtures/index/sources_small.json`: counts, statuses, and running twice |
-| **The command** | `tests/brief/test_cli.py` | `main()` with arguments: printed counts, the saved run record, and each clock option |
+| **The command** | `tests/brief/test_cli.py` | `main()` with arguments: printed counts, the saved run record, each clock option, and runs against the real stores |
 | **Notebooks** | `tests/test_notebooks.py` | Each notebook runs, and its saved values are current. Pixels aren't compared |
-| **Boundaries** | `tests/test_boundaries.py` | The `rag` package never imports `brief`, and nothing imports the app or a web framework |
+| **Boundaries** | `tests/test_boundaries.py` | The `rag` package never imports `brief`, nothing imports the app or a web framework, and only the store implementations import a database client |
 
-The rules for tests are the backend's ([backend.md](../backend.md#testing)): no network, files in `tmp_path`, nothing written to `backend/data`, and test names that state the behaviour.
+The tests of the real stores make a database and collections of their own and remove them, so they are safe to run next to a real index. They never touch the database and the collection that `.env` names. `REQUIRE_STORES=1` makes a missing store an error instead of a skip, as `make test` and CI do.
+
+The rules for tests are the backend's ([backend.md](../backend.md#testing)): no network beyond the stores on this machine, files in `tmp_path`, nothing written to `backend/data`, and test names that state the behaviour.

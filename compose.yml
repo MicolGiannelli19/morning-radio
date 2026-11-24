@@ -1,0 +1,48 @@
+# The stores `brief` uses locally: `make stores` starts them, `make stores-down`
+# stops them. The index's Postgres is its own server, apart from the app's
+# database (ADR 0001).
+#
+# For local development only: there are no passwords, so every port is open to
+# this machine alone (127.0.0.1). Anywhere else, use managed services with
+# credentials in the environment.
+
+name: morning-brief
+
+services:
+  index-db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: index
+      POSTGRES_DB: index
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:${INDEX_DB_PORT:-5433}:5432"
+    volumes:
+      - index-db:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: while the image sets itself up it listens on its socket only.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=index"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.2
+    environment:
+      # With no API key, a web page must not be able to reach it from a browser.
+      QDRANT__SERVICE__ENABLE_CORS: "false"
+      QDRANT__TELEMETRY_DISABLED: "true"
+    ports:
+      - "127.0.0.1:${QDRANT_PORT:-6333}:6333"
+    volumes:
+      - qdrant:/qdrant/storage
+    healthcheck:
+      # The image has no curl or wget.
+      test: ["CMD", "bash", "-c", ": > /dev/tcp/127.0.0.1/6333"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+volumes:
+  index-db:
+  qdrant:

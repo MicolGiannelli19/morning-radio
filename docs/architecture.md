@@ -83,7 +83,7 @@ flowchart LR
 | **brief CLI** | The only bridge between the RAG pipeline and the app's database. It loads profiles and history, calls the RAG pipeline, and saves briefings, citations and run records. It lives in the `rag/` project with the `rag` package, and shares no code with the app ([ADR 0006](adr/0006-pipeline-is-its-own-project.md)). |
 | **Index pipeline** | Runs once a day. Checks each raw source, then turns it into clean, dated, enriched, chunked and embedded records, once per source. It is incremental, gives the same result when re-run, and one bad source never stops a run. |
 | **Generate pipeline** | Takes a profile, a date window and an exclusion set, and returns one checked, cited Markdown briefing. It never touches the database. |
-| **Index DB** (Postgres) | The source of truth for Source records, statuses and check results. Only the last month is kept. |
+| **Index DB** (Postgres) | The source of truth for Source records, statuses and check results, partitioned by published week. It also keeps a record of each Index run. Only the last month of sources is kept. |
 | **Index vectors** (Qdrant) | Chunk and source embeddings with the fields searches filter on. Answers "similar chunks inside a date window, in these regions" at about 700 searches a second at peak. |
 | **App DB** | The app's record of users, profiles, briefings, `briefing_citation` rows (which are the Briefing history) and runs. |
 | **OpenAI** | An external service: embeddings at index time and for queries, plus `gpt-5.6-luna` for enrichment, reranking and writing. Rate limits and cost are its constraints. |
@@ -210,7 +210,7 @@ It uses React, Vite and TypeScript. The profile has its own page (`#/profile`). 
 
 > **This section is an example, not a decision.** It shows one way to host the architecture above, using AWS because the storage research already uses AWS prices ([briefing-storage-options.md](../decisions/briefing-storage-options.md)). No cloud has been chosen, and nothing is deployed yet. Every service named here could be swapped for its equivalent elsewhere (see the table below).
 
-The plan is to run everything locally in Docker Compose. There are no Dockerfiles, Compose file or `make demo` yet. In the example, each Compose service maps to one managed service, and the same two images (the app and the RAG pipeline) run in both places.
+The plan is to run everything locally in Docker Compose. So far [compose.yml](../compose.yml) runs the index's Postgres and Qdrant. There are no Dockerfiles or `make demo` yet. In the example, each Compose service maps to one managed service, and the same two images (the app and the RAG pipeline) run in both places.
 
 ![Example deployment on AWS, with vendor logos](diagrams/deployment-example.png)
 

@@ -43,7 +43,7 @@ What the sample shows about the raw text:
 
 - One **Source** row per web page in the index database (Postgres): normalised URL, title, raw and cleaned text, content hash, published date and how it was found, regions, topics, language, summary, `cluster_id`, `is_primary`, status, check results and the versions that produced it.
 - Several **Chunk** vectors per Source in the vector store (Qdrant), plus one title-and-summary vector per Source. Each vector carries the fields searches filter on: `source_id`, `published_at`, `regions`, `language`, `cluster_id`, `is_primary`, `embedding_model`.
-- A **Run** record for each run: config, counts, tokens, cost and time. The CLI saves it to the app database, where the dashboard reads it.
+- A **Run** record for each run: config, counts, tokens, cost and time. The CLI saves it to the app database, where the dashboard reads it, and to the index database, next to the sources it produced.
 
 The stores must answer three kinds of query: "chunks most similar to this text, published inside this window, optionally in these regions", "sources published between these dates" and "this source by id or URL".
 
@@ -74,9 +74,14 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 ### Storage ([ADR 0001](../docs/adr/0001-postgres-records-qdrant-vectors.md))
 
 3. **Two stores.** Postgres holds the Source records, statuses and check results. Qdrant holds the vectors and the fields searches filter on.
+    - `source` is partitioned by published week. Each partition is made when a source first needs it, so no job has to run ahead of time. Undated sources have a partition of their own, which takes nothing else.
+    - `first_seen_at` is the as-of date of the run that first loaded the page, not the real date, so that expiry works on the demo's clock too. A newer copy of the page doesn't change it.
+    - A published date can be null, so the id alone can't be unique across partitions. The store locks the id while it saves.
+    - All vectors share one collection, and a search always names its embedding model, so vectors of two models are never compared during a backfill.
 4. **A separate Postgres server for the index**, not the app's. It is one more Compose service and a second connection string. Index and app records can't be joined, so a `briefing_citation` stores the source id and URL as plain values.
-5. **The `rag` package owns its migrations.** It never imports the app's models.
+5. **The `rag` package owns its migrations.** It never imports the app's models. They are numbered SQL files, applied by `brief index migrate`. Alembic, which the App DB will use, would add SQLAlchemy to write the same SQL by hand: it can't generate partitions.
 6. **Postgres is the source of truth.** Writes to Qdrant are idempotent upserts keyed by chunk id, and a source is marked `indexed` only after the upsert succeeds. A nightly reconcile job repairs any drift between the two.
+    - Before the vectors change, the record is saved with no status. Without that, a changed page that was cut off half-way would still say `indexed`, with vectors that don't match its record. If the page then changed back, it would be skipped as unchanged and never repaired.
 7. **Expiry.** A nightly job deletes vectors with `published_at < as_of − 1 month` from Qdrant and drops the matching weekly partitions in Postgres.
 8. **Swappable.** Both stores sit behind interfaces (`VectorStore`, `SourceRecordStore`). One set of contract tests runs against every implementation: the in-memory fake, Qdrant, and any later one (pgvector, Pinecone). Adding a store means writing one class and passing those tests.
 
@@ -176,7 +181,7 @@ The free checks come first, then the cheap ones, then the paid steps.
    checks.after_enrich not_article · flag:injection · stale (LLM date) · rejected:undated
 5. Chunk + embed   ~800-token chunks (max 15) + one title+summary embedding per source
 6. Group           near-duplicates → cluster_id, is_primary
-7. Store           upsert into Qdrant → mark the source indexed in Postgres (only after the upsert)
+7. Store           save the record with no status → upsert into Qdrant → mark the source indexed in Postgres
 
 Separate nightly jobs: expiry (as_of − 1 month), reconcile Postgres ↔ Qdrant, retry failed sources
 ```

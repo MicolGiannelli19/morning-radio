@@ -56,7 +56,7 @@ When a line could be either, it stays: leftover clutter costs a few tokens, text
 - **Links:** only `http` and `https` links stay links. Any other becomes plain text.
 - **Site rules:** a site whose clutter these rules miss can have its own, by domain. They are part of the `cleaner_version` on each record.
 
-- **Skip:** same URL and same hash as last time means nothing changed, so the source is `skipped` at no cost. A changed hash means the new version replaces the old one. If one URL arrives twice in a run, the longer cleaned text wins.
+- **Skip:** same URL and same hash as last time means nothing changed, so the source is `skipped` at no cost, unless the last run was cut off before it finished with it. A changed hash means the new version replaces the old one. If one URL arrives twice in a run, the longer cleaned text wins.
 - **Checks (`after_clean`):** too little text left (paywalls, menus, 404 pages), and moderation, which rejects or flags.
 
 ### 3. Date by rules
@@ -93,7 +93,9 @@ The same story on many sites is grouped so it can't fill a briefing on its own. 
 
 _In pictures: [6_7_group_and_store.ipynb](../../rag/notebooks/index/6_7_group_and_store.ipynb)_
 
-The vectors are written to the vector store first, as upserts with stable ids, so a re-run is harmless. Only then is the Source record marked `indexed` in Postgres, which is the source of truth ([ADR 0001](../adr/0001-postgres-records-qdrant-vectors.md)). Both stores sit behind interfaces, `SourceRecordStore` and `VectorStore`, with contract tests that every implementation must pass. Each vector carries the fields searches filter on: `source_id`, `published_at`, `regions`, `language`, `cluster_id`, `is_primary`, `flagged` and `embedding_model`.
+The Source record is saved in Postgres with no status yet. Then its vectors are written to the vector store, as upserts with stable ids, so a re-run is harmless. Only then is the record marked `indexed`. If a run is cut off between the two, the record still has no status, so the next run doesn't skip the source as unchanged: it does it again. Postgres is the source of truth ([ADR 0001](../adr/0001-postgres-records-qdrant-vectors.md)). Both stores sit behind interfaces, `SourceRecordStore` and `VectorStore`, with contract tests that every implementation must pass. Each vector carries the fields searches filter on: `source_id`, `published_at`, `regions`, `language`, `cluster_id`, `is_primary`, `flagged` and `embedding_model`. A search gives the most similar vectors of one embedding model, published inside a window and, if asked, about certain regions. It never finds undated or flagged ones.
+
+- **Filed by week:** Source records are partitioned by published week, and a week's partition is made when a source first needs it. Undated sources have a partition of their own, and expire by `first_seen_at`, the as-of date of the run that first loaded them.
 
 ## Where each source ends up
 

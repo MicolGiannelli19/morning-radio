@@ -30,5 +30,11 @@ def test_no_texts_means_no_vectors() -> None:
     assert FakeEmbedder().embed([]) == []
 
 
+def test_the_embedder_says_how_long_its_vectors_are() -> None:
+    embedder: Embedder = FakeEmbedder(dimensions=16)
+    [vector] = embedder.embed(["hello"])
+    assert embedder.dimensions == len(vector)
+
+
 def test_the_embedder_names_its_model_for_the_record() -> None:
     assert FakeEmbedder(dimensions=8).model == "fake-embedding-8"
