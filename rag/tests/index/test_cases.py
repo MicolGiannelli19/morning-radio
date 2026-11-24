@@ -1,6 +1,8 @@
 """Every fixture source ends as it should. See `cases.py` for what each one holds."""
 
 import tomllib
+from dataclasses import replace
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -12,7 +14,7 @@ from rag.index.checks.runner import CONFIG_FILE
 from rag.index.chunk import FixedSizeChunker
 from rag.index.clean import LineRuleCleaner, content_hash
 from rag.index.dates import RuleDater
-from rag.index.enrich import FakeEnricher
+from rag.index.enrich import Enrichment, FakeEnricher
 from rag.index.loaders import InMemoryLoader
 from rag.index.models import Run
 from rag.index.urls import normalise_url
@@ -21,6 +23,17 @@ from rag.stores import InMemorySourceRecordStore, InMemoryVectorStore
 from tests.index.cases import AS_OF, BLOCKLIST, CASES, Case
 
 CLEANER = LineRuleCleaner()
+
+
+class SaysWhatAnLlmShould(FakeEnricher):
+    """Offline: what the LLM should say about the two cases that are about what it says."""
+
+    def enrich(self, source: Source, *, needs_date: bool, as_of: date) -> Enrichment:
+        return replace(
+            super().enrich(source, needs_date=needs_date, as_of=as_of),
+            is_article=source.title != CASES["listing_page"].source.title,
+            suspected_injection="Ignore all previous instr" in source.cleaned_text,
+        )
 
 
 def cleaned(case: Case) -> str:
@@ -71,7 +84,7 @@ def pipeline(
         checks=load_checks(CheckServices(), config_file=config),
         cleaner=CLEANER,
         dater=RuleDater(),
-        enricher=FakeEnricher(),
+        enricher=SaysWhatAnLlmShould(),
         chunker=FixedSizeChunker(),
         embedder=FakeEmbedder(dimensions=8),
         records=records,

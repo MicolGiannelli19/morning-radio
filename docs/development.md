@@ -19,7 +19,7 @@ make demo BACKEND_PORT=8011 FRONTEND_PORT=5183
 
 ## What the demo keeps
 
-The demo is kept apart from everything else: its profiles, briefings and run records are in `demo-data/` (git-ignored), and its index is in its own Compose project, `morning-brief-demo` (ports 5443 and 6343). Embedding the sample is paid for once, because later runs skip what is unchanged, and each run writes both briefings again. `make demo-clean` deletes the demo, which is also needed after running it without a key.
+The demo is kept apart from everything else: its profiles, briefings and run records are in `demo-data/` (git-ignored), and its index is in its own Compose project, `morning-brief-demo` (ports 5443 and 6343). Enriching and embedding the sample is paid for once, because later runs skip what is unchanged, and each run writes both briefings again. `make demo-clean` deletes the demo, which is also needed after running it without a key, or to enrich sources that were indexed before the enricher was real.
 
 To reopen the app without writing the briefings again:
 
@@ -66,7 +66,7 @@ cd frontend && npm ci && VITE_API_URL=http://127.0.0.1:8000 npm run dev -- --por
 | `APP_DATA_DIR` | `.env` or environment, RAG pipeline | `backend/data` | The same folder, as `brief` sees it. It reads profiles from it, and saves briefings and run records in it |
 | `INDEX_DATABASE_URL`, `QDRANT_URL` | `.env` or environment, RAG pipeline | none | The index's Postgres and Qdrant. Set both, or neither for in-memory stores that forget everything after a run |
 | `QDRANT_API_KEY`, `QDRANT_COLLECTION` | `.env` or environment, RAG pipeline | none, `index` | For a Qdrant that needs a key, and the collection to use in it |
-| `OPENAI_API_KEY` | `.env` or environment, RAG pipeline | none | With the index's stores set, `brief index` embeds with it and `brief generate` writes with it. Both are paid for. Without it, offline stand-ins |
+| `OPENAI_API_KEY` | `.env` or environment, RAG pipeline | none | With the index's stores set, `brief index` enriches and embeds with it and `brief generate` writes with it. All are paid for. Without it, offline stand-ins |
 
 Copy [.env.example](../.env.example) to `.env` in the repo root. Put one `KEY=value` per line: a bare key with no name can't be read, and the backend logs `python-dotenv could not parse statement`. `.env` is git-ignored, so it won't be committed.
 

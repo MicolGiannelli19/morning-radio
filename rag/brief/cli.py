@@ -43,7 +43,7 @@ from rag.index.checks import CheckServices, load_checks
 from rag.index.chunk import FixedSizeChunker
 from rag.index.clean import LineRuleCleaner
 from rag.index.dates import RuleDater
-from rag.index.enrich import FakeEnricher
+from rag.index.enrich import Enricher, FakeEnricher, OpenAIEnricher
 from rag.index.loaders import JsonFileLoader
 from rag.index.models import Run
 from rag.index.runs import InMemoryRunStore, PostgresRunStore, RunStore
@@ -83,6 +83,12 @@ def _embedder() -> Embedder:
     return OpenAIEmbedder(api_key=api_key)
 
 
+def _enricher() -> Enricher:
+    if (api_key := settings.OPENAI_API_KEY) is None:
+        return FakeEnricher()
+    return OpenAIEnricher(api_key=api_key)
+
+
 def _writer() -> Writer:
     if (api_key := settings.OPENAI_API_KEY) is None:
         return FakeWriter()
@@ -93,19 +99,20 @@ def stand_in_index_pipeline(
     records: SourceRecordStore | None = None,
     vectors: VectorStore | None = None,
     embedder: Embedder | None = None,
+    enricher: Enricher | None = None,
 ) -> IndexPipeline:
     """The real checks, cleaner and dater, with stand-ins for the rest, fully offline.
 
     Each later Index issue swaps one of these for the real component. Without
     stores, in-memory ones are used, and they forget everything when the process
-    ends. The embedder is a stand-in too, unless one is given.
+    ends. The embedder and the enricher are stand-ins too, unless they are given.
     """
     return IndexPipeline(
         # No Web Risk key yet, so the reputation check records itself as skipped.
         checks=load_checks(CheckServices()),
         cleaner=LineRuleCleaner(),
         dater=RuleDater(),
-        enricher=FakeEnricher(),
+        enricher=enricher or FakeEnricher(),
         chunker=FixedSizeChunker(),
         embedder=embedder or FakeEmbedder(),
         records=records or InMemorySourceRecordStore(),
@@ -347,7 +354,7 @@ def main(
         records = PostgresSourceRecordStore(connection)
         if generating:
             return _generate(args, generate_pipeline(records, vectors))
-        pipeline = stand_in_index_pipeline(records, vectors, _embedder())
+        pipeline = stand_in_index_pipeline(records, vectors, _embedder(), _enricher())
         return _index(args, pipeline, PostgresRunStore(connection))
 
 

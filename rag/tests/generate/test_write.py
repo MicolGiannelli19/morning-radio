@@ -5,7 +5,6 @@ Add a new writer to the fixture's params. The OpenAI one talks to a made-up serv
 
 import json
 from collections.abc import Callable
-from typing import Any
 
 import httpx
 import pytest
@@ -14,6 +13,7 @@ from pydantic import SecretStr
 from rag.generate.models import Draft, DraftItem, DraftSection
 from rag.generate.write import FakeWriter, OpenAIWriter, Writer
 from tests.generate.made_up import AS_OF, PROFILE, retrieved
+from tests.made_up_openai import answer, said
 
 TELEMEDICINE, PRICING = PROFILE.interests
 SOURCES = [retrieved("a"), retrieved("b")]
@@ -25,32 +25,6 @@ WRITTEN = {
         }
     ]
 }
-
-
-def answer(content: dict[str, Any], status: str = "completed") -> httpx.Response:
-    message = {
-        "type": "message",
-        "id": "msg_1",
-        "role": "assistant",
-        "status": status,
-        "content": [content],
-    }
-    body = {
-        "id": "resp_1",
-        "object": "response",
-        "created_at": 1746489600,
-        "model": "gpt-5.6-luna",
-        "status": status,
-        "output": [message],
-        "parallel_tool_calls": True,
-        "tool_choice": "auto",
-        "tools": [],
-    }
-    return httpx.Response(200, json=body)
-
-
-def said(text: str) -> httpx.Response:
-    return answer({"type": "output_text", "text": text, "annotations": []})
 
 
 def openai_writer(

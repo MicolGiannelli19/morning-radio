@@ -29,3 +29,14 @@ min_letters = 300
 enabled = true
 # The longest window a briefing can have. Expiry deletes whatever is older.
 max_age_months = 1
+
+[not_article]
+enabled = true
+
+[stale_llm_date]
+enabled = true
+# The same as stale_on_arrival.
+max_age_months = 1
+
+[suspected_injection]
+enabled = true

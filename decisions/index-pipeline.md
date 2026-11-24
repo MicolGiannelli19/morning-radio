@@ -115,7 +115,9 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 
 ### Enrichment
 
-18. **One structured LLM call per source** (`gpt-5.6-luna`), only for sources that passed every earlier check. It returns: a 2–3 sentence summary in English, regions, topics, `is_article`, `language`, `suspected_injection`, and a date with its quote when the rules found none. Direct calls use LangChain's `ChatOpenAI` with `store=False`, so the Responses API doesn't store them. The enricher takes a bounded group of sources, so calls can run in parallel under a limit.
+18. **One structured LLM call per source** (`gpt-5.6-luna`), only for sources that passed every earlier check. It returns: a 2–3 sentence summary in English, regions, topics, `is_article`, `language`, `suspected_injection`, and a date with its quote when the rules found none. Direct calls use LangChain's `ChatOpenAI` with `store=False`, so the Responses API doesn't store them. The enricher takes one source, and the pipeline calls it for a few at once (8). It is sent at most the first 20,000 characters.
+    - **A call that fails after the client's retries** ends the source as `failed:enrichment_failed`. Nothing is saved, so the next run tries it again.
+    - **Not built yet:** regions, topics, language and titles. The first two stay empty, and the language is always `en`.
 19. **Regions are ISO 3166 country codes plus `EU` and `GLOBAL`**, and a source can have several. A profile's location is mapped to the same codes (London → `GB`).
 20. **Non-English sources are kept.** The summary is written in English, and the language is recorded. A config switch can reject them if quality suffers.
 21. **Batch API with a deadline.** Enrichment is submitted to the Batch API as early as possible, and anything not back by a configured deadline (for example 04:00) is sent as direct calls, so the morning briefings never wait. The demo and development use direct calls. Both sit behind the `Enricher` interface. Batch uses the OpenAI SDK, since LangChain doesn't wrap the Batch API, and needs separate submit and collect steps.
@@ -153,7 +155,8 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 | Moderation: categories news legitimately covers, such as violence or self-harm statistics | `after_clean` | flag |
 | `stale_on_arrival`: dated by rules as older than `as_of − 1 month` | `after_date` | reject |
 | `not_article`: listing and index pages | `after_enrich` | reject |
-| `undated`: no date from any method | `after_enrich` | reject |
+| `stale_llm_date`: dated by the LLM as older than `as_of − 1 month` | `after_enrich` | reject as `stale_on_arrival` |
+| `undated`: no date from any method. Not built yet: these are indexed, and searches leave them out | `after_enrich` | reject |
 | `suspected_injection`: the page contains instructions aimed at an LLM | `after_enrich` | flag |
 
 Links inside the cleaned text that use any scheme other than `http`/`https` (the sample has `javascript:` links) are replaced by their text during cleaning. Moderation scores are stored so thresholds can be tuned on the dashboard. Web Risk needs a paid key (the free Safe Browsing Lookup API is for non-commercial use only). With no key configured, the check records itself as skipped instead of failing. Before a real Web Risk client is added, `url_reputation` must move after the unchanged-page skip or cache its answers: at `on_load` it runs on every source in every run, so unchanged pages would be paid for each time. Virus scanning is not needed here, because Index only handles text it never runs or opens. It belongs to the Collect pipeline once that downloads files such as PDFs.
