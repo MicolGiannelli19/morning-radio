@@ -32,7 +32,7 @@ Options considered:
 | Searching Qdrant | `qdrant-client`, behind `VectorStore.search`: our filters are Qdrant's own, and LangChain's store would embed the query again. Decided with the stores (MIC-32) |
 | Cleaning, dating, checks, source records, citation validator | Our own code |
 
-- **The enricher takes a bounded group of sources,** not one at a time, so calls can run in parallel under a limit. The embedder is called for a group too. The Batch API takes hours, so it also needs separate submit and collect steps (MIC-43).
+- **The enricher takes one source,** and the pipeline calls it from a few threads at once for a bounded group of sources, so calls run in parallel under a limit. The embedder takes a group of texts. The Batch API takes hours, so it needs separate submit and collect steps (MIC-43), and may need an interface that takes a group.
 - **LangSmith tracing is forced off in `brief`.** Traces would send prompts and user profiles to another service. An explicit setting may turn it on for sample data only.
 - **Every LLM call sets `store=False`,** because the Responses API otherwise stores responses. OpenAI may still keep its own abuse-monitoring logs for a limited time, and Batch API files stay until deleted.
 - **Only the focused packages** (`langchain-core`, `langchain-openai`, `langchain-text-splitters`) are added, with pinned ranges, and each when its stage is built. LangGraph is left out: Index is a fixed sequence of steps.
@@ -56,4 +56,4 @@ Real model quality, real cost, and the full test suite with LangChain installed 
 - Less code to write and maintain, and a different provider is mostly a different LangChain class.
 - More dependencies, and their API changes reach us. They stay contained in the implementations.
 - A boundary test comes with the first LangChain dependency: no LangChain import in `models.py`. Design review (R1) checks the interfaces.
-- The `Enricher` interface changes to take a group in MIC-40, before its real implementation.
+- An `Enricher` must be safe to call from several threads at once. It was first going to take a group of sources: one source at a time kept the interface as it was.

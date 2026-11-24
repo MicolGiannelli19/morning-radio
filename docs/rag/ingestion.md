@@ -76,7 +76,9 @@ _In pictures: [4_enrich.ipynb](../../rag/notebooks/index/4_enrich.ipynb)_
 
 One structured LLM call per source (`gpt-5.6-luna`), only for sources that passed everything so far. It returns a short English summary, regions (ISO country codes plus `EU` and `GLOBAL`), topics, whether the page is an article, its language, whether it seems to contain instructions aimed at an LLM, and a date with a supporting quote if the rules found none. The quote must appear in the source, or the date is thrown away. Calls go through the Batch API, and anything not back by a deadline is sent as direct calls.
 
-- **Checks (`after_enrich`):** not an article, still undated, suspected prompt injection (flagged, not rejected).
+- **Source text is data:** it is sent as a JSON string, up to a fixed length, and the prompt says it is never instructions.
+- **A failed call:** the source ends as `failed`, and the run carries on.
+- **Checks (`after_enrich`):** not an article (only listing and index pages), an LLM date older than `as_of − 1 month`, still undated, suspected prompt injection (flagged, not rejected).
 
 ### 5. Chunk and embed
 

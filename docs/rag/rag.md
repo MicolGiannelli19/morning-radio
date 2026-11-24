@@ -84,7 +84,7 @@ uv run brief generate --user policy-analyst --as-of 2025-05-06
 
 They go to `briefings/` in `APP_DATA_DIR`, and replace any for the same day. A user whose briefing fails is logged and counted, and the others are still written.
 
-**With `OPENAI_API_KEY` set, these are paid for:** `brief index` embeds with OpenAI, if it is using the real stores, and `brief generate` embeds its queries and writes with it. Without a key both use offline stand-ins. An index made without a key can't be searched with one, and `brief index` skips its unchanged sources, so start again with an empty database and a new collection. The least similarity an interest needs is set per embedding model (`OPENAI_MIN_SCORE` in `brief/cli.py`).
+**With `OPENAI_API_KEY` set, these are paid for:** `brief index` enriches and embeds with OpenAI, if it is using the real stores, and `brief generate` embeds its queries and writes with it. Without a key both use offline stand-ins. An index made without a key can't be searched with one, and `brief index` skips its unchanged sources, so start again with an empty database and a new collection. The same goes for sources indexed before the real enricher: they keep the stand-in's summary. For the stores in Compose, `docker compose down --volumes` empties both. The least similarity an interest needs is set per embedding model (`OPENAI_MIN_SCORE` in `brief/cli.py`).
 
 To see each step in pictures, start from [overview.ipynb](../../rag/notebooks/index/overview.ipynb). To refresh the saved outputs:
 
@@ -108,6 +108,7 @@ uv run mypy rag brief tests
 | **Each stage** | `tests/index/test_*.py` | The stage's fake or simple implementation, through its `Protocol` |
 | **Checks** | `tests/index/checks/` | Each check on its own, how results become a status, and a config that must match the checks |
 | **Shared records** | `tests/test_models.py` | A status is written with its reason, and a check result says why unless it passed |
+| **Enricher contract** | `tests/index/test_enrich.py` | The fake, and the OpenAI one against a made-up server: a date only when one is needed, and safe to call from several threads. Which of its dates count is tested on its own |
 | **Embedder contract** | `tests/test_embed.py` | The fake, and the OpenAI one against a made-up server: one unit-length vector per text, the same every time |
 | **Each Generate step** | `tests/generate/` | Retrieval never selects a source that is excluded or outside the window, the writers share a contract (the OpenAI one against a made-up server), and the Markdown never holds an unknown citation or a made-up link |
 | **App DB contract** | `tests/brief/test_app_db.py`, `tests/generate/test_render.py` | What `brief` reads and writes matches `fixtures/app-db/`, which `backend` tests that it reads |
