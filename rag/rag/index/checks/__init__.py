@@ -7,7 +7,7 @@ dates) registered with `@registry.register` and give it an entry in
 """
 
 # Importing a module of checks is what registers them.
-from rag.index.checks import after_clean, after_date, on_load
+from rag.index.checks import after_clean, after_date, after_enrich, on_load
 from rag.index.checks.base import (
     AsOfCheck,
     Check,
@@ -40,6 +40,7 @@ __all__ = [
     "Registry",
     "after_clean",
     "after_date",
+    "after_enrich",
     "load_checks",
     "on_load",
     "registry",

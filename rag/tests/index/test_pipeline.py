@@ -1,9 +1,10 @@
 import logging
-from collections.abc import Sequence
+import threading
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
-from typing import get_args
+from typing import Any, get_args
 
 import pytest
 
@@ -30,7 +31,8 @@ from rag.index.clean import (
 from rag.index.dates import RuleDater
 from rag.index.enrich import Enricher, Enrichment, FakeEnricher
 from rag.index.loaders import InMemoryLoader, JsonFileLoader
-from rag.index.models import RawSource
+from rag.index.models import RawSource, Run
+from rag.index.pipeline import ENRICH_AT_ONCE
 from rag.models import INDEXED, CheckResult, Source, Status
 from rag.stores import InMemorySourceRecordStore, InMemoryVectorStore
 
@@ -744,7 +746,7 @@ def test_a_source_older_than_the_window_never_reaches_the_enricher(
         load_checks(CheckServices()), records, vectors, enricher=enricher
     ).run(InMemoryLoader(sources), as_of=AS_OF)
 
-    assert enricher.enriched == [fresh, undated]
+    assert sorted(enricher.enriched) == [fresh, undated]
     assert run.counts.statuses == {"indexed": 2, "rejected:stale_on_arrival": 1}
     assert run.counts.dated_by == {"url": 2, "undated": 1}
     saved = records.get_by_url(stale)
@@ -775,3 +777,194 @@ def test_a_source_records_which_rule_dated_it(
         (date(2025, 5, 3), "text"),
         (None, None),
     ]
+
+
+# What the enricher says. This one is told what to say about each URL.
+
+
+class ToldWhatToSay(FakeEnricher):
+    prompt_version = "told-1"
+
+    def __init__(self, says: Mapping[str, Mapping[str, Any]] | None = None) -> None:
+        self._says = says or {}
+
+    def enrich(self, source: Source, *, needs_date: bool, as_of: date) -> Enrichment:
+        enrichment = super().enrich(source, needs_date=needs_date, as_of=as_of)
+        return replace(enrichment, **self._says.get(source.url, {}))
+
+
+def enrich_one(
+    records: InMemorySourceRecordStore,
+    vectors: InMemoryVectorStore,
+    says: Mapping[str, Any],
+    *,
+    url: str = URL,
+    text: str = f"The page says Friday 2 May 2025. {BODY}",
+) -> tuple[Run, Source]:
+    """Index one page with the real checks, and give what was saved."""
+    run = pipeline_with(
+        load_checks(CheckServices()),
+        records,
+        vectors,
+        enricher=ToldWhatToSay({url: says}),
+    ).run(InMemoryLoader([raw("a", url, text)]), as_of=AS_OF)
+    saved = records.get_by_url(url)
+    assert saved is not None
+    return run, saved
+
+
+def test_the_llm_dates_a_source_the_rules_could_not(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    run, saved = enrich_one(
+        records,
+        vectors,
+        {"published_at": date(2025, 5, 2), "date_quote": "Friday 2 May 2025"},
+    )
+
+    assert (saved.published_at, saved.date_method) == (date(2025, 5, 2), "llm")
+    assert saved.status == INDEXED
+    assert saved.enrich_prompt_version == "told-1"
+    assert run.counts.dated_by == {"llm": 1}
+    assert {v.published_at for v in vectors.vectors_for(saved.id)} == {date(2025, 5, 2)}
+
+
+@pytest.mark.parametrize(
+    ("published_at", "quote"),
+    [
+        (date(2025, 5, 2), "Published 2 May 2025"),
+        (date(2025, 5, 2), None),
+        (date(2025, 5, 7), "Friday 2 May 2025"),
+    ],
+    ids=["a quote not in the text", "no quote", "a date after the as-of date"],
+)
+def test_an_llm_date_that_does_not_count_leaves_the_source_undated(
+    records: InMemorySourceRecordStore,
+    vectors: InMemoryVectorStore,
+    published_at: date,
+    quote: str | None,
+) -> None:
+    run, saved = enrich_one(
+        records, vectors, {"published_at": published_at, "date_quote": quote}
+    )
+
+    assert (saved.published_at, saved.date_method) == (None, None)
+    assert saved.status == INDEXED
+    assert run.counts.dated_by == {"undated": 1}
+
+
+def test_an_llm_date_before_the_window_is_rejected(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    run, saved = enrich_one(
+        records,
+        vectors,
+        {"published_at": date(2025, 4, 5), "date_quote": "The page says"},
+    )
+
+    assert saved.status == Status("rejected", "stale_on_arrival")
+    assert saved.date_method == "llm"
+    assert vectors.vectors_for(saved.id) == []
+    assert run.counts.dated_by == {"llm": 1}
+
+
+def test_the_date_the_rules_found_is_never_replaced(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    _, saved = enrich_one(
+        records,
+        vectors,
+        {"published_at": date(2025, 5, 2), "date_quote": "Friday 2 May 2025"},
+        url="https://example.com/2025/05/04/a",
+    )
+
+    assert (saved.published_at, saved.date_method) == (date(2025, 5, 4), "url")
+
+
+class FailsFor(FakeEnricher):
+    def __init__(self, url: str) -> None:
+        self._url = url
+
+    def enrich(self, source: Source, *, needs_date: bool, as_of: date) -> Enrichment:
+        if source.url == self._url:
+            raise TimeoutError(f"no answer about {source.cleaned_text}")
+        return super().enrich(source, needs_date=needs_date, as_of=as_of)
+
+
+def test_a_source_that_could_not_be_enriched_fails_and_the_others_are_indexed(
+    records: InMemorySourceRecordStore,
+    vectors: InMemoryVectorStore,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    sources = [raw(str(n), f"https://example.com/{n}", BODY) for n in range(20)]
+    bad = sources[3].url
+    checks = load_checks(CheckServices())
+
+    run = pipeline_with(checks, records, vectors, enricher=FailsFor(bad)).run(
+        InMemoryLoader(sources), as_of=AS_OF
+    )
+
+    assert run.counts.loaded == 20
+    assert run.counts.statuses == {"failed:enrichment_failed": 1, "indexed": 19}
+    assert run.counts.dated_by == {"undated": 20}
+    assert records.get_by_url(bad) is None
+    assert f"{bad} was not enriched: TimeoutError" in caplog.text
+    assert BODY not in caplog.text
+
+    again = pipeline_with(checks, records, vectors).run(
+        InMemoryLoader(sources), as_of=AS_OF
+    )
+    assert again.counts.statuses == {"indexed": 1, "skipped": 19}
+
+
+def test_a_page_whose_new_version_could_not_be_enriched_keeps_its_old_one(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    _, before = enrich_one(records, vectors, {})
+    vectors_before = vectors.vectors_for(before.id)
+
+    pipeline_with(
+        load_checks(CheckServices()), records, vectors, enricher=FailsFor(URL)
+    ).run(InMemoryLoader([raw("b", URL, f"New. {BODY}")]), as_of=AS_OF)
+
+    assert records.get_by_url(URL) == before
+    assert vectors.vectors_for(before.id) == vectors_before
+
+
+class WaitsForCompany(FakeEnricher):
+    """Answers only once eight sources are being read, and knows the most there were."""
+
+    def __init__(self) -> None:
+        self._together = threading.Barrier(ENRICH_AT_ONCE, timeout=10)
+        self._lock = threading.Lock()
+        self._now = 0
+        self.most = 0
+
+    def enrich(self, source: Source, *, needs_date: bool, as_of: date) -> Enrichment:
+        with self._lock:
+            self._now += 1
+            self.most = max(self.most, self._now)
+        self._together.wait()
+        with self._lock:
+            self._now -= 1
+        return super().enrich(source, needs_date=needs_date, as_of=as_of)
+
+
+def test_sources_are_enriched_at_the_same_time_up_to_the_limit(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    enricher = WaitsForCompany()
+    sources = [
+        raw(str(n), f"https://example.com/{n}", f"{n}. {BODY}")
+        for n in range(2 * ENRICH_AT_ONCE)
+    ]
+
+    run = pipeline_with(PassEverything(), records, vectors, enricher=enricher).run(
+        InMemoryLoader(sources), as_of=AS_OF
+    )
+
+    assert run.counts.statuses == {"indexed": 2 * ENRICH_AT_ONCE}
+    assert enricher.most == ENRICH_AT_ONCE
+    for n, source in enumerate(sources):  # Each got its own answer.
+        saved = records.get_by_url(source.url)
+        assert saved is not None and saved.summary.startswith(f"{n}. ")

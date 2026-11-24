@@ -19,7 +19,11 @@ WEB = {"app", "fastapi", "starlette"}
 DATABASE_CLIENTS = {"psycopg", "qdrant_client"}
 STORE_IMPLEMENTATIONS = {"rag/postgres.py", "rag/qdrant.py", "rag/index/runs.py"}
 LANGCHAIN = {"langchain_core", "langchain_openai", "langsmith"}
-LANGCHAIN_IMPLEMENTATIONS = {"rag/openai.py", "rag/generate/write.py"}
+LANGCHAIN_IMPLEMENTATIONS = {
+    "rag/openai.py",
+    "rag/generate/write.py",
+    "rag/index/enrich.py",
+}
 
 
 def imported_roots(path: Path) -> set[str]:
