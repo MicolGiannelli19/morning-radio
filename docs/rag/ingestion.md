@@ -63,9 +63,12 @@ When a line could be either, it stays: leftover clutter costs a few tokens, text
 
 _In pictures: [3_date.ipynb](../../rag/notebooks/index/3_date.ipynb)_
 
-The published date comes from the first rule that finds one: the loader's `published_at`, then the URL, then a pattern near the top of the text. The method is recorded with the date. A date is never guessed.
+The published date comes from the first rule that finds one: the loader's `published_at`, then the URL, then a pattern near the top of the text. The method is recorded with the date. A date is never guessed and never after the as-of date. A wrong date is worse than none, because the LLM reads what the rules leave undated.
 
-- **Gate:** a source older than `as_of − 1 month` is rejected here as `stale_on_arrival`, before the paid step.
+- **URL:** a full date in the path. A year and month have no day, so they don't count.
+- **Text:** a line near the top that gives nothing but a date, or the place and date that open a press release. A date labelled as published wins. Without a label, lines that give different dates cancel out.
+- **Month only:** not a published date, because a day would be made up.
+- **Check (`after_date`):** a source older than `as_of − 1 month` is rejected as `stale_on_arrival`, before the paid step. A source with no date carries on to the LLM.
 
 ### 4. Enrich
 

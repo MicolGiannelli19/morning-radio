@@ -111,7 +111,17 @@ What I did, in order, and why. The detail is in the linked documents.
 - Measured old against new on the sample: characters kept 69.8% → 69.9%, `extraction_failed` 3 → 2, 316 lines back and **none lost**. Read them by eye: mostly wrapped PDF text and footnotes, plus about 15 lines of UI chrome ("Loading...", "Apply now!") that MIC-45 can judge.
 - Reviewed the result against the ticket again and found three of my own mistakes: "our" and "us" counted as a banner's voice, though news about a banner uses them too; a short "Menu:" was dropped but still rescued the menu under it; and the docs claimed bylines still go when one ending in a full stop now stays. Fixed the first two, corrected the third.
 
+## 14. Dating and the stale gate (MIC-37)
+
+- Printed every date near the top of all 273 sources before writing a rule. Most of the wrong ones were updates, events, lists of other pages, or today's date in a page header.
+- So I chose precision over coverage: the LLM reads what the rules leave undated, but nothing corrects a wrong date. A line counts only if a date is all it gives, and unlabelled lines that disagree cancel out.
+- Result on the sample: 32 by URL, 103 by text, 138 left for the LLM (the 17 PDFs: 3, 3 and 11). Where URL and text both date a source (21), they agree. Read all 103 by eye: two are doubtful, a home page showing today's date and a hearing dated by the day it takes place.
+- The skeleton's URL rule got one wrong: `/2025/04/04-02-2025-...` is 2 April, not 4 April.
+- A month with no day is not a date. It costs a few PDFs, and keeps every window filter simple (decision 15).
+- The stale gate is a check, as ADR 0003 asks, so it needed a fourth hook (`after_date`) and the as-of date passed to the checks. It rejects 47 sources before they are paid for.
+- Two of MIC-34's expected failures turned into passes by themselves, which is what they were for.
+
 ## Next
 
-- Dating (MIC-37), enrichment and embeddings, with the real stores (MIC-32) alongside. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
+- Enrichment and embeddings, with the real stores (MIC-32) alongside. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
 - The Generate pipeline, the App DB and the evaluation dashboard. Generate starts with a search method on `VectorStore`, with contract tests.

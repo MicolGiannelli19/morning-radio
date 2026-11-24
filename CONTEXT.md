@@ -49,7 +49,7 @@ The earliest source in a story, and the one a briefing cites for it.
 _Avoid_: canonical source, main source
 
 **Published date**:
-The date a source was first published, taken from the page itself and never guessed.
+The date a source was first published, taken from the page itself and never guessed. A month without a day isn't one.
 _Avoid_: date, timestamp, created date
 
 **Undated source**:
