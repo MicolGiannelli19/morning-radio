@@ -78,7 +78,7 @@ uv run mypy rag brief tests
 | **Store contract**: every implementation behaves the same | `tests/test_stores.py` | The same tests run against every implementation, through parametrised fixtures. A real store joins the params |
 | **Fixture sources**: one per thing a source can be | `tests/index/test_cases.py` | Each source in `fixtures/index/cases.json` is cleaned as expected and ends with its status and date. What a stage that isn't built decides is a strict expected failure |
 | **The whole sample** | `tests/index/test_sample.py` | Duplicate URLs, a second run, and the hardest PDFs. Skipped where `sample-data/` is missing, as in CI |
-| **The whole Index run** | `tests/index/test_pipeline.py` | Every stage's stand-in over `tests/fixtures/index/sources_small.json`: counts, statuses, and running twice |
+| **The whole Index run** | `tests/index/test_pipeline.py` | Every stage's stand-in over `tests/fixtures/index/sources_small.json`: counts, statuses, running twice, and running again with a new cleaner version |
 | **The command** | `tests/brief/test_cli.py` | `main()` with arguments: printed counts, the saved run record, and each clock option |
 | **Notebooks** | `tests/test_notebooks.py` | Each notebook runs, and its saved values are current. Pixels aren't compared |
 | **Boundaries** | `tests/test_boundaries.py` | The `rag` package never imports `brief`, and nothing imports the app or a web framework |

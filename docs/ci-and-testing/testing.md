@@ -34,7 +34,7 @@ cd frontend && npm test && npm run build      # build also type-checks
 | Wiring and seed data | `test_me.py`, `test_store.py` | The real file stores serve the seed data, and the seed data is valid |
 | Settings | `backend/tests/test_config.py` | `.env` is read from the repo root wherever the server starts |
 | Docs | `backend/tests/test_data_model_doc.py` | `docs/data-model.md` matches the models, and every model has a docstring |
-| Index stages | `rag/tests/index/` | Each stage through its interface, and a whole run over a small sources file: counts, statuses, running twice |
+| Index stages | `rag/tests/index/` | Each stage through its interface, and a whole run over a small sources file: counts, statuses, running twice, and running again with a new cleaner version |
 | Fixture sources | `rag/tests/index/test_cases.py` | Each source in `fixtures/index/cases.json` is cleaned as expected and ends with its status and date |
 | Whole sample | `rag/tests/index/test_sample.py` | Duplicate URLs, a second run, and the hardest PDFs. Skipped where `sample-data/` is missing, as in CI |
 | Source checks | `rag/tests/index/checks/` | Each check on its own, how results become a status, and that `checks.toml` matches the checks |
