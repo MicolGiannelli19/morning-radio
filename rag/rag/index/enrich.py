@@ -31,11 +31,7 @@ class Enricher(Protocol):
     prompt_version: str
 
     def enrich(self, source: Source, *, needs_date: bool, as_of: date) -> Enrichment:
-        """Read one source. A date is only asked for when `needs_date`, and never after `as_of`.
-
-        Raises `StageFailure` (`failures.py`) if it can't: the source is tried
-        again in a later run.
-        """
+        """Read one source. A date is only asked for when `needs_date`, and never after `as_of`."""
         ...
 
 

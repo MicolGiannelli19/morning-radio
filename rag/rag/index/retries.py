@@ -7,9 +7,9 @@ left alone until whatever broke is fixed and someone runs
 `brief index --retry-dead`.
 
 A failed source is kept here with the version that failed, apart from the Source
-records, for two reasons. A failure says nothing about the page, so what is
-already saved about it doesn't change. And the loader gives each run only what
-is new, so a version that isn't kept would never be seen again.
+records, for two reasons. A failure decides nothing about the page, so it has no
+place in the record of the version that is indexed. And the loader gives each run
+only what is new, so a version that isn't kept would never be seen again.
 
 Retries within a single call belong to the component making it (ADR 0007).
 """
@@ -35,8 +35,8 @@ class FailedSource:
     """Why the last one failed: a `FailureReason`, or the reason a check gave."""
     retry_after: date | None
     """The earliest as-of date that may try again, or None when no attempt is left."""
-    first_failed_on: date
-    """The as-of date of the first failed attempt, which the source expires by."""
+    loaded_on: date
+    """The as-of date `raw` was first loaded on, which the source expires by."""
 
     @property
     def status(self) -> Status:
@@ -69,13 +69,16 @@ class RetryPolicy:
         """What to keep after one more failed attempt, on this version of the source."""
         attempts = (previous.attempts if previous is not None else 0) + 1
         delay = timedelta(days=self.first_delay_days * 2 ** (attempts - 1))
+        loaded_on = as_of
+        if previous is not None and previous.raw == raw:
+            loaded_on = previous.loaded_on
         return FailedSource(
             source_id=source_id,
             raw=raw,
             attempts=attempts,
             reason=reason,
             retry_after=None if attempts >= self.max_attempts else as_of + delay,
-            first_failed_on=previous.first_failed_on if previous is not None else as_of,
+            loaded_on=loaded_on,
         )
 
 
@@ -100,16 +103,17 @@ class FailedSourceStore(Protocol):
         """
         ...
 
-    def requeue_dead(self, *, as_of: date) -> int:
-        """Make every dead source due on `as_of`, with all its attempts back.
+    def requeue_dead(self) -> int:
+        """Make every dead source due from its `loaded_on`, with all its attempts back.
 
-        Returns how many there were. `first_failed_on` doesn't change, so a
-        source that is re-queued still expires when it would have.
+        Returns how many there were. That is a date every later run has passed,
+        whatever its clock, and it doesn't change, so a source that is re-queued
+        still expires when it would have.
         """
         ...
 
-    def remove_first_failed_before(self, day: date) -> int:
-        """Remove every source that first failed before this day, and return how many."""
+    def remove_loaded_before(self, day: date) -> int:
+        """Remove every source whose version was loaded before this day, and return how many."""
         ...
 
 
@@ -133,14 +137,14 @@ class InMemoryFailedSourceStore:
         found.sort(key=lambda failed: failed.source_id)
         return [f for f in found if f.source_id > after][:limit]
 
-    def requeue_dead(self, *, as_of: date) -> int:
+    def requeue_dead(self) -> int:
         dead = [f for f in self._by_id.values() if f.status == DEAD]
         for failed in dead:
-            self.upsert(replace(failed, attempts=0, retry_after=as_of))
+            self.upsert(replace(failed, attempts=0, retry_after=failed.loaded_on))
         return len(dead)
 
-    def remove_first_failed_before(self, day: date) -> int:
-        expired = [f for f in self._by_id.values() if f.first_failed_on < day]
+    def remove_loaded_before(self, day: date) -> int:
+        expired = [f for f in self._by_id.values() if f.loaded_on < day]
         for failed in expired:
             self.remove(failed.source_id)
         return len(expired)

@@ -9,8 +9,9 @@
     7. Store     upsert vectors → then mark the source indexed
 
 Free checks come first, then cheap ones, then the paid steps. Each stage sits
-behind an interface, so this module only decides the order of the stages. Which
-sources go no further is decided by the checks (ADR 0003), never here.
+behind an interface, so this module only decides the order of the stages and what
+becomes of a source that can't finish them. Which sources go no further is decided
+by the checks (ADR 0003), never here.
 
 One bad source never stops a run (I9): an error in any stage ends that source as
 `failed:<reason>`, and a later run tries it again until it is `dead`
@@ -35,6 +36,7 @@ from rag.index.loaders import SourceLoader
 from rag.index.models import RawSource, Run, RunCounts
 from rag.index.retries import FailedSource, FailedSourceStore, RetryPolicy
 from rag.index.urls import domain_of, normalise_url, source_id_for
+from rag.index.window import window_start
 from rag.models import (
     INDEXED,
     SKIPPED,
@@ -45,12 +47,16 @@ from rag.models import (
     VectorRecord,
 )
 from rag.stores import SourceRecordStore, VectorStore
-from rag.window import window_start
 
 log = logging.getLogger(__name__)
 
 DUE_PER_PAGE = 100
 """How many failed sources, each with its text, are held at a time."""
+
+
+_Rank = tuple[int, int]
+"""How good a copy of a page is: usable before failed before rejected, then its length."""
+_REJECTED, _FAILED, _USABLE = range(3)
 
 
 class _CheckFailed(Exception):
@@ -66,7 +72,7 @@ class _Loaded:
     """What the first pass over the sources leaves for the second, without their text.
 
     `checked` is what the `on_load` checks said by `ref_id`, and `chosen` is
-    the `ref_id` of the version to index for each URL that has a usable one.
+    the `ref_id` of the one version that stands for each URL in this run.
     """
 
     checked: dict[str, tuple[tuple[CheckResult, ...], Status | None]]
@@ -104,20 +110,22 @@ class IndexPipeline:
 
         The loader is read twice: once to check every source and choose one
         version per URL, then to index the chosen versions. The failed sources
-        that are due come last, so that one the loader gave again is tried once,
-        with its newest version.
+        that are due come last, except the pages the loader gave again: those
+        were already tried, with their newest version.
         """
         started = time.perf_counter()
         counts = RunCounts()
-        self.failed.remove_first_failed_before(window_start(as_of))
+        self.failed.remove_loaded_before(window_start(as_of))
         loaded = self._pick_one_version_per_url(loader)
         for raw in loader.load():
             counts.loaded += 1
             status = self._index_one(raw, loaded, as_of=as_of, counts=counts)
             counts.count_status(status, domain=domain_of(raw.url))
         for raw in self._due(as_of):
+            source, _ = self._checked_and_ranked(raw)
+            if source.url in loaded.chosen:
+                continue
             counts.retried += 1
-            source, _ = self._checked_and_measured(raw)
             status = self._settle(source, raw, as_of=as_of, counts=counts)
             counts.count_status(status, domain=domain_of(raw.url))
         return Run(
@@ -128,18 +136,29 @@ class IndexPipeline:
             duration_seconds=time.perf_counter() - started,
         )
 
-    def retry_dead(self, *, as_of: date) -> int:
-        """Make the dead sources due again on `as_of`, and say how many there were.
+    def retry_dead(self) -> int:
+        """Make the dead sources due in the next run, and say how many there were.
 
         This is what `brief index --retry-dead` is for, once whatever made them
         fail is fixed.
         """
-        return self.failed.requeue_dead(as_of=as_of)
+        return self.failed.requeue_dead()
 
     def _due(self, as_of: date) -> Iterator[RawSource]:
-        """The failed sources that may be tried again, a page of them at a time."""
+        """The failed sources that may be tried again, a page of them at a time.
+
+        If they can't be read, the run keeps what it has already done, and a later
+        one tries them.
+        """
         after = ""
-        while page := self.failed.due(as_of, after=after, limit=DUE_PER_PAGE):
+        while True:
+            try:
+                page = self.failed.due(as_of, after=after, limit=DUE_PER_PAGE)
+            except Exception as error:  # noqa: BLE001 - the rest of the run is done
+                log.error("failed sources could not be read", exc_info=error)
+                return
+            if not page:
+                return
             yield from (failed.raw for failed in page)
             after = page[-1].source_id
 
@@ -166,40 +185,41 @@ class IndexPipeline:
         """Run the `on_load` checks, then choose one version of each page.
 
         When one URL arrives more than once in a run, the version with the
-        longest cleaned text wins (ADR 0002). A version that was stopped can't
-        win, so a bad copy never displaces a good one, and it isn't cleaned.
-        Only results, ids and lengths are kept, so this pass stays small however
+        longest cleaned text wins (ADR 0002). A version that was stopped only wins
+        if every one was, so a bad copy never displaces a good one. One that failed
+        comes before one that was rejected, because it may yet turn out to be good.
+        Only results, ids and ranks are kept, so this pass stays small however
         many sources there are.
         """
         checked: dict[str, tuple[tuple[CheckResult, ...], Status | None]] = {}
-        best: dict[str, tuple[int, str]] = {}
+        best: dict[str, tuple[_Rank, str]] = {}
         for raw in loader.load():
-            source, length = self._checked_and_measured(raw)
+            source, rank = self._checked_and_ranked(raw)
             checked[raw.ref_id] = (source.check_results, source.status)
-            if length is None:
-                continue
-            if source.url not in best or length > best[source.url][0]:
-                best[source.url] = (length, raw.ref_id)
+            if source.url not in best or rank > best[source.url][0]:
+                best[source.url] = (rank, raw.ref_id)
         return _Loaded(
             checked=checked, chosen={url: ref_id for url, (_, ref_id) in best.items()}
         )
 
-    def _checked_and_measured(self, raw: RawSource) -> tuple[Source, int | None]:
-        """One source's `on_load` results, and how long its cleaned text is.
+    def _checked_and_ranked(self, raw: RawSource) -> tuple[Source, _Rank]:
+        """One source's `on_load` results, and its rank among the copies of its page.
 
-        The length is None for a source that goes no further, which is how a
-        version that was stopped is kept from winning the page. An error here is
-        this source's alone (I9), and becomes its failure in the second pass.
+        A source that was stopped isn't cleaned. An error here is this source's
+        alone (I9), and becomes its failure in the second pass.
         """
         source = _source_from(raw)
         try:
             source = self.checks.run("on_load", source)
-            if _stopped(source):
-                return source, None
-            return source, len(self.cleaner.clean(raw.text, url=source.url))
+            stopped = _stopped(source)
+            if stopped is None:
+                cleaned = self.cleaner.clean(raw.text, url=source.url)
+                return source, (_USABLE, len(cleaned))
         except Exception as error:  # noqa: BLE001 - any error is this source's failure
-            reason = _reason_for(error, url=source.url)
-            return replace(source, status=Status("failed", reason)), None
+            stopped = Status("failed", _reason_for(error, url=source.url))
+            source = replace(source, status=stopped)
+        rank = _REJECTED if stopped.kind == "rejected" else _FAILED
+        return source, (rank, len(raw.text))
 
     def _index_one(
         self, raw: RawSource, loaded: _Loaded, *, as_of: date, counts: RunCounts
@@ -208,8 +228,8 @@ class IndexPipeline:
         # 1. Load: the checks already ran, while choosing versions.
         check_results, status = loaded.checked[raw.ref_id]
         source = replace(_source_from(raw), check_results=check_results, status=status)
-        if loaded.chosen.get(source.url, raw.ref_id) != raw.ref_id:
-            # Another version of this page is indexed instead.
+        if loaded.chosen[source.url] != raw.ref_id:
+            # Another version of this page is in the same run.
             return _stopped(source) or SKIPPED
         return self._settle(source, raw, as_of=as_of, counts=counts)
 
@@ -217,6 +237,10 @@ class IndexPipeline:
         self, source: Source, raw: RawSource, *, as_of: date, counts: RunCounts
     ) -> Status:
         """Process one version of a page, and record it as a failure if it can't finish."""
+        stopped = _stopped(source)
+        if stopped is not None and stopped.kind == "rejected":
+            # Nothing has read the text, and it may be huge or unsafe: don't keep it.
+            source, raw = replace(source, raw_text=""), replace(raw, text="")
         try:
             return self._process(source, raw, as_of=as_of, counts=counts)
         except _CheckFailed as failure:
@@ -230,9 +254,9 @@ class IndexPipeline:
     ) -> Status:
         """Keep the source, so that a later run tries it again until it is dead.
 
-        What is saved about the page doesn't change: a version that is already
+        Nothing is done to what is saved about the page: a version that is already
         indexed stays searchable. An attempt made before the source was due isn't
-        counted, so repeating a run, or loading a page twice, can't use them up.
+        counted, so repeating a run can't use them up.
         """
         status = Status("failed", reason)
         if not source.url:
@@ -242,7 +266,7 @@ class IndexPipeline:
         try:
             previous = self.failed.get(source.id)
             if previous is not None and not previous.due(as_of):
-                return self._wait(previous, raw)
+                return self._keep_waiting(previous, raw, as_of=as_of)
             failed = self.retries.after_failing(
                 previous, source_id=source.id, raw=raw, reason=reason, as_of=as_of
             )
@@ -265,10 +289,12 @@ class IndexPipeline:
         )
         return failed.status
 
-    def _wait(self, failed: FailedSource, raw: RawSource) -> Status:
+    def _keep_waiting(
+        self, failed: FailedSource, raw: RawSource, *, as_of: date
+    ) -> Status:
         """Leave a source that isn't due alone, but keep its newest version (ADR 0002)."""
         if raw != failed.raw:
-            self.failed.upsert(replace(failed, raw=raw))
+            self.failed.upsert(replace(failed, raw=raw, loaded_on=as_of))
         return failed.status
 
     def _stop(
@@ -296,8 +322,17 @@ class IndexPipeline:
         return status
 
     def _forget_failure(self, failed: FailedSource | None) -> None:
-        if failed is not None:
+        """Forget an earlier failure, now that the page has been settled.
+
+        If that can't be saved, the page is still settled. It is only processed
+        once more, when its next attempt would have been due.
+        """
+        if failed is None:
+            return
+        try:
             self.failed.remove(failed.source_id)
+        except Exception as error:  # noqa: BLE001 - the source itself has finished
+            log.error("%s: failure not removed", failed.raw.url, exc_info=error)
 
     def _process(
         self, source: Source, raw: RawSource, *, as_of: date, counts: RunCounts
@@ -307,30 +342,28 @@ class IndexPipeline:
         failed = self.failed.get(source.id) if source.url else None
         stopped = _stopped(source)
         if stopped is not None and stopped.kind == "rejected":
-            # Nothing has read the text, and it may be huge or unsafe: don't keep it.
             # Even a dead page is taken out: its link may now be unsafe.
-            return self._stop(replace(source, raw_text=""), stopped, stored, failed)
-
-        if stopped is None:
-            # 2. Clean
-            cleaned = self.cleaner.clean(raw.text, url=source.url)
-            source = replace(
-                source,
-                cleaned_text=cleaned,
-                content_hash=content_hash(cleaned),
-                cleaner_version=self.cleaner.version,
-            )
-            if stored is not None and stored.content_hash == source.content_hash:
-                # Unchanged since the last run, so nothing is paid for. A newer
-                # version that failed is gone from the page, so it is forgotten.
-                self._forget_failure(failed)
-                return SKIPPED
+            return self._stop(source, stopped, stored, failed)
         if failed is not None and not failed.due(as_of):
-            return self._wait(failed, raw)
+            return self._keep_waiting(failed, raw, as_of=as_of)
         if stopped is not None:
             raise _CheckFailed(stopped.reason)
-        if stored is not None:
+
+        # 2. Clean
+        cleaned = self.cleaner.clean(raw.text, url=source.url)
+        source = replace(
+            source,
+            cleaned_text=cleaned,
+            content_hash=content_hash(cleaned),
+            cleaner_version=self.cleaner.version,
+        )
+        if stored is not None and stored.content_hash != source.content_hash:
             log.info("%s changed: hash %s replaced", source.url, stored.content_hash)
+        elif stored is not None and failed is None:
+            # Unchanged since the last run, so nothing is paid for. After a failure
+            # it is done in full: an attempt that broke while saving may have left
+            # vectors that don't match the record.
+            return SKIPPED
         source = self.checks.run("after_clean", source)
         if stopped := _stopped(source):
             return self._stop(source, stopped, stored, failed)

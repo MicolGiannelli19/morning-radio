@@ -37,7 +37,7 @@ def waiting(source_id: str = FIRST, *, until: date = AS_OF) -> FailedSource:
         attempts=1,
         reason="timeout",
         retry_after=until,
-        first_failed_on=date(2025, 5, 5),
+        loaded_on=date(2025, 5, 5),
     )
 
 
@@ -88,7 +88,7 @@ class TestRetryPolicy:
             attempts=1,
             reason="timeout",
             retry_after=date(2025, 5, 7),
-            first_failed_on=AS_OF,
+            loaded_on=AS_OF,
         )
 
     def test_each_wait_is_longer_than_the_one_before(self) -> None:
@@ -120,11 +120,13 @@ class TestRetryPolicy:
 
         assert (second.reason, second.raw) == ("rate_limit", raw("Newer."))
 
-    def test_the_first_failed_attempt_is_the_one_a_source_expires_by(self) -> None:
+    def test_a_source_expires_by_the_date_its_version_was_first_loaded(self) -> None:
         first = self.after(None, as_of=AS_OF)
-        second = self.after(first, as_of=date(2025, 5, 7))
+        same = self.after(first, as_of=date(2025, 5, 7))
+        newer = self.after(first, as_of=date(2025, 5, 7), version=raw("Newer."))
 
-        assert second.first_failed_on == AS_OF
+        assert same.loaded_on == AS_OF
+        assert newer.loaded_on == date(2025, 5, 7)
 
     def test_a_policy_can_give_fewer_attempts_and_wait_longer(self) -> None:
         policy = RetryPolicy(max_attempts=2, first_delay_days=7)
@@ -206,23 +208,24 @@ class TestFailedSourceStore:
         store.upsert(dead(gone))
         store.upsert(waiting(not_yet, until=date(2025, 5, 7)))
 
-        assert store.requeue_dead(as_of=AS_OF) == 1
-        assert store.requeue_dead(as_of=AS_OF) == 0
+        assert store.requeue_dead() == 1
+        assert store.requeue_dead() == 0
 
-        assert store.get(gone) == replace(dead(gone), attempts=0, retry_after=AS_OF)
+        requeued = replace(dead(gone), attempts=0, retry_after=dead(gone).loaded_on)
+        assert store.get(gone) == requeued
         assert store.get(not_yet) == waiting(not_yet, until=date(2025, 5, 7))
 
-    def test_sources_that_first_failed_before_a_day_are_removed(
+    def test_sources_whose_version_was_loaded_before_a_day_are_removed(
         self, store: FailedSourceStore
     ) -> None:
         day = date(2025, 5, 5)
         older, old_and_dead, that_day = IDS[:3]
-        store.upsert(replace(waiting(older), first_failed_on=date(2025, 5, 4)))
-        store.upsert(replace(dead(old_and_dead), first_failed_on=date(2025, 5, 4)))
-        store.upsert(replace(waiting(that_day), first_failed_on=day))
+        store.upsert(replace(waiting(older), loaded_on=date(2025, 5, 4)))
+        store.upsert(replace(dead(old_and_dead), loaded_on=date(2025, 5, 4)))
+        store.upsert(replace(waiting(that_day), loaded_on=day))
 
-        assert store.remove_first_failed_before(day) == 2
-        assert store.remove_first_failed_before(day) == 0
+        assert store.remove_loaded_before(day) == 2
+        assert store.remove_loaded_before(day) == 0
 
         assert store.get(older) is None
         assert store.get(old_and_dead) is None

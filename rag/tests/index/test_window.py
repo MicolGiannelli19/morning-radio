@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from rag.window import window_start
+from rag.index.window import window_start
 
 
 @pytest.mark.parametrize(

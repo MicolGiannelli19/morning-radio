@@ -47,6 +47,10 @@ BAD = raw(BROKEN, "A broken story.", ref_id="bad")
 GOOD = raw(FINE, "A fine story.", ref_id="good")
 
 
+def several_bad(n: int) -> list[RawSource]:
+    return [raw(f"{BROKEN}/{i}", "A broken story.", ref_id=str(i)) for i in range(n)]
+
+
 class BreakingEnricher(FakeEnricher):
     """Raises for a source whose text says it is broken, and counts its calls."""
 
@@ -118,8 +122,38 @@ class UnreadableRecordStore(InMemorySourceRecordStore):
 
 
 class BreakingFailedSourceStore(InMemoryFailedSourceStore):
+    """Can be told which of its methods raise."""
+
+    def __init__(self, *broken: str) -> None:
+        super().__init__()
+        self.broken = set(broken)
+
+    def _break(self, method: str) -> None:
+        if method in self.broken:
+            raise ConnectionError
+
     def upsert(self, failed: FailedSource) -> None:
-        raise ConnectionError
+        self._break("upsert")
+        super().upsert(failed)
+
+    def remove(self, source_id: str) -> None:
+        self._break("remove")
+        super().remove(source_id)
+
+    def due(self, as_of: date, *, after: str, limit: int) -> list[FailedSource]:
+        self._break("due")
+        return super().due(as_of, after=after, limit=limit)
+
+
+def rejecting(*urls: str) -> Checks:
+    """The real checks, for which these URLs have become dangerous."""
+    reputation = FakeUrlReputationService(urls)
+    return load_checks(CheckServices(url_reputation=reputation))
+
+
+def reputation_is_down() -> Checks:
+    reputation = FakeUrlReputationService(unavailable=True)
+    return load_checks(CheckServices(url_reputation=reputation))
 
 
 @pytest.fixture
@@ -264,10 +298,61 @@ def test_a_failure_that_cannot_be_recorded_does_not_stop_the_run(
     enricher: BreakingEnricher,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    pipeline = pipelines.make(enricher=enricher, failed=BreakingFailedSourceStore())
+    store = BreakingFailedSourceStore("upsert")
+    pipeline = pipelines.make(enricher=enricher, failed=store)
 
     assert statuses(pipeline, BAD, GOOD) == {"failed:server_error": 1, "indexed": 1}
     assert "not recorded" in caplog.text
+
+
+def test_a_failure_that_cannot_be_recorded_is_tried_once_in_each_run(
+    pipelines: Pipelines,
+    enricher: BreakingEnricher,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(pipeline_module, "DUE_PER_PAGE", 1)
+    store = BreakingFailedSourceStore()
+    pipeline = pipelines.make(enricher=enricher, failed=store)
+    run(pipeline, *several_bad(3))
+    store.broken = {"upsert"}
+    enricher.calls.clear()
+
+    run(pipeline, *several_bad(1), as_of=NEXT_DAY)
+
+    assert sorted(enricher.calls) == [raw.url for raw in several_bad(3)]
+
+
+def test_failed_sources_that_cannot_be_read_do_not_lose_the_run(
+    pipelines: Pipelines, caplog: pytest.LogCaptureFixture
+) -> None:
+    pipeline = pipelines.make(failed=BreakingFailedSourceStore("due"))
+
+    assert statuses(pipeline, GOOD) == {"indexed": 1}
+    assert "could not be read" in caplog.text
+
+
+def test_a_source_stays_indexed_when_its_failure_cannot_be_removed(
+    pipelines: Pipelines,
+    enricher: BreakingEnricher,
+    records: InMemorySourceRecordStore,
+) -> None:
+    store = BreakingFailedSourceStore("remove")
+    pipeline = pipelines.make(enricher=enricher, failed=store)
+    run(pipeline, BAD)
+    run(pipeline, as_of=DUE[1])
+    enricher.fixed = True
+
+    assert statuses(pipeline, as_of=DUE[2]) == {"indexed": 1}
+
+    kept = store.get(BROKEN_ID)
+    assert kept is not None
+    assert kept.status != DEAD
+    store.broken.clear()
+    assert statuses(pipeline, as_of=DUE[2]) == {"indexed": 1}
+    assert store.get(BROKEN_ID) is None
+    indexed = records.get_by_url(BROKEN)
+    assert indexed is not None
+    assert indexed.status == INDEXED
 
 
 def test_a_source_with_no_url_that_fails_is_only_counted(
@@ -413,16 +498,40 @@ def test_repeating_a_run_does_not_use_up_the_attempts(
     assert kept.attempts == 1
 
 
-def test_two_copies_of_a_page_that_both_fail_are_one_attempt(
-    pipelines: Pipelines, failed: InMemoryFailedSourceStore
+@pytest.mark.parametrize("longer_first", [True, False])
+def test_two_copies_of_a_page_that_both_fail_are_one_attempt_on_the_longer_one(
+    pipelines: Pipelines, failed: InMemoryFailedSourceStore, longer_first: bool
 ) -> None:
-    copy = raw(BROKEN, "A broken story, again.", ref_id="copy")
+    longer = raw(BROKEN, "A broken story, in full.", ref_id="longer")
+    copies = [longer, BAD] if longer_first else [BAD, longer]
 
-    run(pipelines.make(cleaner=BreakingCleaner()), BAD, copy)
+    run(pipelines.make(cleaner=BreakingCleaner()), *copies)
 
     kept = failed.get(BROKEN_ID)
     assert kept is not None
-    assert kept.attempts == 1
+    assert (kept.attempts, kept.raw) == (1, longer)
+
+
+@pytest.mark.parametrize("rejected_first", [True, False])
+def test_a_rejected_copy_does_not_end_the_retries_of_one_that_failed(
+    pipelines: Pipelines,
+    vectors: InMemoryVectorStore,
+    failed: InMemoryFailedSourceStore,
+    rejected_first: bool,
+) -> None:
+    run(pipelines.make(), raw(BROKEN, "A fine story."))
+    empty = raw(BROKEN, "", ref_id="empty")
+    copies = [empty, BAD] if rejected_first else [BAD, empty]
+
+    assert statuses(pipelines.make(checks=reputation_is_down()), *copies) == {
+        "failed:url_reputation_unavailable": 1,
+        "rejected:invalid_input": 1,
+    }
+
+    kept = failed.get(BROKEN_ID)
+    assert kept is not None
+    assert kept.raw == BAD
+    assert vectors.vectors_for(BROKEN_ID) != []
 
 
 def test_a_copy_that_fails_on_load_never_displaces_a_good_one(
@@ -448,8 +557,7 @@ def test_every_due_source_is_tried_however_many_pages_they_fill(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(pipeline_module, "DUE_PER_PAGE", 2)
-    many = [raw(f"{BROKEN}/{n}", "A broken story.", ref_id=str(n)) for n in range(5)]
-    run(pipeline, *many)
+    run(pipeline, *several_bad(5))
 
     assert run(pipeline, as_of=NEXT_DAY).counts.statuses == {"failed:server_error": 5}
     enricher.fixed = True
@@ -493,17 +601,51 @@ def test_the_newest_version_replaces_the_one_kept_for_the_next_attempt(
     assert (kept.attempts, kept.status) == (before.attempts, before.status)
 
 
-@pytest.mark.parametrize("state", ["waiting", "dead"])
-def test_a_failure_is_forgotten_when_the_page_goes_back_to_the_indexed_version(
-    pipeline: IndexPipeline, failed: InMemoryFailedSourceStore, state: str
+def test_the_newest_version_is_kept_even_when_a_run_breaks_before_it_is_due(
+    pipelines: Pipelines, failed: InMemoryFailedSourceStore
+) -> None:
+    pipeline = pipelines.make(records=UnreadableRecordStore())
+    run(pipeline, BAD)
+    newer = raw(BROKEN, "A broken story, with a correction.")
+
+    run(pipeline, newer)
+
+    kept = failed.get(BROKEN_ID)
+    assert kept is not None
+    assert (kept.attempts, kept.raw) == (1, newer)
+
+
+def test_a_failed_page_that_goes_back_to_the_indexed_version_recovers_when_it_is_due(
+    pipeline: IndexPipeline, failed: InMemoryFailedSourceStore
 ) -> None:
     old = raw(BROKEN, "A fine story.")
     run(pipeline, old)
-    for day in DUE if state == "dead" else DUE[:1]:
-        run(pipeline, BAD, as_of=day)
+    run(pipeline, BAD)
 
-    assert statuses(pipeline, old, as_of=DUE[-1]) == {"skipped": 1}
+    assert statuses(pipeline, old) == {"failed:server_error": 1}
+    assert statuses(pipeline, as_of=NEXT_DAY) == {"indexed": 1}
     assert failed.get(BROKEN_ID) is None
+    assert statuses(pipeline, old, as_of=NEXT_DAY) == {"skipped": 1}
+
+
+def test_an_attempt_that_broke_while_saving_is_repaired_by_the_next_one(
+    pipelines: Pipelines, vectors: InMemoryVectorStore
+) -> None:
+    """Its vectors may be in and its record not, so the old version isn't unchanged."""
+    broken = BreakingRecordStore()
+    broken.fixed = True
+    pipeline = pipelines.make(records=broken)
+    old = raw(BROKEN, "The old story.")
+    run(pipeline, old)
+    before = broken.get_by_url(BROKEN), vectors.vectors_for(BROKEN_ID)
+    broken.fixed = False
+    run(pipeline, raw(BROKEN, "The new story."))
+    assert vectors.vectors_for(BROKEN_ID) != before[1]
+    broken.fixed = True
+
+    assert statuses(pipeline, old, as_of=NEXT_DAY) == {"indexed": 1}
+
+    assert (broken.get_by_url(BROKEN), vectors.vectors_for(BROKEN_ID)) == before
 
 
 # Rejections are permanent
@@ -522,13 +664,9 @@ def test_a_page_whose_link_becomes_unsafe_is_taken_out_even_while_it_is_failing(
     for day in DUE if state == "dead" else DUE[:1]:
         run(pipeline, BAD, as_of=day)
     assert vectors.vectors_for(BROKEN_ID) != []
-    unsafe = load_checks(
-        CheckServices(url_reputation=FakeUrlReputationService({BROKEN}))
-    )
+    unsafe = pipelines.make(checks=rejecting(BROKEN))
 
-    assert statuses(pipelines.make(checks=unsafe), BAD, as_of=DUE[-1]) == {
-        "rejected:unsafe_url": 1
-    }
+    assert statuses(unsafe, BAD, as_of=DUE[-1]) == {"rejected:unsafe_url": 1}
 
     saved = records.get_by_url(BROKEN)
     assert saved is not None
@@ -540,27 +678,21 @@ def test_a_page_whose_link_becomes_unsafe_is_taken_out_even_while_it_is_failing(
 def test_a_rejected_source_is_never_retried(
     pipeline: IndexPipeline, pipelines: Pipelines, failed: InMemoryFailedSourceStore
 ) -> None:
-    unsafe = load_checks(
-        CheckServices(url_reputation=FakeUrlReputationService({BROKEN}))
-    )
-    run(pipelines.make(checks=unsafe), BAD)
+    run(pipelines.make(checks=rejecting(BROKEN)), BAD)
 
     for day in (NEXT_DAY, AS_OF + timedelta(days=20)):
         later = run(pipeline, as_of=day)
         assert (later.counts.retried, later.counts.statuses) == (0, {})
     assert failed.get(BROKEN_ID) is None
-    assert pipeline.retry_dead(as_of=NEXT_DAY) == 0
+    assert pipeline.retry_dead() == 0
 
 
 def test_a_retry_that_is_rejected_is_the_last(
     pipeline: IndexPipeline, pipelines: Pipelines, failed: InMemoryFailedSourceStore
 ) -> None:
     run(pipeline, BAD)
-    unsafe = load_checks(
-        CheckServices(url_reputation=FakeUrlReputationService({BROKEN}))
-    )
 
-    retried = run(pipelines.make(checks=unsafe), as_of=NEXT_DAY)
+    retried = run(pipelines.make(checks=rejecting(BROKEN)), as_of=NEXT_DAY)
 
     assert retried.counts.statuses == {"rejected:unsafe_url": 1}
     assert failed.get(BROKEN_ID) is None
@@ -573,33 +705,31 @@ def test_a_rejection_removes_vectors_that_a_failed_attempt_left_with_no_record(
     run(pipelines.make(records=broken), BAD)
     assert vectors.vectors_for(BROKEN_ID) != []
     broken.fixed = True
-    unsafe = load_checks(
-        CheckServices(url_reputation=FakeUrlReputationService({BROKEN}))
-    )
+    unsafe = pipelines.make(checks=rejecting(BROKEN), records=broken)
 
-    run(pipelines.make(checks=unsafe, records=broken), as_of=NEXT_DAY)
+    run(unsafe, as_of=NEXT_DAY)
 
     assert vectors.vectors_for(BROKEN_ID) == []
 
 
-def test_a_rejection_that_could_not_be_saved_is_tried_again(
-    pipelines: Pipelines,
+def test_a_rejection_that_could_not_be_saved_is_tried_again_without_its_text(
+    pipelines: Pipelines, failed: InMemoryFailedSourceStore
 ) -> None:
+    """Nothing has read the text, and it may be huge or unsafe, so it isn't kept."""
     broken = BreakingVectorStore()
     broken.fixed = True
     run(pipelines.make(vectors=broken), raw(BROKEN, "A fine story."))
     broken.fixed = False
-    unsafe = pipelines.make(
-        vectors=broken,
-        checks=load_checks(
-            CheckServices(url_reputation=FakeUrlReputationService({BROKEN}))
-        ),
-    )
+    unsafe = pipelines.make(vectors=broken, checks=rejecting(BROKEN))
     assert statuses(unsafe, BAD) == {"failed:unavailable": 1}
+    kept = failed.get(BROKEN_ID)
+    assert kept is not None
+    assert kept.raw.text == ""
     broken.fixed = True
 
-    assert statuses(unsafe, as_of=NEXT_DAY) == {"rejected:unsafe_url": 1}
+    assert statuses(unsafe, as_of=NEXT_DAY) == {"rejected:invalid_input": 1}
     assert broken.vectors_for(BROKEN_ID) == []
+    assert failed.get(BROKEN_ID) is None
 
 
 # Dead sources
@@ -630,7 +760,7 @@ def test_a_dead_source_is_tried_again_after_retry_dead(
         run(pipeline, BAD, as_of=day)
     enricher.fixed = True
 
-    assert pipeline.retry_dead(as_of=DUE[-1]) == 1
+    assert pipeline.retry_dead() == 1
 
     sources = [BAD] if loaded_again else []
     assert statuses(pipeline, *sources, as_of=DUE[-1]) == {"indexed": 1}
@@ -642,7 +772,7 @@ def test_a_dead_source_that_still_fails_has_every_attempt_back(
 ) -> None:
     for day in DUE:
         run(pipeline, BAD, as_of=day)
-    pipeline.retry_dead(as_of=DUE[-1])
+    pipeline.retry_dead()
 
     assert statuses(pipeline, as_of=DUE[-1]) == {"failed:server_error": 1}
 
@@ -657,21 +787,21 @@ def test_retry_dead_leaves_sources_that_are_waiting_or_indexed(
     run(pipeline, BAD, GOOD)
     before = failed.get(BROKEN_ID)
 
-    assert pipeline.retry_dead(as_of=AS_OF) == 0
+    assert pipeline.retry_dead() == 0
 
     assert failed.get(BROKEN_ID) == before
     assert failed.get(FINE_ID) is None
 
 
-@pytest.mark.parametrize("retried", [False, True])
+@pytest.mark.parametrize("requeued", [False, True])
 def test_a_dead_source_expires_with_the_window(
-    pipeline: IndexPipeline, failed: InMemoryFailedSourceStore, retried: bool
+    pipeline: IndexPipeline, failed: InMemoryFailedSourceStore, requeued: bool
 ) -> None:
-    """A month after it first failed, and re-queuing it doesn't start that again."""
+    """A month after it was loaded. Trying it again doesn't start that again."""
     for day in DUE:
         run(pipeline, BAD, as_of=day)
-    if retried:
-        pipeline.retry_dead(as_of=DUE[-1])
+    if requeued:
+        pipeline.retry_dead()
 
     run(pipeline, as_of=date(2025, 6, 6))
     assert failed.get(BROKEN_ID) is not None
@@ -679,3 +809,20 @@ def test_a_dead_source_expires_with_the_window(
     last = run(pipeline, as_of=date(2025, 6, 7))
     assert failed.get(BROKEN_ID) is None
     assert last.counts.retried == 0
+
+
+def test_a_newer_version_of_a_dead_source_is_kept_for_its_own_month(
+    pipeline: IndexPipeline, failed: InMemoryFailedSourceStore
+) -> None:
+    for day in DUE:
+        run(pipeline, BAD, as_of=day)
+    newer = raw(BROKEN, "A broken story, with a correction.")
+    run(pipeline, newer, as_of=date(2025, 6, 5))
+
+    run(pipeline, as_of=date(2025, 6, 7))
+
+    kept = failed.get(BROKEN_ID)
+    assert kept is not None
+    assert (kept.raw, kept.status) == (newer, DEAD)
+    run(pipeline, as_of=date(2025, 7, 6))
+    assert failed.get(BROKEN_ID) is None

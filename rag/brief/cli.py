@@ -82,8 +82,8 @@ def _parser() -> argparse.ArgumentParser:
     index.add_argument(
         "--retry-dead",
         action="store_true",
-        help="Give every dead source its attempts back, once whatever made them fail is "
-        "fixed. They are tried in this run, or in the next one if there is no --source.",
+        help="Re-queue every dead source, once whatever made them fail is fixed. They are "
+        "tried in this run, or in the next one if there is no --source.",
     )
     index.add_argument(
         "--runs-dir",
@@ -158,15 +158,12 @@ def main(
     if args.source is None and not args.retry_dead:
         parser.error("brief index needs --source or --retry-dead")
     pipeline = index_pipeline or stand_in_index_pipeline()
-    as_of = _clock(args).as_of()
     if args.retry_dead:
-        requeued = pipeline.retry_dead(as_of=as_of)
-        sys.stdout.write(f"Dead sources to try again: {requeued}\n")
-    if args.source is None:
-        return 0
-    run = pipeline.run(JsonFileLoader(args.source), as_of=as_of)
-    saved = _save(run, args.runs_dir)
-    sys.stdout.write(f"{_summary(run)}\nRun record saved to {saved}\n")
+        sys.stdout.write(f"Dead sources re-queued: {pipeline.retry_dead()}\n")
+    if args.source is not None:
+        run = pipeline.run(JsonFileLoader(args.source), as_of=_clock(args).as_of())
+        saved = _save(run, args.runs_dir)
+        sys.stdout.write(f"{_summary(run)}\nRun record saved to {saved}\n")
     if isinstance(pipeline.records, InMemorySourceRecordStore):
         sys.stdout.write(
             "Note: in-memory stores: nothing is kept after this run, so the next "

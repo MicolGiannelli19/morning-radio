@@ -148,7 +148,7 @@ def with_a_dead_source() -> IndexPipeline:
             attempts=3,
             reason="timeout",
             retry_after=None,
-            first_failed_on=date(2025, 5, 3),
+            loaded_on=date(2025, 5, 3),
         )
     )
     return pipeline
@@ -165,7 +165,7 @@ def test_retry_dead_tries_the_dead_sources_again_in_the_same_run(
     )
 
     out = capsys.readouterr().out
-    assert "Dead sources to try again: 1" in out
+    assert "Dead sources re-queued: 1" in out
     assert "retried   1" in out
     assert with_a_dead_source.records.get_by_url(URL) is not None
 
@@ -184,11 +184,11 @@ def test_without_retry_dead_a_dead_source_is_left_alone(
 def test_retry_dead_with_no_source_leaves_the_dead_sources_for_the_next_run(
     with_a_dead_source: IndexPipeline, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    args = ["index", "--retry-dead", "--as-of", "2025-05-06"]
+    assert main(["index", "--retry-dead"], index_pipeline=with_a_dead_source) == 0
 
-    assert main(args, index_pipeline=with_a_dead_source) == 0
-
-    assert "Dead sources to try again: 1" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Dead sources re-queued: 1" in out
+    assert "in-memory stores" in out
     failed = with_a_dead_source.failed.get(source_id_for(URL))
     assert failed is not None
     assert failed.due(date(2025, 5, 6))
