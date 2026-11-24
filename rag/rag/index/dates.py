@@ -126,11 +126,8 @@ class RuleDater:
 TOP_CHARS = 1500
 """How much of the text a reader sees is near the top. The line it ends on counts too."""
 
-LINE_CHARS = 4000
-"""How much of one line is read, so that a hostile page costs no more than a normal one."""
-
-DATELINE_CHARS = 200
-"""A longer line gives more than a date, unless it opens a press release."""
+# Pages are untrusted, so every pattern must stay linear on hostile text, as in
+# `clean.py`: repeats are bounded or possessive, or can only match one way.
 
 _MONTHS = (
     "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?"
@@ -149,7 +146,7 @@ _DATE = (
     rf"(?i:(?<!\d)(?P<d1>\d{{1,2}})(?:st|nd|rd|th)?\.?\s{{1,3}}(?P<m1>{_MONTHS})\b\.?,?\s{{1,3}}(?P<y1>20\d\d)(?!\d)"
     rf"|{_NO_LETTER_BEFORE}(?P<m2>{_MONTHS})\b\.?\s{{1,3}}(?P<d2>\d{{1,2}})(?:st|nd|rd|th)?,?\s{{1,3}}(?P<y2>20\d\d)(?!\d)"
     rf"|{_NO_LETTER_BEFORE}(?P<m3>{_MONTHS})\b\.?,?\s{{1,3}}(?P<y3>20\d\d)(?!\d)"
-    r"|(?<![\d./-])(?P<y4>20\d\d)(?P<s4>[-/.])(?P<m4>\d{1,2})(?P=s4)(?P<d4>\d{1,2})(?!\.?\d)"
+    r"|(?<![\d./-])(?P<y4>20\d\d)(?P<s4>[-/.])(?P<m4>\d{1,2})(?P=s4)(?P<d4>\d{1,2})(?!\d)"
     r"|(?<![\d./-])(?P<a5>\d{1,2})(?P<s5>[-/.])(?P<b5>\d{1,2})(?P=s5)(?P<y5>20\d\d)(?!\d))"
 )
 _FIND_DATE = re.compile(_DATE)
@@ -207,8 +204,9 @@ _LINE = re.compile(r"[^\n]+")
 _LINK = re.compile(
     r"\[([^\[\]]*)\]\([^()\s]*(?:\([^()\s]*\)[^()\s]*)*(?:\s\"[^\"]*\")?\)"
 )
-_TO_LEAVE_OUT = (_FIND_PUBLISHED, _TIME_ZONE, _READING_TIME, _BYLINE)
-_LEADING_WORD = re.compile(r"(?i:^\W{0,5}on\b|\bdate\b)")
+_LEADING_ON = re.compile(r"(?i:on\s)")
+_DATE_WORD = re.compile(r"(?i:\bdate\b)")
+_TO_LEAVE_OUT = (_FIND_PUBLISHED, _TIME_ZONE, _READING_TIME, _BYLINE, _DATE_WORD)
 
 
 @dataclass(frozen=True, slots=True)
@@ -226,7 +224,7 @@ def _datelines(text: str) -> Iterator[_Dateline]:
     """Every dateline near the top of the text, in order."""
     shown, before = 0, ""
     for line in _LINE.finditer(text):
-        seen = _as_seen(line[0][:LINE_CHARS])
+        seen = _as_seen(line[0])
         if not seen:
             continue
         if found := _press_release(seen) or _dateline(seen, before):
@@ -249,14 +247,11 @@ def _as_seen(line: str) -> str:
 def _press_release(seen: str) -> _Dateline | None:
     """The date that opens a press release, if this line does."""
     match = _PRESS_RELEASE.match(_UPDATED_ON.sub(" ", seen))
-    found = _parsed(match) if match else None
-    return found if found is not None and found.day else None
+    return _parsed(match) if match else None
 
 
 def _dateline(seen: str, before: str) -> _Dateline | None:
     """The date this line gives, if that is all it does. `before` is the line before."""
-    if len(seen) > DATELINE_CHARS:
-        return None
     dates: list[_Dateline] = []
 
     def read(match: re.Match[str]) -> str:
@@ -266,14 +261,16 @@ def _dateline(seen: str, before: str) -> _Dateline | None:
         dates.append(found)
         return _MARK
 
-    rest = _ENDS_UPDATED.sub(" ", _UPDATED_ON.sub(" ", seen))
+    leading = _LEADING_ON.match(seen)
+    rest = seen[leading.end() :] if leading else seen
+    rest = _ENDS_UPDATED.sub(" ", _UPDATED_ON.sub(" ", rest))
     rest = _WEEKDAY.sub(" ", _FIND_DATE.sub(read, rest))
     rest, times = _FIND_TIME.subn(" ", rest)
     if not dates or times > 1:  # From one time to another: an event.
         return None
 
     labelled = _PUBLISHED_ON.search(rest)
-    for pattern in (*_TO_LEAVE_OUT, _LEADING_WORD):
+    for pattern in _TO_LEAVE_OUT:
         rest = pattern.sub(" ", rest)
     if any(c.isalnum() for c in rest):
         return None

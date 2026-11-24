@@ -199,6 +199,8 @@ def in_text(text: str, *, as_of: date = AS_OF) -> date | None:
         "Published \\- May 2, 2025 03:31 pm IST",
         "Posted by [Ann](https://example.com/ann) \\| May 2, 2025 \\| [Africa](https://x.com)",
         "Published: May 02, 2025. Publicly Released: May 02, 2025.",
+        "Today is 3 May 2025\n\n3 May 2025 \\| Published: 2 May 2025",
+        "\x00 Published: 2 May 2025",
         "From:[Department](https://gov.uk/d), and [Minister](https://gov.uk/m)Published2 May 2025",
     ],
 )
@@ -212,6 +214,7 @@ def test_a_line_that_is_only_a_date_dates_the_page(line: str) -> None:
         ("25.04.2025", date(2025, 4, 25)),
         ("28/04/2025 - 15:00 GMT+2", date(2025, 4, 28)),
         ("04/28/2025", date(2025, 4, 28)),
+        ("05/05/2025", date(2025, 5, 5)),
         ("Sept. 9, 2024", date(2024, 9, 9)),
     ],
 )
@@ -236,6 +239,7 @@ def test_a_numeric_date_that_reads_two_ways_is_not_guessed(line: str) -> None:
         "ATLANTA – May 2, 2025 – ",
         "SPRING HOUSE, Pa., (May 2, 2025) – ",
         "Melbourne Australia \\| 2 May 2025 -- ",
+        "BRIDGEWATER, New Jersey and BENGALURU, India, May 2, 2025 -- ",
         "LONDON, UNITED KINGDOM, May 2, 2025 / [EINPresswire](https://x.com)/ \\-\\- ",
         "**CHICAGO**, May 2, 2025 — ",
     ],
@@ -254,9 +258,14 @@ def test_the_dateline_of_a_press_release_dates_the_page(start: str) -> None:
         "Measles Update — United States, January 1–April 17, 2025",
         "Health Dose: April 29, 2025",
         "In a speech in Paris, April 3, 2025 – the day after the vote – he agreed.",
+        "New Rules May 2, 2025 – what the council decided about its budget",
+        "BOSTON, May 2025 -- The company said today that the product is approved.",
         # Not when it was published
         "Last updated: 2 May 2025",
         "Updated on May 2, 2025",
+        "Updated – May 2, 2025 – by the editors of the health and science desks",
+        "Register – May 2, 2025 – sign up now",
+        "10:30am on May 2, 2025",
         "RECEIVED 30 January 2025",
         "Closes 5 May 2025",
         "**Date of Approval:** April 30, 2025",
@@ -271,6 +280,7 @@ def test_the_dateline_of_a_press_release_dates_the_page(start: str) -> None:
         "to 2 May 2025",
         "Fri, 2 May 2025 19:00 - 22:00 GMT+1",
         "Paris, France – 2 May 2025 – 4 May 2025",
+        "Paris, France – 1 May 2025 – 2 May 2025: cities meet to talk about water supply",
         # Not a date
         "31 April 2025",
         "2025.04.24.25326361",
@@ -322,6 +332,16 @@ def test_an_update_on_the_same_line_is_not_the_published_date() -> None:
     assert in_text(line) == date(2025, 4, 10)
 
 
+def test_an_update_that_carries_on_to_the_next_line_is_not_the_published_date() -> None:
+    text = "From:[Department](https://gov.uk/d)Published17 May 2018Last updated\n24 April 2025"
+    assert in_text(text) == date(2018, 5, 17)
+
+
+def test_a_published_month_leaves_the_day_to_a_line_that_agrees() -> None:
+    assert in_text("Published: May 2025\n\n2 May 2025") == date(2025, 5, 2)
+    assert in_text("Published: April 2025\n\n2 May 2025") is None
+
+
 def test_lines_that_give_different_dates_are_not_chosen_between() -> None:
     """Such as today's date at the top of a page, or a list of other pages."""
     assert in_text("May 06, 2025\n\n# A title\n\nFriday, May 2, 2025") is None
@@ -368,6 +388,11 @@ def test_the_addresses_of_links_do_not_count_towards_the_top() -> None:
         "updated" + ":" * 200_000,
         "12:" * 60_000,
         "|" * 200_000,
+        "by By " * 30_000,
+        "Updated – " * 20_000,
+        "[a](b(c)" * 25_000,
+        "Last last " * 20_000,
+        "\n".join(["2 May 2025 x"] * 15_000),
     ],
     ids=lambda line: f"{line[:12]!r}",
 )
