@@ -57,6 +57,7 @@ When a line could be either, it stays: leftover clutter costs a few tokens, text
 - **Site rules:** a site whose clutter these rules miss can have its own, by domain. They are part of the `cleaner_version` on each record.
 
 - **Skip:** same URL and same hash as last time means nothing changed, so the source is `skipped` at no cost, unless the last run was cut off before it finished with it. A changed hash means the new version replaces the old one. If one URL arrives twice in a run, the longer cleaned text wins.
+- **A new cleaner version** changes hashes, so a source stored by another version is compared like with like: its stored raw text is cleaned with the current cleaner first. If the page hasn't changed it is `skipped`, and its record keeps the old `cleaner_version` until a backfill applies the new one.
 - **Checks (`after_clean`):** too little text left (paywalls, menus, 404 pages), and moderation, which rejects or flags.
 
 ### 3. Date by rules
