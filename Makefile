@@ -14,7 +14,7 @@ DEMO_ENV := INDEX_DATABASE_URL=postgresql://index@127.0.0.1:5443/index QDRANT_UR
 .PHONY: help install dev demo demo-generate demo-clean backend frontend stores stores-down migrate test lint check build clean
 
 help: ## List the available commands
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-12s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-13s %s\n", $$1, $$2}'
 
 install: ## Install backend and rag (uv) and frontend (npm) dependencies
 	cd backend && uv sync

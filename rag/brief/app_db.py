@@ -37,6 +37,9 @@ class FileAppDb:
                 ),
             )
 
+    def user(self, user_id: str) -> User | None:
+        return next((user for user in self.users() if user.id == user_id), None)
+
     def save_briefing(self, user_id: str, as_of: date, markdown: str) -> Path:
         """Save the user's briefing for the day, replacing any already there."""
         folder = self._root / "briefings" / user_id
@@ -46,6 +49,10 @@ class FileAppDb:
             "w", encoding="utf-8", dir=folder, suffix=".tmp", delete=False
         ) as tmp:
             tmp.write(markdown)
-        # Atomic, so the app never reads half a briefing.
-        Path(tmp.name).replace(path)
+        try:
+            # Atomic, so the app never reads half a briefing.
+            Path(tmp.name).replace(path)
+        except BaseException:
+            Path(tmp.name).unlink(missing_ok=True)
+            raise
         return path

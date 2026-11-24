@@ -6,7 +6,7 @@ fails anyway. These tests keep the two rules a shared venv can't enforce: the
 framework.
 
 The stores can be swapped (ADR 0001), so only their implementations import a
-database client.
+database client. LangChain stays inside the implementations that use it (ADR 0007).
 """
 
 import ast
@@ -18,6 +18,8 @@ PROJECT = Path(__file__).parents[1]
 WEB = {"app", "fastapi", "starlette"}
 DATABASE_CLIENTS = {"psycopg", "qdrant_client"}
 STORE_IMPLEMENTATIONS = {"rag/postgres.py", "rag/qdrant.py", "rag/index/runs.py"}
+LANGCHAIN = {"langchain_core", "langchain_openai", "langsmith"}
+LANGCHAIN_IMPLEMENTATIONS = {"rag/openai.py", "rag/generate/write.py"}
 
 
 def imported_roots(path: Path) -> set[str]:
@@ -53,3 +55,9 @@ def test_the_brief_command_never_imports_the_app(path: Path) -> None:
 def test_only_the_store_implementations_import_a_database_client(path: Path) -> None:
     if label(path) not in STORE_IMPLEMENTATIONS:
         assert imported_roots(path).isdisjoint(DATABASE_CLIENTS)
+
+
+@pytest.mark.parametrize("path", [*modules("rag"), *modules("brief")], ids=label)
+def test_only_the_implementations_that_use_it_import_langchain(path: Path) -> None:
+    if label(path) not in LANGCHAIN_IMPLEMENTATIONS:
+        assert imported_roots(path).isdisjoint(LANGCHAIN)

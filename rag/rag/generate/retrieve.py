@@ -47,6 +47,7 @@ def retrieve(
     """
     if not profile.interests:
         return []
+    excluded = set(exclude)
     queries = embedder.embed(profile.interests)
     hits: dict[str, list[SearchHit]] = {}
     for interest, query in zip(profile.interests, queries, strict=True):
@@ -62,7 +63,7 @@ def retrieve(
             hit
             for hit in found
             if hit.score >= min_score
-            and not {hit.source_id, hit.cluster_id} & {*exclude}
+            and excluded.isdisjoint((hit.source_id, hit.cluster_id))
         ]
     chosen = (_from_record(story, records) for story in _merge(hits))
     return [

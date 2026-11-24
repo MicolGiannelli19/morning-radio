@@ -17,12 +17,13 @@ import json
 import logging
 import os
 import sys
-from collections.abc import Iterator, Sequence
+import traceback
+from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 
-from brief.app_db import FileAppDb
+from brief.app_db import FileAppDb, User
 from brief.clock import (
     Clock,
     FixedClock,
@@ -275,17 +276,32 @@ def _generate(args: argparse.Namespace, pipeline: GeneratePipeline) -> int:
     """Write each user's briefing. One user failing never stops the others (G10)."""
     app_db = FileAppDb(args.app_data_dir)
     as_of = _clock(args).as_of()
+    users: Iterable[User] = app_db.users()
+    if not args.all:
+        user = app_db.user(args.user)
+        if user is None:
+            sys.stderr.write(f"There is no user with the id {args.user!r}.\n")
+            return 1
+        users = [user]
+    if isinstance(pipeline.writer, FakeWriter):
+        sys.stdout.write(
+            "Note: OPENAI_API_KEY is not set, so these are stand-in briefings.\n"
+        )
     written = failed = 0
-    for user in app_db.users():
-        if not args.all and user.id != args.user:
-            continue
+    for user in users:
         try:
             briefing = pipeline.run(
                 user.profile, window_start=one_month_before(as_of), as_of=as_of
             )
             saved = app_db.save_briefing(user.id, as_of, briefing.markdown)
-        except Exception:
-            log.exception("No briefing for user %s", user.id)
+        except Exception as error:
+            # Where it failed, but not its message, which may quote the profile.
+            log.error(
+                "No briefing for user %s: %s\n%s",
+                user.id,
+                type(error).__name__,
+                "".join(traceback.format_tb(error.__traceback__)),
+            )
             failed += 1
             continue
         written += 1

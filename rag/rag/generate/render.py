@@ -1,8 +1,8 @@
 """Render (G4, G6): turn a draft into Markdown that can only cite the sources it was given.
 
 The draft comes from an LLM that has read untrusted pages, so nothing in it is
-trusted: an item that cites no real source is dropped, and a link the writer
-made up never becomes one.
+trusted: an item that cites nothing, or a source the writer wasn't given, is
+dropped, and a link the writer made up never becomes one.
 """
 
 import re
@@ -12,8 +12,9 @@ from urllib.parse import quote, urlsplit
 
 from rag.generate.models import Citation, Draft, DraftItem, Profile, RetrievedSource
 
-_URL = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
-_MARKDOWN = re.compile(r"([\\`*_\[\]<>#|~])")
+# The frontend's Markdown (GFM) makes a link of any of these, and "&" can spell them.
+_URL = re.compile(r"(?:https?://|www\.)\S*|\S+@\S+\.\S+", re.IGNORECASE)
+_MARKDOWN = re.compile(r"([\\`*_\[\]<>#|~&])")
 
 
 def render(
@@ -24,8 +25,9 @@ def render(
     items: dict[str, list[str]] = {interest: [] for interest in profile.interests}
     for section in draft.sections:
         for item in section.items:
-            cites = [c for c in dict.fromkeys(item.cites) if 1 <= c <= len(sources)]
-            if section.interest in items and cites and _plain(item.text):
+            cites = list(dict.fromkeys(item.cites))
+            given = bool(cites) and all(1 <= c <= len(sources) for c in cites)
+            if section.interest in items and given and _plain(item.text):
                 for cite in cites:
                     numbers.setdefault(cite, len(numbers) + 1)
                 links = " ".join(
@@ -62,7 +64,7 @@ def _item(item: DraftItem, links: str) -> str:
 
 
 def _source_line(citation: Citation) -> str:
-    site = urlsplit(citation.url).hostname or ""
+    site = (urlsplit(citation.url).hostname or "").removeprefix("www.")
     title = _plain(citation.title) or _plain(site)
     link = f"[{title}]({_href(citation.url)})"
     return f"{citation.number}. {link}, {site}, {_day(citation.published_at)}"

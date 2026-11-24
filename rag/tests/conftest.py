@@ -13,6 +13,7 @@ import uuid
 from collections.abc import Iterator
 from typing import NoReturn
 
+import langsmith.utils
 import psycopg
 import pytest
 from psycopg import sql
@@ -50,10 +51,21 @@ def _not_running(what: str) -> NoReturn:
 
 @pytest.fixture(autouse=True)
 def offline_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Whatever the developer's `.env` says, `brief` uses the in-memory stores."""
+    """Whatever the developer's `.env` says, `brief` uses the in-memory stores and calls no one.
+
+    An implementation that is given a fake OpenAI server of its own still can't
+    be sent to another one, or traced, by the environment.
+    """
     monkeypatch.setattr(settings, "INDEX_DATABASE_URL", None)
     monkeypatch.setattr(settings, "QDRANT_URL", None)
     monkeypatch.setattr(settings, "QDRANT_API_KEY", None)
+    monkeypatch.setattr(settings, "OPENAI_API_KEY", None)
+    for name in ("OPENAI_BASE_URL", "OPENAI_API_BASE", "OPENAI_PROXY"):
+        monkeypatch.delenv(name, raising=False)
+    for name in ("TRACING", "TRACING_V2"):
+        monkeypatch.setenv(f"LANGSMITH_{name}", "false")
+        monkeypatch.setenv(f"LANGCHAIN_{name}", "false")
+    langsmith.utils.get_env_var.cache_clear()  # type: ignore[attr-defined]
 
 
 @pytest.fixture(scope="session")
