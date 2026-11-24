@@ -39,7 +39,7 @@ cd frontend && npm test && npm run build      # build also type-checks
 | Whole sample | `rag/tests/index/test_sample.py` | Duplicate URLs, a second run, and the hardest PDFs. Skipped where `sample-data/` is missing, as in CI |
 | Source checks | `rag/tests/index/checks/` | Each check on its own, how results become a status, and that `checks.toml` matches the checks |
 | Shared records | `rag/tests/test_models.py` | A status is written with its reason, and a check result says why unless it passed |
-| Failures and retries | `rag/tests/index/test_failing_sources.py`, `rag/tests/index/test_retries.py`, `rag/tests/test_failures.py`, `rag/tests/test_window.py` | A component that breaks at any stage fails one source. It is tried again, dies, is re-queued and expires, and every store of failed sources behaves the same |
+| Failures and retries | `rag/tests/index/test_failing_sources.py`, `rag/tests/index/test_retries.py`, `rag/tests/index/test_window.py`, `rag/tests/test_failures.py` | A component that breaks at any stage fails one source. It is tried again, dies, is re-queued and expires, and every store of failed sources behaves the same |
 | Embedder | `rag/tests/test_embed.py` | One unit-length vector per text, the same every time, and the model is named |
 | Index store contract | `rag/tests/test_stores.py` | Every source-record and vector store behaves the same |
 | `brief` command | `rag/tests/brief/` | Printed counts, the saved run record, the clock options, settings |

@@ -10,16 +10,15 @@ rag/                          its own uv project, venv and image
 │   ├── models.py             Source, Status and VectorRecord: what Index writes and Generate reads
 │   ├── stores.py             SourceRecordStore and VectorStore, with in-memory versions
 │   ├── failures.py           StageFailure: why a component could not finish a source
-│   ├── window.py             window_start: the earliest day the window reaches back to
 │   ├── embed.py              Embedder: Index embeds chunks, Generate its queries, with one model
 │   └── index/                the Index pipeline
 │       ├── pipeline.py       IndexPipeline: the stage order and each source's status
 │       ├── models.py         RawSource, Run, RunCounts (Index only)
 │       ├── retries.py        failed sources: when they are tried again, and the store that keeps them
-│       ├── loaders.py  clean.py  dates.py  enrich.py  chunk.py  urls.py
+│       ├── loaders.py  clean.py  dates.py  enrich.py  chunk.py  urls.py  window.py
 │       └── checks/           source checks (ADR 0003) and their settings, checks.toml
 ├── brief/                    the `brief` command: picks components, runs a pipeline, saves results
-│   ├── cli.py                `brief index` (and `brief generate` later)
+│   ├── cli.py                `brief index`, `brief index --retry-dead` (and `brief generate` later)
 │   ├── clock.py              what "today" is for a run: real, fixed, offset or the demo clock
 │   └── config.py             Settings, from the env and the repo-root .env
 ├── notebooks/index/          one notebook per Index step, with pictures
@@ -38,7 +37,7 @@ rag/                          its own uv project, venv and image
 - **Code used by both pipelines goes at the top of the package.** Code used by one pipeline goes in that pipeline's subpackage. Move a module up when a second pipeline needs it.
 - **Every component sits behind a `Protocol`, with an offline fake** (embedder, LLM, stores, source loader, and every stage). `brief` is the only place that picks implementations (`stand_in_index_pipeline`).
 - **LangChain stays inside implementations.** Its types never appear in a `Protocol` or `models.py`, LangSmith tracing is forced off, and LLM calls use `store=False` ([ADR 0007](../adr/0007-langchain-inside-interfaces.md)).
-- **A component that can't finish raises `StageFailure`** (`failures.py`) with a reason from its list, never a provider's own exception. The pipeline turns any error into that source's failure and carries on, so nothing else catches errors.
+- **A component that can't finish a source raises `StageFailure`** (`failures.py`) with a reason from its list, never a provider's own exception. The pipeline turns any error about one source into that source's failure and carries on, so a component catches an error only to say what it means.
 - **A run asks the clock once.** `brief` gets the as-of date and passes it in, and no stage reads the system date.
 - **One `Settings` object** (`brief/config.py`) reads the environment. Secrets such as `OPENAI_API_KEY` come only from the environment or the git-ignored `.env`.
 - **Notebooks change with the code.** A change to a pipeline step updates its notebook in the same commit. `pytest` fails on stale outputs, but these are checked by hand:
@@ -78,7 +77,7 @@ uv run mypy rag brief tests
 | **Each stage** | `tests/index/test_*.py` | The stage's fake or simple implementation, through its `Protocol` |
 | **Checks** | `tests/index/checks/` | Each check on its own, how results become a status, and a config that must match the checks |
 | **Shared records** | `tests/test_models.py` | A status is written with its reason, and a check result says why unless it passed |
-| **Failure reasons, and the window** | `tests/test_failures.py`, `tests/test_window.py` | Which reason an error is counted under, and where the window starts |
+| **Failure reasons** | `tests/test_failures.py` | Which reason an error is counted under |
 | **Retries** | `tests/index/test_retries.py` | When a failed source is tried again, when it is dead, and the contract of `FailedSourceStore` |
 | **Failing sources** | `tests/index/test_failing_sources.py` | Whole runs with one component that breaks, at every stage: the rest of the run completes, and the source recovers, dies, is re-queued or expires |
 | **Embedder** | `tests/test_embed.py` | The fake, through its `Protocol`: one unit-length vector per text, the same every time |
@@ -86,7 +85,7 @@ uv run mypy rag brief tests
 | **Fixture sources**: one per thing a source can be | `tests/index/test_cases.py` | Each source in `fixtures/index/cases.json` is cleaned as expected and ends with its status and date. What a stage that isn't built decides is a strict expected failure |
 | **The whole sample** | `tests/index/test_sample.py` | Duplicate URLs, a second run, and the hardest PDFs. Skipped where `sample-data/` is missing, as in CI |
 | **The whole Index run** | `tests/index/test_pipeline.py` | Every stage's stand-in over `tests/fixtures/index/sources_small.json`: counts, statuses, and running twice |
-| **The command** | `tests/brief/test_cli.py` | `main()` with arguments: printed counts, the saved run record, and each clock option |
+| **The command** | `tests/brief/test_cli.py` | `main()` with arguments: printed counts, the saved run record, each clock option, and `--retry-dead` |
 | **Notebooks** | `tests/test_notebooks.py` | Each notebook runs, and its saved values are current. Pixels aren't compared |
 | **Boundaries** | `tests/test_boundaries.py` | The `rag` package never imports `brief`, and nothing imports the app or a web framework |
 

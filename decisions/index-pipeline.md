@@ -119,7 +119,7 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 ### Checks and statuses ([ADR 0003](../docs/adr/0003-checks-package.md))
 
 24. **Checks are their own package.** Each check declares its name, the hook it runs at (`on_load`, `after_clean` or `after_enrich`), its cost tier, and its result (`pass`, `reject:<reason>`, `flag:<reason>`, `fail:<reason>`, or `skip:<reason>` when it can't run). Thresholds, the domain blocklist and which checks are on live in one config file. The pipeline only calls `checks.run(hook, source)` at three fixed points, so adding or changing a check never touches pipeline code.
-25. **Every source ends with exactly one status:**
+25. **Every source ends a run with exactly one status:**
 
 | Status | Meaning | What happens |
 |---|---|---|
@@ -130,12 +130,14 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 | `failed:<reason>` | A temporary error: timeout, rate limit, server error, malformed LLM output | Retried in later runs with growing delays |
 | `dead` | Failed 3 times | Shown on the dashboard. `brief index --retry-dead` re-queues it after a fix |
 
-    - **What fails.** An error in any stage, or a check that can't answer, fails that source and nothing else. An implementation says why by raising `StageFailure` with a reason from a fixed list, so no provider's exception types reach the pipeline. Any other error is counted as `unexpected_error` and logged with its traceback, because it is probably a bug.
-    - **Retries are part of each run,** after the sources the loader gave, not a separate job. The loader gives a run only what is new, so a failed source is kept, text included, and tried again whether or not it is loaded again.
-    - **Failed sources have a store of their own,** `FailedSourceStore`, apart from the Source records. A failure decides nothing about the page, so its record, its vectors and its earlier status stay as they were.
-    - **Delays.** The second attempt waits 1 day and the third waits 2 more, measured in as-of dates. Until then the source isn't processed or paid for, so repeating a run on one day can't use up its attempts.
-    - **Newer versions.** A newer version of a waiting or dead page replaces the one kept, because the latest wins (decision 11), but doesn't end the wait. If the page goes back to the version that is indexed, the failure is forgotten. A load check that rejects the page takes effect at once, even if the page is dead: its link may now be unsafe.
-    - **Expiry.** A failed or dead source is removed a month after it first failed, at the start of each run. Its published date isn't known, because dating may not have run. Re-queuing it doesn't start the month again.
+- **What fails.** An error in any stage fails that source and nothing else, and so does a check that can't answer. An implementation says why by raising `StageFailure` with a reason from a fixed list, so no provider's exception types reach the pipeline. Any other error is counted as `unexpected_error` and logged with its traceback, because it is probably a bug. An error that isn't about one source still stops the run, such as a loader that can't read its file.
+- **Retries are part of each run,** after the sources the loader gave, not a separate job. The loader gives a run only what is new, so a failed source is kept, text included, and tried again whether or not it is loaded again.
+- **Failed sources have a store of their own,** `FailedSourceStore`, apart from the Source records. A failure decides nothing about the page, so the record keeps the status of the version that is indexed, while a newer version waits. A dead page can therefore still be found in its older version.
+- **An attempt that breaks while saving** can leave vectors that don't match the record. The next attempt repairs that: after a failure, a page is never skipped as unchanged. Until then, or if the source dies, it is left to reconcile (decision 6).
+- **Delays.** The second attempt waits 1 day and the third waits 2 more, measured in as-of dates. Until then nothing after cleaning runs for the source, and repeating a run on one day can't use up its attempts. The load checks still run whenever the page is loaded, as for any source.
+- **Newer versions.** A newer version of a waiting or dead page replaces the one kept, because the latest wins (decision 11), but doesn't end the wait. A load check that rejects the page takes effect at once, even if the page is dead: its link may now be unsafe.
+- **Several copies in one run.** If none is usable, one that failed stands for the page before one that was rejected, so an empty copy can't end the retries of a good one.
+- **Expiry.** A failed or dead source is removed a month after the version kept was loaded, at the start of a run. Its published date isn't known, because dating may not have run. Trying it again doesn't start the month again, and a newer version does.
 
 26. **The checks.** The reason for a rejection or a flag is the check's name, unless the table gives another:
 

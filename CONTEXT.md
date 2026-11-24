@@ -83,7 +83,7 @@ What one check said about one source: its verdict, and the reason unless it pass
 _Avoid_: outcome, score
 
 **Status**:
-Where a source ended up after indexing: indexed, skipped, rejected, flagged, failed or dead. Every source has exactly one.
+Where a source ended up after indexing: indexed, skipped, rejected, flagged, failed or dead. Every source ends a run with exactly one.
 _Avoid_: state, outcome, result
 
 **Rejected source**:
@@ -95,8 +95,8 @@ A source that is indexed but held back from briefings until someone reviews it, 
 _Avoid_: quarantined, suspicious, held
 
 **Failed source**:
-A source that couldn't be processed because of a temporary problem, such as a timeout. It is kept, and later runs make another attempt, waiting longer each time.
-_Avoid_: errored, broken, pending
+A source that couldn't be processed because of a temporary problem, such as a timeout. It is kept, and later runs make another attempt, waiting longer each time. An older version of it may still be indexed.
+_Avoid_: errored, pending
 
 **Dead source**:
 A source whose every attempt failed. It is left alone until someone re-queues it, and expires like any other source.

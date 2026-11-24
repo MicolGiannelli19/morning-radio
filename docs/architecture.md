@@ -17,7 +17,7 @@ flowchart LR
     classDef file fill:#f5f5f4,stroke:#78716c,color:#1c1917
 ```
 
-The Index has two stores ([ADR 0001](adr/0001-postgres-records-qdrant-vectors.md)): source records in their own Postgres server, separate from the App DB, and vectors in Qdrant. Both sit behind interfaces (`SourceRecordStore`, `VectorStore`) with shared contract tests, so either can be swapped.
+The Index has two stores ([ADR 0001](adr/0001-postgres-records-qdrant-vectors.md)): source records in their own Postgres server, separate from the App DB, and vectors in Qdrant. Both sit behind interfaces (`SourceRecordStore`, `VectorStore`) with shared contract tests, so either can be swapped. Postgres will also keep the failed sources that wait to be tried again, behind `FailedSourceStore`.
 
 ## 1. Full system (B1: the RAG pipeline runs as commands)
 

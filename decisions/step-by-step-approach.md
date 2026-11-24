@@ -115,9 +115,9 @@ What I did, in order, and why. The detail is in the linked documents.
 
 - An error in any stage fails one source and the run goes on. It is tried again after 1 and then 2 more days, and is `dead` after three attempts. `brief index --retry-dead` gives it the attempts back.
 - Changed the design half-way. The first version put the failure on the Source record and relied on the loader giving the page again. That works for a file, but not for a daily feed, where it would never come back. Failed sources now have a store of their own that keeps the version that failed, and each run ends with the ones that are due.
-- Keeping them apart from the Source records also means a failure can't change what is indexed.
-- Reviewing it found problems the first tests didn't: a dead page wasn't taken out when its link became unsafe, a page that went back to its indexed version stayed dead, and repeating a run could use up the attempts.
+- Keeping them apart from the Source records also means a failure doesn't change the status of what is indexed.
 - Broke one component at a time, at every stage, to check that the rest of the run completes. That found a URL with half a Unicode character and a source that isn't an object, which each stopped the run.
+- Reviewing it found problems the first tests didn't: a dead page wasn't taken out when its link became unsafe, an empty copy of a page ended the retries of a good one, and an attempt that broke while saving left vectors that nothing repaired. Each has a test now.
 
 ## Next
 

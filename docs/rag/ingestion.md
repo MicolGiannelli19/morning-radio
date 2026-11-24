@@ -95,7 +95,7 @@ The vectors are written to the vector store first, as upserts with stable ids, s
 
 ## Where each source ends up
 
-Every source ends with exactly one status ([ADR 0003](../adr/0003-checks-package.md)):
+Every source ends a run with exactly one status ([ADR 0003](../adr/0003-checks-package.md)):
 
 | Status | Meaning |
 |---|---|
@@ -107,18 +107,18 @@ Every source ends with exactly one status ([ADR 0003](../adr/0003-checks-package
 | `dead` | Failed three times. Left alone until `brief index --retry-dead` |
 
 - **A rejected version replaces the one before it,** as any newer version does: its record is saved and the old vectors are removed. A source rejected on load keeps no text, and one with no usable URL has no identity, so it is only counted.
-- **A failure changes nothing.** What was already indexed stays. The version that failed is kept apart from the Source records, in a `FailedSourceStore`.
+- **A failure decides nothing.** What was already indexed stays searchable. The version that failed is kept apart from the Source records, in a `FailedSourceStore`.
 
 ## When a source fails
 
 _In pictures: [overview.ipynb](../../rag/notebooks/index/overview.ipynb)_
 
-An error in any step, or a check that can't answer, fails that source alone, and the run goes on. A step says why by raising `StageFailure` with one of a few reasons (timeout, rate limit, server error, malformed output, unavailable). Any other error is counted as `unexpected_error`.
+Once a source is loaded, an error in any step fails that source alone, and the run goes on. A check that can't answer does too. A step says why by raising `StageFailure` with one of a few reasons (timeout, rate limit, server error, malformed output, unavailable). Any other error is counted as `unexpected_error`.
 
-- **Tried again:** each run ends with the failed sources that are due, whether or not the loader gave them again. The second attempt waits a day and the third two more. A source that is waiting costs nothing.
+- **Tried again:** each run ends with the failed sources that are due, whether or not the loader gave them again. The second attempt waits a day and the third two more. While it waits, a source is never enriched or embedded.
 - **Dead:** after three failed attempts the source is left alone. Once the cause is fixed, `brief index --retry-dead` gives every dead source its attempts back. Without `--source` it only re-queues them, for the next run.
-- **Newer versions:** a newer version of the page replaces the one kept for the next attempt. Going back to the indexed version ends the failure. A rejection is permanent, so it ends it too, and a page whose link has become unsafe is taken out at once, even while it waits.
-- **Expiry:** a failed or dead source is removed a month after it first failed.
+- **Newer versions:** a newer version of the page replaces the one kept for the next attempt. A rejection is permanent, so it ends the failure, and a page whose link has become unsafe is taken out at once, even while it waits.
+- **Expiry:** a failed or dead source is removed a month after the version kept was loaded.
 
 ## The checks
 
@@ -138,7 +138,7 @@ Separate nightly jobs keep the stores healthy:
 - **Once per source.** Everything that doesn't depend on the user happens here, once, so Generate never repeats it per user.
 - **Incremental and repeatable.** Running the same input again changes nothing and costs nothing.
 - **Cheapest first.** Free checks, then cheap ones, then the LLM and embeddings.
-- **One bad source never stops the run.** It gets a status and a reason, and the run moves on.
+- **One bad source never stops the run.** It gets a status and a reason, the run moves on, and later runs try it again.
 - **One clock.** The run is given an `as_of` date, and no step reads the system date.
 - **Logged.** Each run saves a Run record with its config, counts by status and date method, tokens, cost and time, for the dashboard.
 - **Sized for scale.** The target is 100,000 new sources a day, kept for a month: about 3M live sources and 15M chunks, at well under a cent per source.
