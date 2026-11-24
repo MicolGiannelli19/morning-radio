@@ -89,7 +89,8 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 
 9. **A Source is identified by its normalised URL**: lowercase host, no tracking parameters, no `#fragment`, no trailing slash.
 10. **Changes are detected with a hash of the cleaned text.** A re-scrape that only changes page clutter has the same hash, so it is skipped at no cost.
-11. **Latest wins.** When a URL comes back with a different hash, the new version replaces the old one and is processed again. The old hash is logged. When both versions arrive in the same run, the one with the longer cleaned text wins, among those that passed the load checks.
+    - Hashes are only compared when the same `cleaner_version` made them. When a stored source was cleaned by another version, its stored raw text is cleaned again with the current cleaner, and the new hash is compared with that. The extra cleaning costs no money, and ends once a backfill has applied the new version.
+11. **Latest wins.** When a URL comes back with a different hash (made by the same cleaner, decision 10), the new version replaces the old one and is processed again. The old hash is logged. When both versions arrive in the same run, the one with the longer cleaned text wins, among those that passed the load checks.
 12. **Near-duplicates are grouped by story.** Each source gets one extra embedding of its title and summary. A source with cosine similarity ≥ 0.90 to a source from the last 7 days joins that source's `cluster_id`. Every source is kept, and the earliest in each cluster is marked `is_primary`. Generate cites the primary and can list the others as "also reported by". The threshold is tuned on the sample.
 
 ### Cleaning and chunking
@@ -119,7 +120,8 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 ### Embeddings
 
 22. **`text-embedding-3-small` at 1,536 dimensions.** Every vector records which model made it. Comparing it with `-large` (shortened to 1,536 dimensions) is a dashboard experiment. Calls go through LangChain's `OpenAIEmbeddings`, for a group of sources at a time. It discards token usage, so tokens are counted locally.
-23. **Re-indexing.** A changed content hash re-processes that source automatically. A new cleaner version, enrichment prompt version or embedding model is never applied automatically. It is applied by an explicit backfill command over the live window, which is bounded by the one-month window. Each row records `cleaner_version`, `enrich_prompt_version` and `embedding_model`, so a backfill knows which rows are out of date.
+23. **Re-indexing.** A changed content hash re-processes that source automatically. A new cleaner version, enrichment prompt version or embedding model is never applied automatically to a source that hasn't changed. It is applied by an explicit backfill command over the live window, which is bounded by the one-month window. Each row records `cleaner_version`, `enrich_prompt_version` and `embedding_model`, so a backfill knows which rows are out of date.
+    - A new cleaner changes the hashes of pages that haven't changed. Decision 10 stops that from re-processing them: an unchanged page is skipped and its row is left as it is, old `cleaner_version` included, until the backfill. The same goes for rejected rows: a page the old cleaner left too little of stays `extraction_failed`. Which rejected rows the backfill covers is settled with it (MIC-44).
 
 ### Checks and statuses ([ADR 0003](../docs/adr/0003-checks-package.md))
 
@@ -129,7 +131,7 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 | Status | Meaning | What happens |
 |---|---|---|
 | `indexed` | Passed every check | Searchable |
-| `skipped` | Same URL and same content hash as before | Nothing, at no cost |
+| `skipped` | Same URL and same content hash as before (decision 10) | Nothing, at no cost |
 | `rejected:<reason>` | A permanent problem with the content | Never retried. Counted per reason and per domain |
 | `flagged:<reason>` | Indexed, but held back from briefings | Kept for review. Never shown to users. Its vectors are marked `flagged`, and searches leave them out |
 | `failed:<reason>` | A temporary error: timeout, rate limit, server error, malformed LLM output | Retried in later runs with growing delays |
@@ -169,6 +171,7 @@ The free checks come first, then the cheap ones, then the paid steps.
    checks.on_load  invalid_input · unsafe_url (scheme, blocklist) · too_large · url_reputation (Web Risk)
 2. Clean           line rules → cleaned_text → content hash
                    same URL + same hash → skipped (no cost)
+                   (stored by another cleaner version: its raw text is cleaned again to compare)
    checks.after_clean  extraction_failed · moderation (reject or flag)
 3. Date by rules   loader hint → URL → text regex
                    dated and older than as_of − 1 month → rejected:stale_on_arrival

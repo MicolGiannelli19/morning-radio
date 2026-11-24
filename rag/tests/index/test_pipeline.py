@@ -1,10 +1,11 @@
 import logging
+from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
 import pytest
 
-from rag.embed import FakeEmbedder
+from rag.embed import Embedder, FakeEmbedder
 from rag.index import IndexPipeline
 from rag.index.checks import (
     Check,
@@ -36,6 +37,7 @@ AS_OF = date(2025, 5, 6)
 AI_FUNDING = "https://news.example.com/2025/05/02/ai-funding"
 TELEMEDICINE = "https://policy.example.org/health/telemedicine-rules"
 CLINICAL_AI = "https://health.example.net/guidance/clinical-ai-2025-04-28"
+URL = "https://example.com/story"
 
 
 @pytest.fixture
@@ -62,6 +64,7 @@ def pipeline_with(
     *,
     enricher: Enricher | None = None,
     cleaner: Cleaner | None = None,
+    embedder: Embedder | None = None,
 ) -> IndexPipeline:
     return IndexPipeline(
         checks=checks,
@@ -69,7 +72,7 @@ def pipeline_with(
         dater=UrlDater(),
         enricher=enricher or FakeEnricher(),
         chunker=FixedSizeChunker(size=1000),
-        embedder=FakeEmbedder(dimensions=8),
+        embedder=embedder or FakeEmbedder(dimensions=8),
         records=records,
         vectors=vectors,
     )
@@ -226,6 +229,156 @@ def test_a_page_is_cleaned_with_the_rules_of_its_site(
     assert other.cleaned_text == story
 
 
+# A new cleaner version: the same stores, run over with one version and then another.
+
+ADVERT = "ADVERT "
+WITHOUT_ADVERTS = SiteRules("1", lambda text: text.replace(ADVERT, ""))
+OLD = LineRuleCleaner()
+NEW = LineRuleCleaner({"example.com": WITHOUT_ADVERTS})
+
+
+class RecordingCleaner(PassThroughCleaner):
+    """Knows which texts it cleaned."""
+
+    def __init__(self) -> None:
+        self.cleaned: list[str] = []
+
+    def clean(self, text: str, *, url: str) -> str:
+        self.cleaned.append(text)
+        return super().clean(text, url=url)
+
+
+class CountingEmbedder(FakeEmbedder):
+    """Knows which texts were paid for."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.embedded: list[str] = []
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        self.embedded.extend(texts)
+        return super().embed(texts)
+
+
+def test_an_unchanged_page_is_not_paid_for_again_when_only_the_cleaner_changed(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    page = InMemoryLoader([raw("a", URL, f"{ADVERT}The council approved the budget.")])
+    pipeline_with(PassEverything(), records, vectors, cleaner=OLD).run(
+        page, as_of=AS_OF
+    )
+    before = records.get_by_url(URL)
+    assert before is not None
+    assert before.cleaner_version == OLD.version != NEW.version
+    vectors_before = vectors.vectors_for(before.id)
+    enricher, embedder = CountingEnricher(), CountingEmbedder()
+
+    run = pipeline_with(
+        PassEverything(),
+        records,
+        vectors,
+        cleaner=NEW,
+        enricher=enricher,
+        embedder=embedder,
+    ).run(page, as_of=AS_OF)
+
+    assert run.counts.statuses == {"skipped": 1}
+    assert (enricher.enriched, embedder.embedded) == ([], [])
+    assert records.get_by_url(URL) == before
+    assert vectors.vectors_for(before.id) == vectors_before
+
+
+def test_a_page_that_changed_is_processed_with_the_new_cleaner_version(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    pipeline_with(PassEverything(), records, vectors, cleaner=OLD).run(
+        InMemoryLoader([raw("a", URL, f"{ADVERT}The budget is being debated.")]),
+        as_of=AS_OF,
+    )
+    enricher, embedder = CountingEnricher(), CountingEmbedder()
+
+    run = pipeline_with(
+        PassEverything(),
+        records,
+        vectors,
+        cleaner=NEW,
+        enricher=enricher,
+        embedder=embedder,
+    ).run(
+        InMemoryLoader([raw("b", URL, f"{ADVERT}The council approved the budget.")]),
+        as_of=AS_OF,
+    )
+
+    assert run.counts.statuses == {"indexed": 1}
+    assert enricher.enriched == [URL]
+    assert "The council approved the budget." in embedder.embedded
+    found = records.get_by_url(URL)
+    assert found is not None
+    assert found.cleaner_version == NEW.version
+    assert found.cleaned_text == "The council approved the budget."
+
+
+def test_a_page_that_only_lost_what_the_new_cleaner_drops_is_unchanged(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    pipeline_with(PassEverything(), records, vectors, cleaner=OLD).run(
+        InMemoryLoader([raw("a", URL, f"{ADVERT}The council approved the budget.")]),
+        as_of=AS_OF,
+    )
+
+    run = pipeline_with(PassEverything(), records, vectors, cleaner=NEW).run(
+        InMemoryLoader([raw("b", URL, "The council approved the budget.")]),
+        as_of=AS_OF,
+    )
+
+    assert run.counts.statuses == {"skipped": 1}
+
+
+def test_a_rejected_page_stays_rejected_when_only_the_cleaner_changed(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    """Even if the new version would keep enough of it, as the pass-through would."""
+    links = "[A link to another page of the same site](https://example.com)\n\n" * 20
+    page = InMemoryLoader([raw("a", URL, links)])
+    checks = load_checks(CheckServices())
+    first = pipeline_with(checks, records, vectors, cleaner=OLD).run(page, as_of=AS_OF)
+    assert first.counts.statuses == {"rejected:extraction_failed": 1}
+    before = records.get_by_url(URL)
+
+    run = pipeline_with(checks, records, vectors).run(page, as_of=AS_OF)
+
+    assert run.counts.statuses == {"skipped": 1}
+    assert records.get_by_url(URL) == before
+
+
+def test_with_the_same_cleaner_version_the_stored_text_is_not_cleaned_again(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    cleaner = RecordingCleaner()
+    pipeline = pipeline_with(PassEverything(), records, vectors, cleaner=cleaner)
+    pipeline.run(InMemoryLoader([raw("a", URL, "Old text.")]), as_of=AS_OF)
+    cleaner.cleaned.clear()
+
+    pipeline.run(InMemoryLoader([raw("b", URL, "New text.")]), as_of=AS_OF)
+
+    assert set(cleaner.cleaned) == {"New text."}
+
+
+def test_a_page_rejected_on_load_is_processed_when_it_comes_back(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    """Even as a menu, which cleans to nothing, like the text that was never kept."""
+    pipeline = pipeline_with(
+        load_checks(CheckServices()), records, vectors, cleaner=LineRuleCleaner()
+    )
+    first = pipeline.run(InMemoryLoader([raw("a", URL, " ")]), as_of=AS_OF)
+    assert first.counts.statuses == {"rejected:invalid_input": 1}
+
+    run = pipeline.run(InMemoryLoader([raw("b", URL, "Menu")]), as_of=AS_OF)
+
+    assert run.counts.statuses == {"rejected:extraction_failed": 1}
+
+
 def test_each_indexed_page_records_its_date_and_how_it_was_found(
     pipeline: IndexPipeline, records: InMemorySourceRecordStore
 ) -> None:
@@ -354,9 +507,6 @@ class CountingEnricher(FakeEnricher):
     def enrich(self, source: Source, *, needs_date: bool, as_of: date) -> Enrichment:
         self.enriched.append(source.url)
         return super().enrich(source, needs_date=needs_date, as_of=as_of)
-
-
-URL = "https://example.com/story"
 
 
 def titled(title: str, *, text: str = "The story.", ref_id: str = "a") -> RawSource:
