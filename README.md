@@ -38,7 +38,7 @@ Issues live there; code and pull requests stay on GitHub.
 
 ## Running the program
 
-The walking skeleton runs: a FastAPI backend serves Markdown briefings, and a React frontend displays them. The briefings are placeholders for now (Requirement 1). The RAG pipeline will replace them.
+The walking skeleton runs: a FastAPI backend serves Markdown briefings, and a React frontend displays them. `make dev` shows placeholder briefings (Requirement 1). `make demo` replaces them with briefings the RAG pipeline writes from the sample.
 
 ### Prerequisites
 
@@ -73,6 +73,16 @@ If ports 8000 or 5173 are taken, choose others:
 make dev BACKEND_PORT=8011 FRONTEND_PORT=5183
 ```
 
+### Demo with real briefings
+
+```bash
+make demo      # needs Docker, sample-data/ and OPENAI_API_KEY in .env. It makes paid OpenAI calls
+```
+
+It indexes the sample as of 6 May 2025, writes both users' briefings, and runs the app on them. Embedding the sample is paid for once, because later runs skip what is unchanged, and each run writes both briefings again. Without a key it runs on offline stand-ins, whose choice of sources means nothing.
+
+The demo is kept apart from everything else: its profiles, briefings and run records are in `demo-data/` (git-ignored), and its index is in its own Compose project, `morning-brief-demo`. After editing a profile in the app, run `make demo-generate` in another terminal. `make demo-clean` deletes the demo, which is also needed after running it without a key.
+
 ### All commands
 
 Run `make help` to list them.
@@ -81,6 +91,8 @@ Run `make help` to list them.
 | --- | --- |
 | `make install` | Install backend, RAG pipeline and frontend dependencies |
 | `make dev` | Run backend and frontend together |
+| `make demo` | Index the sample, write both briefings and run the app on them. Makes paid OpenAI calls |
+| `make demo-generate`, `make demo-clean` | Write the demo's briefings again (paid), and delete the demo |
 | `make backend` | Run only the backend, reloading on code changes |
 | `make frontend` | Run only the frontend. It forwards `/api` to `BACKEND_PORT` |
 | `make stores`, `make stores-down` | Start and stop the index's Postgres and Qdrant. `INDEX_DB_PORT` and `QDRANT_PORT` change their ports |
@@ -107,10 +119,10 @@ cd frontend && npm ci && VITE_API_URL=http://127.0.0.1:8000 npm run dev -- --por
 | `BACKEND_PORT`, `FRONTEND_PORT` | `make` variables or environment | `8000`, `5173` | Ports for `make dev`, `make backend` and `make frontend` |
 | `VITE_API_URL` | environment, frontend | `http://127.0.0.1:8000` | Where the Vite dev server forwards `/api` |
 | `DATA_DIR` | `.env` or environment, backend | `backend/data` | Folder holding `users.json` and `briefings/` |
-| `APP_DATA_DIR` | `.env` or environment, RAG pipeline | `backend/data` | The same folder, as `brief` sees it. Run records go in its `runs/` |
+| `APP_DATA_DIR` | `.env` or environment, RAG pipeline | `backend/data` | The same folder, as `brief` sees it. It reads profiles from it, and saves briefings and run records in it |
 | `INDEX_DATABASE_URL`, `QDRANT_URL` | `.env` or environment, RAG pipeline | none | The index's Postgres and Qdrant. Set both, or neither for in-memory stores that forget everything after a run |
 | `QDRANT_API_KEY`, `QDRANT_COLLECTION` | `.env` or environment, RAG pipeline | none, `index` | For a Qdrant that needs a key, and the collection to use in it |
-| `OPENAI_API_KEY` | `.env` | none | Not used yet. The RAG pipeline will read it |
+| `OPENAI_API_KEY` | `.env` or environment, RAG pipeline | none | With the index's stores set, `brief index` embeds with it and `brief generate` writes with it. Both are paid for. Without it, offline stand-ins |
 
 Copy [.env.example](.env.example) to `.env` in the repo root. Put one `KEY=value` per line: a bare key with no name can't be read, and the backend logs `python-dotenv could not parse statement`. `.env` is git-ignored, so it won't be committed.
 
@@ -129,7 +141,7 @@ curl -H "X-User-Id: startup-founder" http://127.0.0.1:8000/api/v1/me/briefings/2
 
 ### Adding or changing briefings
 
-Until the RAG pipeline writes them, briefings are plain files. Users and profiles are in `backend/data/users.json`. To add a briefing, create `backend/data/briefings/<user_id>/<YYYY-MM-DD>.md`: the file name is the id and date, and the first `# ` heading is the headline. The backend reads the files on every request, so new briefings appear without a restart.
+Briefings are plain files, whether `brief generate` writes them or you do. Users and profiles are in `backend/data/users.json`. To add a briefing, create `backend/data/briefings/<user_id>/<YYYY-MM-DD>.md`: the file name is the id and date, and the first `# ` heading is the headline. The backend reads the files on every request, so new briefings appear without a restart.
 
 ### Troubleshooting
 
@@ -181,8 +193,9 @@ The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full
 | `backend/app/store.py` | `UserStore` and `BriefingStore` interfaces, with file-backed and in-memory implementations. The App DB slots in here later |
 | `backend/data/` | `users.json` (the two profiles from the brief) and `briefings/<user_id>/<YYYY-MM-DD>.md` |
 | `backend/tests/` | Route, store-contract, OpenAPI and doc-freshness tests. `pytest` fails below 95% coverage |
-| `rag/` | A separate project, the RAG pipeline: the Index pipeline and the `brief` command. It shares no code with `backend/` and meets it only in the App DB ([docs/rag/rag.md](docs/rag/rag.md)) |
+| `rag/` | A separate project, the RAG pipeline: the Index and Generate pipelines and the `brief` command. It shares no code with `backend/` and meets it only in the App DB ([docs/rag/rag.md](docs/rag/rag.md)) |
 | `frontend/src/` | `api.ts` (typed client), `App.tsx`, `components.tsx` (login, profile, briefing list, Markdown view) |
+| `fixtures/app-db/` | An example of the App DB's files, which `rag/` tests that it writes and `backend/` that it reads |
 | `compose.yml` | The index's Postgres and Qdrant, for local use |
 | `Makefile`, `scripts/dev.sh` | The local commands above. `dev.sh` starts and stops both servers together |
 | `.env.example` | The settings the root `.env` can hold |

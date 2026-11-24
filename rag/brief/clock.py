@@ -4,8 +4,15 @@ A run asks its `Clock` once and passes the as-of date through every stage, so
 no stage reads the system date on its own (decision 2).
 """
 
+from calendar import monthrange
 from datetime import UTC, date, datetime, timedelta
 from typing import Protocol
+
+
+def one_month_before(day: date) -> date:
+    """The same day a month earlier, or that month's last day if it is too short to have it."""
+    year, month = (day.year, day.month - 1) if day.month > 1 else (day.year - 1, 12)
+    return date(year, month, min(day.day, monthrange(year, month)[1]))
 
 
 class Clock(Protocol):

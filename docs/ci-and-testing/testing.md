@@ -39,13 +39,15 @@ cd frontend && npm test && npm run build      # build also type-checks
 | Whole sample | `rag/tests/index/test_sample.py` | Duplicate URLs, a second run, and the hardest PDFs. Skipped where `sample-data/` is missing, as in CI |
 | Source checks | `rag/tests/index/checks/` | Each check on its own, how results become a status, and that `checks.toml` matches the checks |
 | Shared records | `rag/tests/test_models.py` | A status is written with its reason, and a check result says why unless it passed |
-| Embedder | `rag/tests/test_embed.py` | One unit-length vector per text, the same every time, and the model is named |
+| Embedder contract | `rag/tests/test_embed.py` | One unit-length vector per text, the same every time, from the fake and from OpenAI's against a made-up server |
+| Generate steps | `rag/tests/generate/` | Nothing excluded or outside the window is retrieved, every writer passes one contract, and the Markdown holds no unknown citation or made-up link |
+| App DB contract | `rag/tests/brief/test_app_db.py`, `backend/tests/test_store.py` | What `brief` writes is the example in `fixtures/app-db/`, and the backend reads it |
 | Index store contract | `rag/tests/test_stores.py`, `rag/tests/index/test_runs.py` | Every source-record, vector and run store behaves the same, including search by window and region |
 | Index DB schema | `rag/tests/test_postgres.py` | Migrations apply once, all or nothing, and sources are filed by published week |
 | Cut-off runs | `rag/tests/index/test_interrupted.py` | A source cut off between the two stores isn't indexed, and the next run settles it |
-| `brief` command | `rag/tests/brief/` | Printed counts, the saved run record, the clock options, settings, and runs against the real stores |
+| `brief` command | `rag/tests/brief/` | Printed counts, the saved run record and briefings, the clock options, one user failing, settings, and runs against the real stores |
 | Notebooks | `rag/tests/test_notebooks.py` | Each notebook runs, and its saved values match the code |
-| Boundaries | `rag/tests/test_boundaries.py` | The `rag` package never imports `brief`, nothing in `rag/` imports the app, and only the store implementations import a database client |
+| Boundaries | `rag/tests/test_boundaries.py` | The `rag` package never imports `brief`, nothing in `rag/` imports the app, only the store implementations import a database client, and LangChain stays inside implementations |
 | Frontend API client | `frontend/src/api.test.ts` | Headers, path encoding, errors |
 | Frontend components | `frontend/src/components.test.tsx` | Markdown rendering (citations, links, no raw HTML), profile editing |
 | Frontend app | `frontend/src/App.test.tsx` | Sign-in, history, switching briefings, sign-out, backend errors |

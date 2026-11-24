@@ -3,24 +3,41 @@
     brief index --source sample-data/sources_06-05-25.json
                 [--as-of DATE | --offset-days N | --demo-start DATE]
     brief index migrate
+    brief generate (--all | --user ID)
+                   [--as-of DATE | --offset-days N | --demo-start DATE]
 
 The CLI picks the components, asks the clock for the as-of date once, runs the
-pipeline, prints the run counts and decides where the Run record is saved.
+pipeline, prints the run counts and decides where the Run record and the
+briefings are saved.
 """
 
 import argparse
 import dataclasses
 import json
+import logging
+import os
 import sys
-from collections.abc import Iterator, Sequence
+import traceback
+from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 
-from brief.clock import Clock, FixedClock, OffsetClock, SystemClock
+from brief.app_db import FileAppDb, User
+from brief.clock import (
+    Clock,
+    FixedClock,
+    OffsetClock,
+    SystemClock,
+    one_month_before,
+)
 from brief.config import settings
 from rag import postgres
 from rag.embed import Embedder, FakeEmbedder
+from rag.generate import GeneratePipeline
+from rag.generate.render import MarkdownRenderer
+from rag.generate.retrieve import InterestRetriever
+from rag.generate.write import FakeWriter, OpenAIWriter, Writer
 from rag.index import IndexPipeline
 from rag.index.checks import CheckServices, load_checks
 from rag.index.chunk import FixedSizeChunker
@@ -30,6 +47,7 @@ from rag.index.enrich import FakeEnricher
 from rag.index.loaders import JsonFileLoader
 from rag.index.models import Run
 from rag.index.runs import InMemoryRunStore, PostgresRunStore, RunStore
+from rag.openai import OpenAIEmbedder
 from rag.postgres import PostgresSourceRecordStore
 from rag.qdrant import QdrantVectorStore
 from rag.stores import (
@@ -43,18 +61,44 @@ DEMO_DATE = date(2025, 5, 6)
 """The newest date in the sample sources: the demo's as-of date on its first day."""
 
 
+log = logging.getLogger(__name__)
+
+OPENAI_MIN_SCORE = 0.3
+"""How similar a chunk must be to an interest with OpenAI's embeddings."""
+
+FAKE_MIN_SCORE = -1.0
+"""Every chunk: the stand-in's vectors carry no meaning."""
+
+
+def _no_tracing() -> None:
+    """Keep prompts and profiles out of LangSmith, whatever the environment says (ADR 0007)."""
+    for prefix in ("LANGSMITH", "LANGCHAIN"):
+        for name in ("TRACING", "TRACING_V2"):
+            os.environ[f"{prefix}_{name}"] = "false"
+
+
 def _embedder() -> Embedder:
-    return FakeEmbedder()
+    if (api_key := settings.OPENAI_API_KEY) is None:
+        return FakeEmbedder()
+    return OpenAIEmbedder(api_key=api_key)
+
+
+def _writer() -> Writer:
+    if (api_key := settings.OPENAI_API_KEY) is None:
+        return FakeWriter()
+    return OpenAIWriter(api_key=api_key)
 
 
 def stand_in_index_pipeline(
-    records: SourceRecordStore | None = None, vectors: VectorStore | None = None
+    records: SourceRecordStore | None = None,
+    vectors: VectorStore | None = None,
+    embedder: Embedder | None = None,
 ) -> IndexPipeline:
     """The real checks, cleaner and dater, with stand-ins for the rest, fully offline.
 
     Each later Index issue swaps one of these for the real component. Without
     stores, in-memory ones are used, and they forget everything when the process
-    ends.
+    ends. The embedder is a stand-in too, unless one is given.
     """
     return IndexPipeline(
         # No Web Risk key yet, so the reputation check records itself as skipped.
@@ -63,9 +107,26 @@ def stand_in_index_pipeline(
         dater=RuleDater(),
         enricher=FakeEnricher(),
         chunker=FixedSizeChunker(),
-        embedder=_embedder(),
+        embedder=embedder or FakeEmbedder(),
         records=records or InMemorySourceRecordStore(),
         vectors=vectors or InMemoryVectorStore(),
+    )
+
+
+def generate_pipeline(
+    records: SourceRecordStore, vectors: VectorStore
+) -> GeneratePipeline:
+    """OpenAI if its key is set, and the offline stand-ins if not."""
+    fake = settings.OPENAI_API_KEY is None
+    return GeneratePipeline(
+        retriever=InterestRetriever(
+            embedder=_embedder(),
+            records=records,
+            vectors=vectors,
+            min_score=FAKE_MIN_SCORE if fake else OPENAI_MIN_SCORE,
+        ),
+        writer=_writer(),
+        renderer=MarkdownRenderer(),
     )
 
 
@@ -96,7 +157,32 @@ def _parser() -> argparse.ArgumentParser:
         "migrate", help="Create or update the index's tables and vector collection."
     )
     index.add_argument("--source", type=Path, help="A sources JSON file.")
-    when = index.add_mutually_exclusive_group()
+    _add_clock_options(index)
+    index.add_argument(
+        "--runs-dir",
+        type=Path,
+        default=settings.APP_DATA_DIR / "runs",
+        help="Where the Run record is saved.",
+    )
+
+    generate = commands.add_parser(
+        "generate", help="Write briefings from the index and save them."
+    )
+    who = generate.add_mutually_exclusive_group(required=True)
+    who.add_argument("--all", action="store_true", help="For every user.")
+    who.add_argument("--user", help="For the user with this id.")
+    _add_clock_options(generate)
+    generate.add_argument(
+        "--app-data-dir",
+        type=Path,
+        default=settings.APP_DATA_DIR,
+        help="Where profiles are read from and briefings are saved.",
+    )
+    return parser
+
+
+def _add_clock_options(command: argparse.ArgumentParser) -> None:
+    when = command.add_mutually_exclusive_group()
     when.add_argument(
         "--as-of",
         type=date.fromisoformat,
@@ -113,13 +199,6 @@ def _parser() -> argparse.ArgumentParser:
         help=f"The real date (UTC) the demo started: the as-of date is {DEMO_DATE} that day "
         "and moves forward one day per real day.",
     )
-    index.add_argument(
-        "--runs-dir",
-        type=Path,
-        default=settings.APP_DATA_DIR / "runs",
-        help="Where the Run record is saved.",
-    )
-    return parser
 
 
 def _clock(args: argparse.Namespace) -> Clock:
@@ -198,19 +277,64 @@ def _index(args: argparse.Namespace, pipeline: IndexPipeline, runs: RunStore) ->
     return 0
 
 
+def _generate(args: argparse.Namespace, pipeline: GeneratePipeline) -> int:
+    """Write each user's briefing. One user failing never stops the others (G10)."""
+    app_db = FileAppDb(args.app_data_dir)
+    as_of = _clock(args).as_of()
+    users: Iterable[User] = app_db.users()
+    if not args.all:
+        user = app_db.user(args.user)
+        if user is None:
+            sys.stderr.write(f"There is no user with the id {args.user!r}.\n")
+            return 1
+        users = [user]
+    if isinstance(pipeline.writer, FakeWriter):
+        sys.stdout.write(
+            "Note: OPENAI_API_KEY is not set, so these are stand-in briefings.\n"
+        )
+    written = failed = 0
+    for user in users:
+        try:
+            briefing = pipeline.run(
+                user.profile, window_start=one_month_before(as_of), as_of=as_of
+            )
+            saved = app_db.save_briefing(user.id, as_of, briefing.markdown)
+        except Exception as error:
+            # Where it failed, but not its message, which may quote the profile.
+            log.error(
+                "No briefing for user %s: %s\n%s",
+                user.id,
+                type(error).__name__,
+                "".join(traceback.format_tb(error.__traceback__)),
+            )
+            failed += 1
+            continue
+        written += 1
+        sys.stdout.write(f"{saved}: {len(briefing.citations)} sources cited\n")
+    sys.stdout.write(f"Briefings as of {as_of}: {written} written, {failed} failed\n")
+    return 0 if written and not failed else 1
+
+
 def main(
-    argv: Sequence[str] | None = None, *, index_pipeline: IndexPipeline | None = None
+    argv: Sequence[str] | None = None,
+    *,
+    index_pipeline: IndexPipeline | None = None,
+    pipeline_for_generate: GeneratePipeline | None = None,
 ) -> int:
+    _no_tracing()
     parser = _parser()
     args = parser.parse_args(argv)
-    migrating = args.action == "migrate"
-    if not migrating and args.source is None:
+    generating = args.command == "generate"
+    if generating and pipeline_for_generate is not None:
+        return _generate(args, pipeline_for_generate)
+    migrating = not generating and args.action == "migrate"
+    if not generating and not migrating and args.source is None:
         parser.error("brief index needs --source")
     if index_pipeline is not None:
         return _index(args, index_pipeline, InMemoryRunStore())
 
     real = [settings.INDEX_DATABASE_URL is not None, settings.QDRANT_URL is not None]
-    if any(real) != all(real) or (migrating and not all(real)):
+    if any(real) != all(real) or ((migrating or generating) and not all(real)):
         parser.error("set both INDEX_DATABASE_URL and QDRANT_URL to use real stores")
     if not any(real):
         return _index(args, stand_in_index_pipeline(), InMemoryRunStore())
@@ -221,7 +345,9 @@ def main(
         if postgres.pending_migrations(connection) or not vectors.is_ready():
             parser.error("the stores aren't set up: run `brief index migrate` first")
         records = PostgresSourceRecordStore(connection)
-        pipeline = stand_in_index_pipeline(records, vectors)
+        if generating:
+            return _generate(args, generate_pipeline(records, vectors))
+        pipeline = stand_in_index_pipeline(records, vectors, _embedder())
         return _index(args, pipeline, PostgresRunStore(connection))
 
 

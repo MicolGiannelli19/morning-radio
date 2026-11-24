@@ -6,10 +6,15 @@ BACKEND_PORT ?= 8000
 FRONTEND_PORT ?= 5173
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev backend frontend stores stores-down migrate test lint check build clean
+DEMO_SOURCES ?= $(CURDIR)/sample-data/sources_06-05-25.json
+DEMO_STORES := INDEX_DB_PORT=5443 QDRANT_PORT=6343 docker compose --project-name morning-brief-demo
+DEMO_ENV := INDEX_DATABASE_URL=postgresql://index@127.0.0.1:5443/index QDRANT_URL=http://127.0.0.1:6343 \
+	QDRANT_COLLECTION=demo DATA_DIR=$(CURDIR)/demo-data APP_DATA_DIR=$(CURDIR)/demo-data
+
+.PHONY: help install dev demo demo-generate demo-clean backend frontend stores stores-down migrate test lint check build clean
 
 help: ## List the available commands
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-12s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-13s %s\n", $$1, $$2}'
 
 install: ## Install backend and rag (uv) and frontend (npm) dependencies
 	cd backend && uv sync
@@ -18,6 +23,22 @@ install: ## Install backend and rag (uv) and frontend (npm) dependencies
 
 dev: ## Run backend and frontend together (Ctrl-C stops both)
 	BACKEND_PORT=$(BACKEND_PORT) FRONTEND_PORT=$(FRONTEND_PORT) ./scripts/dev.sh
+
+demo: ## Index the sample, write both briefings and run the app. Needs OPENAI_API_KEY in .env
+	$(DEMO_STORES) up --detach --wait
+	mkdir -p demo-data
+	[ -f demo-data/users.json ] || cp backend/data/users.json demo-data/
+	cd rag && $(DEMO_ENV) uv run brief index migrate
+	cd rag && $(DEMO_ENV) uv run brief index --source $(DEMO_SOURCES) --as-of 2025-05-06
+	$(MAKE) demo-generate
+	$(DEMO_ENV) $(MAKE) dev
+
+demo-generate: ## Write the demo's briefings again, for example after editing a profile
+	cd rag && $(DEMO_ENV) uv run brief generate --all --as-of 2025-05-06
+
+demo-clean: ## Delete the demo's index and briefings
+	$(DEMO_STORES) down --volumes
+	rm -rf demo-data
 
 backend: ## Run only the backend, with auto-reload
 	cd backend && uv run fastapi dev --host 127.0.0.1 --port $(BACKEND_PORT)

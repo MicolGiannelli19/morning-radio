@@ -33,5 +33,9 @@ class Settings(BaseSettings):
     QDRANT_API_KEY: SecretStr | None = None
     QDRANT_COLLECTION: str = "index"
 
+    # With real stores, embeddings and briefings come from OpenAI if this is set,
+    # and from the offline stand-ins if not. In-memory stores never use it.
+    OPENAI_API_KEY: SecretStr | None = None
+
 
 settings = Settings()

@@ -123,7 +123,7 @@ FastAPI's `{"detail": "..."}`, declared as `ErrorResponse` on each route that ca
 
 ### Citations and the profile snapshot come with Generate
 
-Today a `Briefing` is only its Markdown, and its sources are links inside it. When Generate is built, `Briefing` gains a `citations` list (for each citation number: source id, URL, title and published date) and the profile it was built from ([architecture.md](architecture.md), [generate-pipeline.md](../decisions/generate-pipeline.md)). They are filled from the `briefing_citation` rows and `profile_snapshot`. `BriefingSummary` stays without them, so the list stays small.
+Today a `Briefing` is only its Markdown, and its sources are links inside it. Generate returns both, but `brief` only saves the Markdown while the App DB is files. Once it saves them, `Briefing` gains a `citations` list (for each citation number: source id, URL, title and published date) and the profile it was built from ([architecture.md](architecture.md), [generate-pipeline.md](../decisions/generate-pipeline.md)). They are filled from the `briefing_citation` rows and `profile_snapshot`. `BriefingSummary` stays without them, so the list stays small.
 
 ## App DB schema (decided, not built yet)
 

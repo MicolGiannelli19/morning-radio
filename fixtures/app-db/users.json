@@ -1,0 +1,11 @@
+[
+  {
+    "id": "example-user",
+    "name": "Example User",
+    "profile": {
+      "position": "Analyst",
+      "interests": ["Telemedicine", "Drug pricing"],
+      "location": "USA"
+    }
+  }
+]

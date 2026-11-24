@@ -136,7 +136,17 @@ What I did, in order, and why. The detail is in the linked documents.
 - The stale gate is a check, as ADR 0003 asks, so it needed a fourth hook (`after_date`) and the as-of date passed to the checks. It rejects 27 sources before they are paid for.
 - Two of MIC-34's expected failures turned into passes by themselves, which is what they were for.
 
+## 17. The simplest Generate, for a demo
+
+- Built the thinnest real version of Generate before the rest of Index, so the service runs end to end: `make demo` indexes the sample, writes both briefings and opens the app.
+- One search per interest inside the window, merged with RRF into at most 12 sources, then one `gpt-5.6-luna` call that returns JSON. My own code turns it into Markdown.
+- Left out: reranking, keyword search, the location boost, caching, citation rows, Generate's run record and the check before saving (G8).
+- The writer has read untrusted pages, so the renderer trusts nothing: an item citing a source it wasn't given is dropped. Rendering hostile drafts through the frontend's own Markdown parser found two ways to make a link (HTML entities and email addresses), both fixed.
+- Tests run offline, with the OpenAI embedder and writer against a made-up server. One example of the App DB is tested from both projects, as ADR 0006 asks.
+- A failed user is logged without the error's message, which may quote their profile.
+- Not run against OpenAI yet, so the minimum similarity (0.3) and the prompt are untested guesses.
+
 ## Next
 
 - Enrichment and embeddings. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
-- The Generate pipeline, the App DB and the evaluation dashboard.
+- The rest of Generate, the App DB and the evaluation dashboard.
