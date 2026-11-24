@@ -52,6 +52,10 @@ _Avoid_: canonical source, main source
 The date a source was first published, taken from the page itself and never guessed.
 _Avoid_: date, timestamp, created date
 
+**First seen**:
+The earliest as-of date of the runs that loaded a source. It is not a published date, and only decides when an undated source expires.
+_Avoid_: created date, scraped date
+
 **Undated source**:
 A source whose published date can't be found. It is never used in a briefing.
 _Avoid_: unknown-date source, missing date

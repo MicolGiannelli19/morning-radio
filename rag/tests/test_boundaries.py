@@ -4,6 +4,9 @@ The app is a separate project with its own venv, so importing it from here
 fails anyway. These tests keep the two rules a shared venv can't enforce: the
 `rag` package never imports the `brief` command, and nothing here imports a web
 framework.
+
+The stores can be swapped (ADR 0001), so only their implementations import a
+database client.
 """
 
 import ast
@@ -13,6 +16,8 @@ import pytest
 
 PROJECT = Path(__file__).parents[1]
 WEB = {"app", "fastapi", "starlette"}
+DATABASE_CLIENTS = {"psycopg", "qdrant_client"}
+STORE_IMPLEMENTATIONS = {"rag/postgres.py", "rag/qdrant.py", "rag/index/runs.py"}
 
 
 def imported_roots(path: Path) -> set[str]:
@@ -42,3 +47,9 @@ def test_the_rag_package_never_imports_the_brief_command_or_the_app(path: Path) 
 @pytest.mark.parametrize("path", modules("brief"), ids=label)
 def test_the_brief_command_never_imports_the_app(path: Path) -> None:
     assert imported_roots(path).isdisjoint(WEB)
+
+
+@pytest.mark.parametrize("path", [*modules("rag"), *modules("brief")], ids=label)
+def test_only_the_store_implementations_import_a_database_client(path: Path) -> None:
+    if label(path) not in STORE_IMPLEMENTATIONS:
+        assert imported_roots(path).isdisjoint(DATABASE_CLIENTS)

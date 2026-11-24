@@ -2,6 +2,7 @@
 
     brief index --source sample-data/sources_06-05-25.json
                 [--as-of DATE | --offset-days N | --demo-start DATE]
+    brief index migrate
 
 The CLI picks the components, asks the clock for the as-of date once, runs the
 pipeline, prints the run counts and decides where the Run record is saved.
@@ -11,13 +12,15 @@ import argparse
 import dataclasses
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 
 from brief.clock import Clock, FixedClock, OffsetClock, SystemClock
 from brief.config import settings
-from rag.embed import FakeEmbedder
+from rag import postgres
+from rag.embed import Embedder, FakeEmbedder
 from rag.index import IndexPipeline
 from rag.index.checks import CheckServices, load_checks
 from rag.index.chunk import FixedSizeChunker
@@ -26,17 +29,32 @@ from rag.index.dates import UrlDater
 from rag.index.enrich import FakeEnricher
 from rag.index.loaders import JsonFileLoader
 from rag.index.models import Run
-from rag.stores import InMemorySourceRecordStore, InMemoryVectorStore
+from rag.index.runs import InMemoryRunStore, PostgresRunStore, RunStore
+from rag.postgres import PostgresSourceRecordStore
+from rag.qdrant import QdrantVectorStore
+from rag.stores import (
+    InMemorySourceRecordStore,
+    InMemoryVectorStore,
+    SourceRecordStore,
+    VectorStore,
+)
 
 DEMO_DATE = date(2025, 5, 6)
 """The newest date in the sample sources: the demo's as-of date on its first day."""
 
 
-def stand_in_index_pipeline() -> IndexPipeline:
+def _embedder() -> Embedder:
+    return FakeEmbedder()
+
+
+def stand_in_index_pipeline(
+    records: SourceRecordStore | None = None, vectors: VectorStore | None = None
+) -> IndexPipeline:
     """The real checks and cleaner, with simple stand-ins for the rest, fully offline.
 
-    Each later Index issue swaps one of these for the real component. The
-    in-memory stores forget everything when the process ends.
+    Each later Index issue swaps one of these for the real component. Without
+    stores, in-memory ones are used, and they forget everything when the process
+    ends.
     """
     return IndexPipeline(
         # No Web Risk key yet, so the reputation check records itself as skipped.
@@ -45,10 +63,28 @@ def stand_in_index_pipeline() -> IndexPipeline:
         dater=UrlDater(),
         enricher=FakeEnricher(),
         chunker=FixedSizeChunker(),
-        embedder=FakeEmbedder(),
-        records=InMemorySourceRecordStore(),
-        vectors=InMemoryVectorStore(),
+        embedder=_embedder(),
+        records=records or InMemorySourceRecordStore(),
+        vectors=vectors or InMemoryVectorStore(),
     )
+
+
+@contextmanager
+def _real_stores() -> Iterator[tuple[postgres.Connection, QdrantVectorStore]]:
+    """The index's Postgres and Qdrant, from the settings."""
+    database_url, api_key = settings.INDEX_DATABASE_URL, settings.QDRANT_API_KEY
+    assert database_url is not None and settings.QDRANT_URL is not None
+    with postgres.connect(database_url.get_secret_value()) as connection:
+        vectors = QdrantVectorStore.connect(
+            settings.QDRANT_URL,
+            api_key=api_key.get_secret_value() if api_key else None,
+            collection=settings.QDRANT_COLLECTION,
+            dimensions=_embedder().dimensions,
+        )
+        try:
+            yield connection, vectors
+        finally:
+            vectors.close()
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -56,9 +92,10 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
 
     index = commands.add_parser("index", help="Index the sources in a file.")
-    index.add_argument(
-        "--source", type=Path, required=True, help="A sources JSON file."
+    index.add_subparsers(dest="action").add_parser(
+        "migrate", help="Create or update the index's tables and vector collection."
     )
+    index.add_argument("--source", type=Path, help="A sources JSON file.")
     when = index.add_mutually_exclusive_group()
     when.add_argument(
         "--as-of",
@@ -140,20 +177,52 @@ def _save(run: Run, runs_dir: Path) -> Path:
     return path
 
 
-def main(
-    argv: Sequence[str] | None = None, *, index_pipeline: IndexPipeline | None = None
-) -> int:
-    args = _parser().parse_args(argv)
-    pipeline = index_pipeline or stand_in_index_pipeline()
+def _migrate(connection: postgres.Connection, vectors: QdrantVectorStore) -> int:
+    for name in postgres.migrate(connection):
+        sys.stdout.write(f"Applied {name}\n")
+    vectors.create()
+    sys.stdout.write("The index's tables and vector collection are up to date.\n")
+    return 0
+
+
+def _index(args: argparse.Namespace, pipeline: IndexPipeline, runs: RunStore) -> int:
     run = pipeline.run(JsonFileLoader(args.source), as_of=_clock(args).as_of())
     saved = _save(run, args.runs_dir)
+    runs.save(run)
     sys.stdout.write(f"{_summary(run)}\nRun record saved to {saved}\n")
     if isinstance(pipeline.records, InMemorySourceRecordStore):
         sys.stdout.write(
             "Note: in-memory stores: nothing is kept after this run, so the next "
-            "run starts empty.\n"
+            "run starts empty. Set INDEX_DATABASE_URL and QDRANT_URL to keep it.\n"
         )
     return 0
+
+
+def main(
+    argv: Sequence[str] | None = None, *, index_pipeline: IndexPipeline | None = None
+) -> int:
+    parser = _parser()
+    args = parser.parse_args(argv)
+    migrating = args.action == "migrate"
+    if not migrating and args.source is None:
+        parser.error("brief index needs --source")
+    if index_pipeline is not None:
+        return _index(args, index_pipeline, InMemoryRunStore())
+
+    real = [settings.INDEX_DATABASE_URL is not None, settings.QDRANT_URL is not None]
+    if any(real) != all(real) or (migrating and not all(real)):
+        parser.error("set both INDEX_DATABASE_URL and QDRANT_URL to use real stores")
+    if not any(real):
+        return _index(args, stand_in_index_pipeline(), InMemoryRunStore())
+
+    with _real_stores() as (connection, vectors):
+        if migrating:
+            return _migrate(connection, vectors)
+        if postgres.pending_migrations(connection) or not vectors.is_ready():
+            parser.error("the stores aren't set up: run `brief index migrate` first")
+        records = PostgresSourceRecordStore(connection)
+        pipeline = stand_in_index_pipeline(records, vectors)
+        return _index(args, pipeline, PostgresRunStore(connection))
 
 
 if __name__ == "__main__":

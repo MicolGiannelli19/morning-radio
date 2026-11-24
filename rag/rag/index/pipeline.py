@@ -6,7 +6,7 @@
     4. Enrich    one LLM read per source               checks: after_enrich
     5. Chunk + embed
     6. Group     near-duplicates → cluster_id, is_primary
-    7. Store     upsert vectors → then mark the source indexed
+    7. Store     save the record → upsert vectors → then mark the source indexed
 
 Free checks come first, then cheap ones, then the paid steps. Each stage sits
 behind an interface, so this module only decides the order of the stages. Which
@@ -16,6 +16,7 @@ sources go no further is decided by the checks (ADR 0003), never here.
 import logging
 import time
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 
@@ -142,14 +143,14 @@ class IndexPipeline:
         """End a source a check rejected or failed, and take it out of the index.
 
         A rejected version replaces whatever was saved for the page, as any newer
-        version does (ADR 0002), and its vectors go first so it can't be found
-        half-way through. A failure is temporary, so it leaves what is saved alone
-        and the next run tries again.
+        version does (ADR 0002). A failure is temporary, so it leaves what is
+        saved alone and the next run tries again.
         """
         if status.kind == "rejected" and source.url:
             if self.records.get_by_url(source.url) is not None:
-                self.vectors.replace_source(source.id, [])
-            self.records.upsert(source)
+                self._save(source, [], status)
+            else:
+                self.records.upsert(source)
         return status
 
     def _comparable_hash(self, stored: Source) -> str:
@@ -164,12 +165,30 @@ class IndexPipeline:
             return stored.content_hash
         return content_hash(self.cleaner.clean(stored.raw_text, url=stored.url))
 
+    def _save(
+        self, source: Source, vectors: Sequence[VectorRecord], status: Status
+    ) -> None:
+        """Save a source in both stores, so that being cut off part-way can't go unnoticed.
+
+        The record has no status until its vectors are in (decision 6), and a
+        record with no status is never skipped as unchanged. So a run that is cut
+        off leaves the source not indexed, and the next one redoes it.
+        """
+        self.records.upsert(replace(source, status=None))
+        self.vectors.replace_source(source.id, vectors)
+        self.records.upsert(replace(source, status=status))
+
     def _index_one(
         self, raw: RawSource, loaded: _Loaded, as_of: date, counts: RunCounts
     ) -> Status:
         # 1. Load: the checks already ran, while choosing versions.
         check_results, status = loaded.checked[raw.ref_id]
-        source = replace(_source_from(raw), check_results=check_results, status=status)
+        source = replace(
+            _source_from(raw),
+            first_seen_at=as_of,
+            check_results=check_results,
+            status=status,
+        )
         if stopped := _stopped(source):
             if source.url in loaded.chosen:
                 return stopped  # A good version of this page is indexed instead.
@@ -187,10 +206,10 @@ class IndexPipeline:
             cleaner_version=self.cleaner.version,
         )
         stored = self.records.get_by_url(source.url)
-        if stored is not None and self._comparable_hash(stored) == source.content_hash:
-            return SKIPPED  # Unchanged since the last run, so nothing is paid for.
-        if stored is not None:
+        if stored is not None and self._comparable_hash(stored) != source.content_hash:
             log.info("%s changed: hash %s replaced", source.url, stored.content_hash)
+        elif stored is not None and stored.status is not None:
+            return SKIPPED  # Unchanged since the last run, so nothing is paid for.
         source = self.checks.run("after_clean", source)
         if stopped := _stopped(source):
             return self._stop(source, stopped)
@@ -233,9 +252,10 @@ class IndexPipeline:
         # 6. Group. Until near-duplicate grouping exists, every source is its own story.
         source = replace(source, cluster_id=source.id, is_primary=True)
 
-        # 7. Store: vectors first, and the record says indexed only once they are in.
-        self.vectors.replace_source(
-            source.id,
+        # 7. Store. Only a flag can have set the status by now: held back, but still indexed.
+        final = source.status or INDEXED
+        self._save(
+            source,
             [
                 *(
                     _vector_record(source, "chunk", i, text, vector)
@@ -245,10 +265,8 @@ class IndexPipeline:
                 ),
                 _vector_record(source, "source", 0, title_and_summary, source_vector),
             ],
+            final,
         )
-        # Only a flag can have set the status by now: held back, but still indexed.
-        final = source.status or INDEXED
-        self.records.upsert(replace(source, status=final))
         return final
 
 
