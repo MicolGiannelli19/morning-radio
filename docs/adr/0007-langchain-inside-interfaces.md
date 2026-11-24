@@ -29,7 +29,7 @@ Options considered:
 | Generate's LLM steps | `ChatOpenAI` with structured output |
 | Enricher, Batch API | The OpenAI SDK: `langchain-openai` doesn't wrap the Batch API |
 | Writing to Qdrant | `qdrant-client`: LangChain's store embeds text as it saves, and we embed first, then call `replace_source` |
-| Searching Qdrant | Decided when Generate is built |
+| Searching Qdrant | `qdrant-client`, behind `VectorStore.search`: our filters are Qdrant's own, and LangChain's store would embed the query again. Decided with the stores (MIC-32) |
 | Cleaning, dating, checks, source records, citation validator | Our own code |
 
 - **The enricher takes a bounded group of sources,** not one at a time, so calls can run in parallel under a limit. The embedder is called for a group too. The Batch API takes hours, so it also needs separate submit and collect steps (MIC-43).

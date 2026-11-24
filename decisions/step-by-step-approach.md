@@ -82,7 +82,7 @@ What I did, in order, and why. The detail is in the linked documents.
 - First chose plain Python and the OpenAI SDK, then changed to LangChain while every stage it fills was still a stand-in, so nothing was rewritten ([ADR 0007](../docs/adr/0007-langchain-inside-interfaces.md)).
 - Why: less splitting, prompt and structured-output code to maintain, easier provider swaps, and a library many engineers know.
 - Used inside my interfaces, not instead of them, so every component stays swappable. It does chunking, embeddings and direct LLM calls.
-- Not used for the Batch API (OpenAI SDK), writing to Qdrant (`qdrant-client`), or cleaning, dating, checks and citation checking (my own code). How Generate searches Qdrant is still open.
+- Not used for the Batch API (OpenAI SDK), writing to Qdrant (`qdrant-client`), or cleaning, dating, checks and citation checking (my own code). How Qdrant is searched was decided with the stores (MIC-32).
 - Tested it against a fake OpenAI server before deciding the details:
   - The enricher and embedder will take bounded groups of sources, not one at a time, because one at a time can't run in parallel or use the Batch API.
   - Privacy: LangSmith tracing will be forced off and LLM calls will use `store=False`, so profiles don't go to LangSmith and the Responses API doesn't store them.
@@ -111,7 +111,16 @@ What I did, in order, and why. The detail is in the linked documents.
 - Measured old against new on the sample: characters kept 69.8% → 69.9%, `extraction_failed` 3 → 2, 316 lines back and **none lost**. Read them by eye: mostly wrapped PDF text and footnotes, plus about 15 lines of UI chrome ("Loading...", "Apply now!") that MIC-45 can judge.
 - Reviewed the result against the ticket again and found three of my own mistakes: "our" and "us" counted as a banner's voice, though news about a banner uses them too; a short "Menu:" was dropped but still rescued the menu under it; and the docs claimed bylines still go when one ending in a full stop now stays. Fixed the first two, corrected the third.
 
+## 14. Real stores (MIC-32)
+
+- `brief index` now keeps its index: source records in Postgres and vectors in Qdrant, both in Compose. Without them it still runs on the in-memory stores.
+- One set of contract tests runs against every store, real and in-memory. Search (window, regions) was added to the interface for them.
+- Writing the cut-off test first found a real problem: a changed page that was cut off between the stores still said `indexed`. Records now have no status until their vectors are in.
+- Sources are untrusted, so the stores take any text: characters Postgres can't hold, and URLs too long for a normal index. The review found one way past this (a NUL in a URL stopped the run), now tested.
+- Tests make their own database and collections, so they can't touch a real index. CI can't skip them.
+- Broke the code on purpose in 38 places. The tests missed that Qdrant's search fields weren't indexed, so I added a test. One break still passes: it removes a shortcut that only saves a lock.
+
 ## Next
 
-- Dating (MIC-37), enrichment and embeddings, with the real stores (MIC-32) alongside. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
-- The Generate pipeline, the App DB and the evaluation dashboard. Generate starts with a search method on `VectorStore`, with contract tests.
+- Dating (MIC-37), enrichment and embeddings. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
+- The Generate pipeline, the App DB and the evaluation dashboard.
