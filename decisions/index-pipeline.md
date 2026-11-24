@@ -37,7 +37,7 @@ What the sample shows about the raw text:
   - Only 3 of the 17 have a full date in the URL. Some near the top of the text name only a month ("April 2025").
   - Some have lines wrapped mid-sentence, so a very short line can be real text.
   - One (the ELTI brochure) is partly garbled by its extraction: at least 95 of its 1,449 lines contain control characters. Most of the rest reads normally.
-- There is no published-date field. Some sources have the date in the URL (39 of 273), and many more have it near the top of the text (142 of 273).
+- There is no published-date field. Some sources have a year and month in the URL (39 of 273, by the research's count), and many more have a full date near the top of the text (142 of 273), though not always the published date (decision 15).
 
 **Output:**
 
@@ -106,8 +106,11 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 
 ### Dates
 
-15. **Rules first, the LLM last.** The date comes from the first of: the loader's `published_at`, the URL, a regex near the top of the text, and only if all of these fail, the LLM. The LLM must quote the text it found the date in, and its date is accepted only if that quote appears in the source. Dates in the future are rejected.
-16. **Stale on arrival.** A source dated by rules as older than `as_of − 1 month` is rejected before any paid step. Generate's window filter is what keeps briefings fresh; this gate only avoids paying for sources no briefing can use.
+15. **Rules first, the LLM last.** The date comes from the first of: the loader's `published_at`, the URL, a regex near the top of the text, and only if all of these fail, the LLM. The LLM must quote the text it found the date in, and its date is accepted only if that quote appears in the source. Dates in the future are rejected: a rule that finds only one finds nothing, and the next rule tries.
+    - **Text rule:** a line in the first 1,500 characters of the cleaned text that is only a full date, with or without its label and weekday, in English. A date labelled as published wins. Without a label, every such line has to give the same date, because where they differ one is today's date or another page's. Any other layout goes to the LLM.
+    - **A month is not a published date.** "April 2025" has no day, and a day is never made up (no first of the month, no mid-month). The source goes on undated, and unless the LLM finds a full date it ends as `rejected:undated`. Storing the month with its precision was the alternative: every window filter, in Qdrant and in Generate, would then have to handle two kinds of date for a few documents. The GAO report that names only a month (`gao-25-107377.pdf`) also has its product page in the sample, with the full date.
+    - **In the sample** (273 sources, as of 6 May 2025): 32 dated by URL, 59 by text and 182 by neither. Of the 17 PDFs, 3 by URL, 3 by text and 11 by neither. The research counted 39 URLs with a year and month, some with no day, and 142 texts with any full date near the top, including events and lists. Read by hand, 54 of the 59 text dates are the page's own. The other 5 are two update dates (cleaning dropped one's label), two home pages and a hearing.
+16. **Stale on arrival.** A source dated by rules as older than `as_of − 1 month` is rejected before any paid step (27 of the sample's 266 that reach dating). Generate's window filter is what keeps briefings fresh; this gate only avoids paying for sources no briefing can use. The first day of the window is the same day of the month before, or its last day if it is shorter (31 March → 28 February), and it is not stale.
 17. **Undated sources are excluded.** They keep their Source row, with status `rejected:undated`, and are not embedded. How to handle them better (for example by treating first-seen as the date) is listed under Additional features.
 
 ### Enrichment
@@ -125,7 +128,7 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 
 ### Checks and statuses ([ADR 0003](../docs/adr/0003-checks-package.md))
 
-24. **Checks are their own package.** Each check declares its name, the hook it runs at (`on_load`, `after_clean` or `after_enrich`), its cost tier, and its result (`pass`, `reject:<reason>`, `flag:<reason>`, `fail:<reason>`, or `skip:<reason>` when it can't run). Thresholds, the domain blocklist and which checks are on live in one config file. The pipeline only calls `checks.run(hook, source)` at three fixed points, so adding or changing a check never touches pipeline code.
+24. **Checks are their own package.** Each check declares its name, the hook it runs at (`on_load`, `after_clean`, `after_date` or `after_enrich`), its cost tier, and its result (`pass`, `reject:<reason>`, `flag:<reason>`, `fail:<reason>`, or `skip:<reason>` when it can't run). Thresholds, the domain blocklist and which checks are on live in one config file. The pipeline only calls `checks.run(hook, source, as_of)` at four fixed points, so adding or changing a check never touches pipeline code.
 25. **Every source ends with exactly one status:**
 
 | Status | Meaning | What happens |
@@ -148,7 +151,7 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 | `extraction_failed`: fewer than 300 letters and digits left outside headings after cleaning (paywall stubs, menus, cookie walls, 404 pages) | `after_clean` | reject |
 | Moderation (`omni-moderation-latest`, free): categories news never needs, such as sexual content involving minors | `after_clean` | reject |
 | Moderation: categories news legitimately covers, such as violence or self-harm statistics | `after_clean` | flag |
-| `stale_on_arrival`: dated as older than the window | after dating | reject |
+| `stale_on_arrival`: dated by rules as older than `as_of − 1 month` | `after_date` | reject |
 | `not_article`: listing and index pages | `after_enrich` | reject |
 | `undated`: no date from any method | `after_enrich` | reject |
 | `suspected_injection`: the page contains instructions aimed at an LLM | `after_enrich` | flag |
@@ -174,7 +177,7 @@ The free checks come first, then the cheap ones, then the paid steps.
                    (stored by another cleaner version: its raw text is cleaned again to compare)
    checks.after_clean  extraction_failed · moderation (reject or flag)
 3. Date by rules   loader hint → URL → text regex
-                   dated and older than as_of − 1 month → rejected:stale_on_arrival
+   checks.after_date   stale_on_arrival (dated and older than as_of − 1 month)
 4. Enrich (LLM)    Batch, then direct after the deadline: summary · regions · topics · is_article ·
                    language · suspected_injection · date + quote (only if step 3 found none)
                    quote not found in the text → treated as undated
@@ -189,8 +192,8 @@ Separate nightly jobs: expiry (as_of − 1 month), reconcile Postgres ↔ Qdrant
 ## Testing
 
 - Every component has an offline fake, and every module has tests.
-- **Fixtures** live in `tests/fixtures/index/cases.json`. Short excerpts of real sources cover: a date in the URL, a date only in the text, no date, a duplicate URL, a page that is mostly navigation, a `javascript:` link, a listing page, a PDF with wrapped lines and a partly garbled PDF. Made-up fixtures cover what the sample can't show: a page that isn't in English (the sample has none), injection text, unsafe content and a blocklisted domain. The very long page is made up too, to keep the file small.
-- **The whole sample** is checked by tests that run only where the file is (duplicate URLs, a second run that skips everything, the hardest PDFs).
+- **Fixtures** live in `tests/fixtures/index/cases.json`. Short excerpts of real sources cover: a date in the URL, a date only in the text, no date, a duplicate URL, a page that is mostly navigation, a `javascript:` link, a listing page, a PDF with wrapped lines, a partly garbled PDF, and PDFs with only a month, with a date outside the window, and with a date range in the title. Made-up fixtures cover what the sample can't show: a page that isn't in English (the sample has none), injection text, unsafe content and a blocklisted domain. The very long page is made up too, to keep the file small.
+- **The whole sample** is checked by tests that run only where the file is (duplicate URLs, a second run that skips everything, how many sources each rule dates, the hardest PDFs).
 - Each fixture records its expected status, its date and date method, a few sentences that must survive cleaning, and a few clutter lines that must not. Cleaning is judged by those, not by an exact string match.
 - The testing skill (Requirement 8) reuses the same fixtures.
 

@@ -5,6 +5,7 @@ import json
 import tomllib
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -12,7 +13,7 @@ from pydantic import ValidationError
 
 from rag.index.checks.base import (
     COST_ORDER,
-    Check,
+    AsOfCheck,
     CheckServices,
     Hook,
     Registry,
@@ -31,7 +32,7 @@ class Checks(Protocol):
     version: str
     """Changes whenever the checks or their settings do, so runs can be compared."""
 
-    def run(self, hook: Hook, source: Source) -> Source:
+    def run(self, hook: Hook, source: Source, *, as_of: date) -> Source:
         """The source with this hook's check results and, if they decided it, its status.
 
         A rejected or failed source goes no further. A flagged one carries on
@@ -46,24 +47,24 @@ class PassEverything:
 
     version = "pass-everything-0"
 
-    def run(self, hook: Hook, source: Source) -> Source:
-        del hook
+    def run(self, hook: Hook, source: Source, *, as_of: date) -> Source:
+        del hook, as_of
         return source
 
 
 class ConfiguredChecks:
     """The checks that are on, run cheapest first and stopped at the first that decides."""
 
-    def __init__(self, checks: Iterable[Check[Any]], *, version: str) -> None:
+    def __init__(self, checks: Iterable[AsOfCheck[Any]], *, version: str) -> None:
         self.version = version
         # Sorting is stable, so checks of one cost keep the order they were given.
         self._checks = sorted(checks, key=lambda check: COST_ORDER.index(check.cost))
 
-    def run(self, hook: Hook, source: Source) -> Source:
+    def run(self, hook: Hook, source: Source, *, as_of: date) -> Source:
         for check in self._checks:
             if check.hook != hook:
                 continue
-            result = check.run(source)
+            result = check.run_as_of(source, as_of)
             source = replace(
                 source,
                 check_results=(*source.check_results, result),
@@ -105,7 +106,7 @@ def load_checks(
     if unknown := config.keys() - available.keys():
         raise ChecksConfigError(f"no check named {', '.join(sorted(unknown))}")
 
-    checks: list[Check[Any]] = []
+    checks: list[AsOfCheck[Any]] = []
     for name, check in available.items():
         try:
             settings = check.settings_type.model_validate(config[name])
