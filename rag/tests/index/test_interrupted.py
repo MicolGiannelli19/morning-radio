@@ -15,6 +15,7 @@ import pytest
 from rag.embed import FakeEmbedder
 from rag.index import IndexPipeline
 from rag.index.checks import Check, CheckServices, CheckSettings, Registry, load_checks
+from rag.index.checks.after_date import StaleOnArrival
 from rag.index.chunk import FixedSizeChunker
 from rag.index.clean import PassThroughCleaner
 from rag.index.dates import RuleDater
@@ -83,15 +84,23 @@ def cut_off(
 @pytest.fixture
 def config(tmp_path: Path) -> Path:
     config = tmp_path / "checks.toml"
-    config.write_text("[no_article]\nenabled = true\n")
+    config.write_text(
+        "[no_article]\nenabled = true\n"
+        "[stale_on_arrival]\nenabled = true\nmax_age_months = 1\n"
+    )
     return config
 
 
 def index(
-    records: SourceRecordStore, vectors: VectorStore, text: str, config: Path
+    records: SourceRecordStore,
+    vectors: VectorStore,
+    text: str,
+    config: Path,
+    as_of: date = AS_OF,
 ) -> dict[str, int]:
     """Index one page, and give the counts by status."""
     registered = Registry()
+    registered.register(StaleOnArrival)
 
     @registered.register
     class NoArticle(Check[CheckSettings]):
@@ -113,14 +122,17 @@ def index(
         vectors=vectors,
     )
     page = RawSource(ref_id="a", url=URL, title="T", description="", text=text)
-    return pipeline.run(InMemoryLoader([page]), as_of=AS_OF).counts.statuses
+    return pipeline.run(InMemoryLoader([page]), as_of=as_of).counts.statuses
 
 
 def index_cut_off(
-    stores: tuple[SourceRecordStore, VectorStore], text: str, config: Path
+    stores: tuple[SourceRecordStore, VectorStore],
+    text: str,
+    config: Path,
+    as_of: date = AS_OF,
 ) -> None:
     with suppress(Interrupted):
-        index(*stores, text, config)
+        index(*stores, text, config, as_of)
     assert any(getattr(store, "lost", False) for store in stores), "it wasn't cut off"
 
 
@@ -204,3 +216,25 @@ def test_a_source_that_is_now_rejected_is_not_indexed_and_the_next_run_settles_i
     index(records, vectors, next_text, config)
     assert is_indexed(records) == bool(found)
     assert found in found_text(vectors) and bool(found_text(vectors)) == bool(found)
+
+
+def test_a_source_that_is_now_stale_is_not_indexed_and_the_next_run_settles_it(
+    cut_off: tuple[SourceRecordStore, VectorStore],
+    records: SourceRecordStore,
+    vectors: VectorStore,
+    config: Path,
+) -> None:
+    index(records, vectors, OLD, config)
+    assert "old text" in found_text(vectors)
+    stale_by = date(2025, 6, 3)
+
+    index_cut_off(cut_off, NEW, config, stale_by)
+    cut_short = records.get_by_url(URL)
+    assert cut_short is not None and cut_short.status is None
+
+    statuses = index(records, vectors, NEW, config, stale_by)
+    assert statuses == {"rejected:stale_on_arrival": 1}
+    saved = records.get_by_url(URL)
+    assert saved is not None and str(saved.status) == "rejected:stale_on_arrival"
+    assert found_text(vectors) == ""
+    assert vectors.vectors_for(saved.id) == []

@@ -97,7 +97,8 @@ uv run mypy rag brief tests
 | **A run that is cut off** | `tests/index/test_interrupted.py` | Over every pair of stores: whatever was cut off isn't indexed, and the next run settles it |
 | **Fixture sources**: one per thing a source can be | `tests/index/test_cases.py` | Each source in `fixtures/index/cases.json` is cleaned as expected and ends with its status and date. What a stage that isn't built decides is a strict expected failure |
 | **The whole sample** | `tests/index/test_sample.py` | Duplicate URLs, a second run, how many sources each rule dates, and the hardest PDFs. Skipped where `sample-data/` is missing, as in CI |
-| **The whole Index run** | `tests/index/test_pipeline.py` | Every stage's stand-in over `tests/fixtures/index/sources_small.json`: counts, statuses, and running twice |
+| **The whole Index run** | `tests/index/test_pipeline.py` | Every stage's stand-in over `tests/fixtures/index/sources_small.json`: counts, statuses, running twice, and running again with a new cleaner version |
+| **A new cleaner version** | `tests/index/test_new_cleaner.py` | Over every pair of stores: an unchanged page is left as it was, and a changed one is processed |
 | **The command** | `tests/brief/test_cli.py` | `main()` with arguments: printed counts, the saved run record, each clock option, and runs against the real stores |
 | **Notebooks** | `tests/test_notebooks.py` | Each notebook runs, and its saved values are current. Pixels aren't compared |
 | **Boundaries** | `tests/test_boundaries.py` | The `rag` package never imports `brief`, nothing imports the app or a web framework, and only the store implementations import a database client |

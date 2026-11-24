@@ -153,6 +153,18 @@ class IndexPipeline:
                 self.records.upsert(source)
         return status
 
+    def _comparable_hash(self, stored: Source) -> str:
+        """The stored source's hash, or the one the current cleaner would give it.
+
+        A new cleaner version changes hashes, so only hashes from the same version
+        say whether a page changed (ADR 0002). Applying the new version to unchanged
+        pages is left to a backfill (decision 23). A source rejected on load has no
+        raw text and no hash, so nothing matches it.
+        """
+        if stored.cleaner_version == self.cleaner.version or not stored.raw_text:
+            return stored.content_hash
+        return content_hash(self.cleaner.clean(stored.raw_text, url=stored.url))
+
     def _save(
         self, source: Source, vectors: Sequence[VectorRecord], status: Status
     ) -> None:
@@ -194,7 +206,7 @@ class IndexPipeline:
             cleaner_version=self.cleaner.version,
         )
         stored = self.records.get_by_url(source.url)
-        if stored is not None and stored.content_hash != source.content_hash:
+        if stored is not None and self._comparable_hash(stored) != source.content_hash:
             log.info("%s changed: hash %s replaced", source.url, stored.content_hash)
         elif stored is not None and stored.status is not None:
             return SKIPPED  # Unchanged since the last run, so nothing is paid for.

@@ -120,7 +120,13 @@ What I did, in order, and why. The detail is in the linked documents.
 - Tests make their own database and collections, so they can't touch a real index. CI can't skip them.
 - Broke the code on purpose in 38 places. The tests missed that Qdrant's search fields weren't indexed, so I added a test. One break still passes: it removes a shortcut that only saves a lock.
 
-## 15. Dating and the stale gate (MIC-37)
+## 15. A new cleaner version (MIC-51)
+
+- A new cleaner changes hashes, so a normal run would have paid to process pages that hadn't changed. Settled before the first paid stage (MIC-40): a page stored by another cleaner version is compared like with like, by cleaning its stored raw text again.
+- Unchanged pages are skipped and keep their old `cleaner_version`, so a new cleaner is only applied by the backfill (MIC-44), as decision 23 says.
+- Checked on the sample with the last real cleaner change (MIC-48): it changed the cleaned text of 94 of 268 pages, and now all 273 sources are skipped on the second run. Tested over every pair of stores, because it relies on the raw text coming back as it was saved.
+
+## 16. Dating and the stale gate (MIC-37)
 
 - Kept it simple so the whole pipeline comes first. I first built a fuller text rule (97 dates) and took it out again: the LLM reads what the rules leave undated.
 - A text line counts only if a date is all it gives, and unlabelled lines that disagree cancel out, because some pages show today's date above their own.
