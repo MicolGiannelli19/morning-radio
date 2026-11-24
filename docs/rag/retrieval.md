@@ -4,6 +4,8 @@ How a user's profile becomes the short list of sources their briefing is written
 
 **This page describes the design, and parts of it are still proposals.** The overall shape and the guarantees below are settled. Most of the details inside each step are not, and each proposal is marked, with its number in the "Still to define" list of [generate-pipeline.md](../../decisions/generate-pipeline.md) (Gen #n).
 
+**What is built** (`rag/rag/generate/retrieve.py`) is the simplest version, to run the service end to end: one search per interest, a minimum similarity, RRF, `exclude`, and at most 12 sources (one per interest if a profile has more than 12). Reranking, the location boost, keyword search, query caching and the log of candidates aren't. The numbers it uses are proposals.
+
 ## In one picture
 
 ```mermaid
