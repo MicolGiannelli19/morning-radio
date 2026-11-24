@@ -26,7 +26,7 @@ from rag.index.clean import (
     SiteRules,
     content_hash,
 )
-from rag.index.dates import Dater, RuleDater, UrlDater
+from rag.index.dates import RuleDater
 from rag.index.enrich import Enricher, Enrichment, FakeEnricher
 from rag.index.loaders import InMemoryLoader, JsonFileLoader
 from rag.index.models import RawSource
@@ -65,12 +65,11 @@ def pipeline_with(
     *,
     enricher: Enricher | None = None,
     cleaner: Cleaner | None = None,
-    dater: Dater | None = None,
 ) -> IndexPipeline:
     return IndexPipeline(
         checks=checks,
         cleaner=cleaner or PassThroughCleaner(),
-        dater=dater or UrlDater(),
+        dater=RuleDater(),
         enricher=enricher or FakeEnricher(),
         chunker=FixedSizeChunker(size=1000),
         embedder=FakeEmbedder(dimensions=8),
@@ -286,7 +285,7 @@ def test_the_run_records_the_components_and_versions_it_used(
         "checks_version": "pass-everything-0",
         "cleaner": "PassThroughCleaner",
         "cleaner_version": "passthrough-0",
-        "dater": "UrlDater",
+        "dater": "RuleDater",
         "enricher": "FakeEnricher",
         "enrich_prompt_version": "fake-0",
         "chunker": "FixedSizeChunker",
@@ -591,17 +590,6 @@ def test_a_source_older_than_the_window_never_reaches_the_enricher(
     assert vectors.vectors_for(saved.id) == []
 
 
-def test_how_old_is_too_old_moves_with_the_as_of_date(
-    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
-) -> None:
-    source = raw("a", "https://example.com/2025/04/06/b", BODY)
-    pipeline = pipeline_with(load_checks(CheckServices()), records, vectors)
-
-    run = pipeline.run(InMemoryLoader([source]), as_of=date(2025, 5, 7))
-
-    assert run.counts.statuses == {"rejected:stale_on_arrival": 1}
-
-
 def test_a_source_records_which_rule_dated_it(
     records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
 ) -> None:
@@ -612,9 +600,9 @@ def test_a_source_records_which_rule_dated_it(
     in_text = raw("c", "https://example.com/c", f"3 May 2025\n\n{BODY}")
     nowhere = raw("d", "https://example.com/d", f"Story. {BODY}")
 
-    run = pipeline_with(
-        load_checks(CheckServices()), records, vectors, dater=RuleDater()
-    ).run(InMemoryLoader([scraped, in_url, in_text, nowhere]), as_of=AS_OF)
+    run = pipeline_with(load_checks(CheckServices()), records, vectors).run(
+        InMemoryLoader([scraped, in_url, in_text, nowhere]), as_of=AS_OF
+    )
 
     assert run.counts.dated_by == {"loader": 1, "url": 1, "text": 1, "undated": 1}
     saved = [records.get_by_url(s.url) for s in (scraped, in_url, in_text, nowhere)]

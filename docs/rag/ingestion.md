@@ -63,10 +63,9 @@ When a line could be either, it stays: leftover clutter costs a few tokens, text
 
 _In pictures: [3_date.ipynb](../../rag/notebooks/index/3_date.ipynb)_
 
-The published date comes from the first rule that finds one: the loader's `published_at`, then the URL, then a pattern near the top of the text. The method is recorded with the date. A date is never guessed and never after the as-of date. A wrong date is worse than none, because the LLM reads what the rules leave undated.
+The published date comes from the first rule that finds one: the loader's `published_at`, then the URL, then a pattern near the top of the text. The method is recorded with the date. A date is never guessed and never after the as-of date.
 
-- **URL:** a full date in the path. A year and month have no day, so they don't count.
-- **Text:** a line near the top that gives nothing but a date, or the place and date that open a press release. A date labelled as published wins. Without a label, lines that give different dates cancel out.
+- **Text:** a line that is only a date. One labelled as published wins. Without a label, lines that give different dates cancel out.
 - **Month only:** not a published date, because a day would be made up.
 - **Check (`after_date`):** a source older than `as_of − 1 month` is rejected as `stale_on_arrival`, before the paid step. A source with no date carries on to the LLM.
 
@@ -116,7 +115,7 @@ Every source ends with exactly one status ([ADR 0003](../adr/0003-checks-package
 
 _In pictures: [checks.ipynb](../../rag/notebooks/index/checks.ipynb)_
 
-They live in `rag/rag/index/checks/` ([ADR 0003](../adr/0003-checks-package.md)). To add one, write a `Check` class registered with `@registry.register`, and give it an entry in `checks.toml`, which also holds every threshold and the domain blocklist. No pipeline code changes. The cheapest checks run first, and the first rejection or failure stops the source.
+They live in `rag/rag/index/checks/` ([ADR 0003](../adr/0003-checks-package.md)). To add one, write a `Check` class (or an `AsOfCheck`, if it compares dates) registered with `@registry.register`, and give it an entry in `checks.toml`, which also holds every threshold and the domain blocklist. No pipeline code changes. The cheapest checks run first, and the first rejection or failure stops the source.
 
 ## Around the daily run
 

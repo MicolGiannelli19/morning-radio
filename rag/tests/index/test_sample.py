@@ -60,10 +60,10 @@ def test_how_many_sources_each_rule_dates(sources: list[RawSource]) -> None:
         )
         return Counter(finding.method if finding else "undated" for finding in found)
 
-    # The title of a document is its URL, and no other source's is.
-    documents = [s for s in sources if s.title == s.url]
-    assert dated_by(sources) == {"url": 32, "text": 103, "undated": 138}
-    assert dated_by(documents) == {"url": 3, "text": 3, "undated": 11}
+    # The title of a PDF is its URL, and no other source's is.
+    pdfs = [s for s in sources if s.title == s.url]
+    assert dated_by(sources) == {"url": 32, "text": 59, "undated": 182}
+    assert dated_by(pdfs) == {"url": 3, "text": 3, "undated": 11}
 
 
 def test_the_title_of_the_medrxiv_pdf_survives_in_full(

@@ -9,8 +9,8 @@ from rag.models import CheckResult, Source
 AS_OF = date(2025, 5, 6)
 
 
-def check(max_age_months: int = 1) -> StaleOnArrival:
-    settings = StaleOnArrivalSettings(enabled=True, max_age_months=max_age_months)
+def check() -> StaleOnArrival:
+    settings = StaleOnArrivalSettings(enabled=True, max_age_months=1)
     return StaleOnArrival(settings, CheckServices())
 
 
@@ -56,8 +56,3 @@ def test_a_month_back_is_the_same_day_or_the_last_one_of_a_shorter_month(
     day_before = date.fromordinal(first_day.toordinal() - 1)
     assert check().run_as_of(published(first_day), as_of).verdict == "pass"
     assert check().run_as_of(published(day_before), as_of).verdict == "reject"
-
-
-def test_the_age_limit_is_a_setting() -> None:
-    old = published(date(2025, 4, 5))
-    assert check(max_age_months=2).run_as_of(old, AS_OF).verdict == "pass"

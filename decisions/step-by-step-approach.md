@@ -113,12 +113,12 @@ What I did, in order, and why. The detail is in the linked documents.
 
 ## 14. Dating and the stale gate (MIC-37)
 
-- Printed every date near the top of all 273 sources before writing a rule. Most of the wrong ones were updates, events, lists of other pages, or today's date in a page header.
-- So I chose precision over coverage: the LLM reads what the rules leave undated, but nothing corrects a wrong date. A line counts only if a date is all it gives, and unlabelled lines that disagree cancel out.
-- Result on the sample: 32 by URL, 103 by text, 138 left for the LLM (the 17 PDFs: 3, 3 and 11). Where URL and text both date a source (21), they agree. Read all 103 by eye: two are doubtful, a home page showing today's date and a hearing dated by the day it takes place.
+- Kept it simple so the whole pipeline comes first. I first built a fuller text rule (97 dates) and took it out again: the LLM reads what the rules leave undated.
+- A text line counts only if a date is all it gives, and unlabelled lines that disagree cancel out, because some pages show today's date above their own.
+- Result on the sample: 32 by URL, 59 by text, 182 left for the LLM (the 17 PDFs: 3, 3 and 11). Read all 59 by eye: 5 are doubtful.
 - The skeleton's URL rule got one wrong: `/2025/04/04-02-2025-...` is 2 April, not 4 April.
 - A month with no day is not a date. It costs a few PDFs, and keeps every window filter simple (decision 15).
-- The stale gate is a check, as ADR 0003 asks, so it needed a fourth hook (`after_date`) and the as-of date passed to the checks. It rejects 47 sources before they are paid for.
+- The stale gate is a check, as ADR 0003 asks, so it needed a fourth hook (`after_date`) and the as-of date passed to the checks. It rejects 27 sources before they are paid for.
 - Two of MIC-34's expected failures turned into passes by themselves, which is what they were for.
 
 ## Next

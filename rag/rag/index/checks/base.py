@@ -35,10 +35,10 @@ class CheckServices:
 
 
 class AsOfCheck[S: CheckSettings](ABC):
-    """One condition a source must meet, run at one hook, that compares dates.
+    """One condition a source must meet, run at one hook and told the as-of date.
 
-    Its name is also its entry in `checks.toml`. Most checks don't depend on the
-    date and are a `Check`.
+    Its name is also its entry in `checks.toml`. A check that compares dates is
+    one of these. Most don't, and are a `Check`.
     """
 
     name: ClassVar[str]
