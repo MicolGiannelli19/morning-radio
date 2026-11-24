@@ -145,6 +145,7 @@ What I did, in order, and why. The detail is in the linked documents.
 - Tests run offline, with the OpenAI embedder and writer against a made-up server. One example of the App DB is tested from both projects, as ADR 0006 asks.
 - A failed user is logged without the error's message, which may quote their profile.
 - Not run against OpenAI yet, so the minimum similarity (0.3) and the prompt are untested guesses.
+- Cut the README to what a reviewer needs in five minutes: add a key, run it, see it. The reference moved to `docs/development.md`.
 
 ## Next
 
