@@ -84,7 +84,7 @@ What I did, in order, and why. The detail is in the linked documents.
 - Used inside my interfaces, not instead of them, so every component stays swappable. It does chunking, embeddings and direct LLM calls.
 - Not used for the Batch API (OpenAI SDK), writing to Qdrant (`qdrant-client`), or cleaning, dating, checks and citation checking (my own code). How Qdrant is searched was decided with the stores (MIC-32).
 - Tested it against a fake OpenAI server before deciding the details:
-  - The enricher and embedder will take bounded groups of sources, not one at a time, because one at a time can't run in parallel or use the Batch API.
+  - The enricher and embedder would take bounded groups of sources, to run in parallel and use the Batch API. The enricher's part changed in step 18.
   - Privacy: LangSmith tracing will be forced off and LLM calls will use `store=False`, so profiles don't go to LangSmith and the Responses API doesn't store them.
   - Embedding tokens will be counted locally, because LangChain discards them.
   - Retries will be LangChain's within a run and mine across runs.
@@ -146,7 +146,16 @@ What I did, in order, and why. The detail is in the linked documents.
 - A failed user is logged without the error's message, which may quote their profile.
 - Not run against OpenAI yet, so the minimum similarity (0.3) and the prompt are untested guesses.
 
+## 18. Enrichment, the smallest useful part (MIC-40)
+
+- One `gpt-5.6-luna` call per source gives a summary, whether it is an article, suspected injection, and a date where the rules found none. Regions, topics, language, titles and token counts are left for later.
+- The LLM's date is not trusted: its quote must be in the text. The pipeline decides that, so every enricher is held to it.
+- Kept the interface at one source, and called it from 8 threads. Taking groups can wait for the Batch API.
+- A source whose call fails is not saved and the run carries on, so retries (MIC-35) can be added later.
+- Undated sources are still indexed and never searched.
+- Not run against OpenAI yet, so the prompt and the 20,000-character cap are untested guesses.
+
 ## Next
 
-- Enrichment and embeddings. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
+- The rest of enrichment. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
 - The rest of Generate, the App DB and the evaluation dashboard.

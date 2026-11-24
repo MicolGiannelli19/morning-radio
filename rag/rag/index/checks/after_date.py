@@ -2,10 +2,11 @@
 
 from calendar import monthrange
 from datetime import date
+from typing import ClassVar
 
 from pydantic import PositiveInt
 
-from rag.index.checks.base import AsOfCheck, CheckSettings, registry
+from rag.index.checks.base import AsOfCheck, CheckSettings, Hook, registry
 from rag.models import CheckResult, Source
 
 
@@ -21,14 +22,14 @@ class StaleOnArrival(AsOfCheck[StaleOnArrivalSettings]):
     """
 
     name = "stale_on_arrival"
-    hook = "after_date"
+    hook: ClassVar[Hook] = "after_date"
     cost = "free"
     settings_type = StaleOnArrivalSettings
 
     def run_as_of(self, source: Source, as_of: date) -> CheckResult:
         oldest = _months_before(as_of, self.settings.max_age_months)
         if source.published_at is not None and source.published_at < oldest:
-            return self.reject()
+            return self.reject("stale_on_arrival")
         return self.passed()
 
 

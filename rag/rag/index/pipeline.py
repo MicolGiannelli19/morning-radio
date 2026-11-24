@@ -17,15 +17,18 @@ import logging
 import time
 import uuid
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import date
+from functools import partial
+from itertools import batched
 
 from rag.embed import Embedder
 from rag.index.checks import Checks
 from rag.index.chunk import Chunker
 from rag.index.clean import Cleaner, content_hash
 from rag.index.dates import Dater
-from rag.index.enrich import Enricher
+from rag.index.enrich import Enricher, accepted_date
 from rag.index.loaders import SourceLoader
 from rag.index.models import RawSource, Run, RunCounts
 from rag.index.urls import domain_of, normalise_url, source_id_for
@@ -41,6 +44,9 @@ from rag.models import (
 from rag.stores import SourceRecordStore, VectorStore
 
 log = logging.getLogger(__name__)
+
+ENRICH_AT_ONCE = 8
+"""How many sources are taken at a time, so how many enricher calls run at once."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,10 +92,14 @@ class IndexPipeline:
         started = time.perf_counter()
         counts = RunCounts()
         loaded = self._pick_one_version_per_url(loader, as_of)
-        for raw in loader.load():
-            counts.loaded += 1
-            status = self._index_one(raw, loaded, as_of, counts)
-            counts.count_status(status, domain=domain_of(raw.url))
+        with ThreadPoolExecutor(max_workers=ENRICH_AT_ONCE) as threads:
+            for group in batched(loader.load(), ENRICH_AT_ONCE, strict=False):
+                ready = [self._prepare(raw, loaded, as_of, counts) for raw in group]
+                enriched = threads.map(partial(self._enrich, as_of=as_of), ready)
+                for raw, source in zip(group, enriched, strict=True):
+                    counts.loaded += 1
+                    status = self._finish(source, as_of, counts)
+                    counts.count_status(status, domain=domain_of(raw.url))
         return Run(
             id=str(uuid.uuid4()),
             as_of=as_of,
@@ -178,9 +188,10 @@ class IndexPipeline:
         self.vectors.replace_source(source.id, vectors)
         self.records.upsert(replace(source, status=status))
 
-    def _index_one(
+    def _prepare(
         self, raw: RawSource, loaded: _Loaded, as_of: date, counts: RunCounts
-    ) -> Status:
+    ) -> Source | Status:
+        """Stages 1 to 3: the source to enrich, or the status that ends it here."""
         # 1. Load: the checks already ran, while choosing versions.
         check_results, status = loaded.checked[raw.ref_id]
         source = replace(
@@ -220,16 +231,37 @@ class IndexPipeline:
             source = replace(
                 source, published_at=finding.published_at, date_method=finding.method
             )
-        counts.count_date_method(source.date_method)
         source = self.checks.run("after_date", source, as_of=as_of)
         if stopped := _stopped(source):
+            counts.count_date_method(source.date_method)
             return self._stop(source, stopped)
 
-        # 4. Enrich. Accepting an LLM date (with its quote) comes with the real enricher.
-        enrichment = self.enricher.enrich(
-            source, needs_date=finding is None, as_of=as_of
-        )
-        source = replace(
+        return source
+
+    def _enrich(self, source: Source | Status, as_of: date) -> Source | Status:
+        """Stage 4, the slow paid call. It runs in a thread, so it uses no store.
+
+        One that still fails after the client's retries is a temporary error: the
+        source fails, and a later run tries it again (decision 25).
+        """
+        if isinstance(source, Status):
+            return source
+        try:
+            enrichment = self.enricher.enrich(
+                source, needs_date=source.published_at is None, as_of=as_of
+            )
+        except Exception as error:
+            # Not its message, which may quote the source or the request.
+            log.error("%s was not enriched: %s", source.url, type(error).__name__)
+            return replace(source, status=Status("failed", "enrichment_failed"))
+        if source.published_at is None:
+            found = accepted_date(
+                enrichment, cleaned_text=source.cleaned_text, as_of=as_of
+            )
+            source = replace(
+                source, published_at=found, date_method="llm" if found else None
+            )
+        return replace(
             source,
             summary=enrichment.summary,
             regions=enrichment.regions,
@@ -239,6 +271,16 @@ class IndexPipeline:
             suspected_injection=enrichment.suspected_injection,
             enrich_prompt_version=self.enricher.prompt_version,
         )
+
+    def _finish(
+        self, source: Source | Status, as_of: date, counts: RunCounts
+    ) -> Status:
+        """The checks after Enrich, then stages 5 to 7."""
+        if isinstance(source, Status):
+            return source
+        counts.count_date_method(source.date_method)
+        if stopped := _stopped(source):
+            return self._stop(source, stopped)
         source = self.checks.run("after_enrich", source, as_of=as_of)
         if stopped := _stopped(source):
             return self._stop(source, stopped)

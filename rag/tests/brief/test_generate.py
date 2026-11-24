@@ -18,6 +18,7 @@ from rag.generate.models import Draft, Profile, RetrievedSource
 from rag.generate.render import MarkdownRenderer
 from rag.generate.retrieve import InterestRetriever
 from rag.generate.write import FakeWriter, OpenAIWriter, Writer
+from rag.index.enrich import FakeEnricher
 from rag.openai import OpenAIEmbedder
 from rag.stores import InMemorySourceRecordStore, InMemoryVectorStore
 from tests.generate.made_up import AS_OF, Index, InterestEmbedder
@@ -201,6 +202,7 @@ def test_with_in_memory_stores_brief_index_never_uses_openai(
     [saved] = tmp_path.glob("index-*.json")
     config = json.loads(saved.read_text())["config"]
     assert config["embedding_model"] == "fake-embedding-8"
+    assert config["enricher"] == "FakeEnricher"
 
 
 @pytest.mark.parametrize("prefix", ["LANGSMITH", "LANGCHAIN"])
@@ -254,7 +256,7 @@ class TestWithRealStores:
         assert saved.keys() == USERS.keys()
         assert all("## Sources\n\n1. [" in markdown for markdown in saved.values())
 
-    def test_with_an_openai_key_sources_are_embedded_with_openai(
+    def test_with_an_openai_key_sources_are_enriched_and_embedded_with_openai(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         keys: list[SecretStr] = []
@@ -263,7 +265,14 @@ class TestWithRealStores:
             keys.append(api_key)
             return FakeEmbedder(dimensions=16)
 
+        class Enricher(FakeEnricher):
+            prompt_version = "made-up-1"
+
+            def __init__(self, *, api_key: SecretStr) -> None:
+                keys.append(api_key)
+
         monkeypatch.setattr(cli, "OpenAIEmbedder", embedder)
+        monkeypatch.setattr(cli, "OpenAIEnricher", Enricher)
         monkeypatch.setattr(settings, "OPENAI_API_KEY", MADE_UP_KEY)
 
         self.index(tmp_path)
@@ -271,4 +280,5 @@ class TestWithRealStores:
         [saved] = tmp_path.glob("index-*.json")
         config = json.loads(saved.read_text())["config"]
         assert config["embedding_model"] == "fake-embedding-16"
+        assert config["enrich_prompt_version"] == "made-up-1"
         assert set(keys) == {MADE_UP_KEY}
