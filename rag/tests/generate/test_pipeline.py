@@ -5,11 +5,10 @@ from datetime import date
 
 import pytest
 
-from rag.embed import FakeEmbedder
 from rag.generate import GeneratePipeline
 from rag.generate.models import Draft, DraftItem, DraftSection, Profile, RetrievedSource
+from rag.generate.render import MarkdownRenderer
 from rag.generate.write import FakeWriter, Writer
-from rag.stores import InMemorySourceRecordStore, InMemoryVectorStore
 from tests.generate.made_up import (
     AS_OF,
     PROFILE,
@@ -40,11 +39,7 @@ def index() -> Index:
 
 def pipeline(index: Index, writer: Writer) -> GeneratePipeline:
     return GeneratePipeline(
-        embedder=index.embedder,
-        records=index.records,
-        vectors=index.vectors,
-        writer=writer,
-        min_score=0.3,
+        retriever=index.retriever(), writer=writer, renderer=MarkdownRenderer()
     )
 
 
@@ -113,15 +108,3 @@ def test_a_source_the_writer_was_not_given_is_never_cited(index: Index) -> None:
 
     assert "Real." in briefing.markdown
     assert "Made up." not in briefing.markdown
-
-
-def test_the_stand_ins_run_offline_over_an_empty_index() -> None:
-    briefing = GeneratePipeline(
-        embedder=FakeEmbedder(),
-        records=InMemorySourceRecordStore(),
-        vectors=InMemoryVectorStore(),
-        writer=FakeWriter(),
-        min_score=-1.0,
-    ).run(PROFILE, window_start=WINDOW_START, as_of=AS_OF)
-
-    assert briefing.markdown.startswith("# Morning briefing, 6 May 2025\n")

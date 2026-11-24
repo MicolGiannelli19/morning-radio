@@ -9,6 +9,7 @@ from collections import defaultdict
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import date
+from typing import Protocol
 
 from rag.embed import Embedder
 from rag.generate.models import Profile, RetrievedSource
@@ -28,49 +29,77 @@ RRF_K = 60
 """The usual constant for Reciprocal Rank Fusion: it stops first place counting for too much."""
 
 
-def retrieve(
-    profile: Profile,
-    *,
-    window_start: date,
-    as_of: date,
-    exclude: Collection[str],
-    min_score: float,
-    embedder: Embedder,
-    records: SourceRecordStore,
-    vectors: VectorStore,
-) -> list[RetrievedSource]:
-    """The sources chosen for this profile, best first.
+class Retriever(Protocol):
+    def retrieve(
+        self,
+        profile: Profile,
+        *,
+        window_start: date,
+        as_of: date,
+        exclude: Collection[str],
+    ) -> list[RetrievedSource]:
+        """The sources chosen for this profile, best first.
 
-    Every one was published in the window and is indexed, and none is in
-    `exclude`, which holds the ids of sources and stories. An interest with no
-    chunk scoring `min_score` finds nothing, rather than its least bad match.
-    """
-    if not profile.interests:
-        return []
-    excluded = set(exclude)
-    queries = embedder.embed(profile.interests)
-    hits: dict[str, list[SearchHit]] = {}
-    for interest, query in zip(profile.interests, queries, strict=True):
-        found = vectors.search(
-            query,
-            embedding_model=embedder.model,
-            kind="chunk",
-            window_start=window_start,
-            as_of=as_of,
-            limit=HITS_PER_INTEREST,
-        )
-        hits[interest] = [
-            hit
-            for hit in found
-            if hit.score >= min_score
-            and excluded.isdisjoint((hit.source_id, hit.cluster_id))
+        Every one was published in the window and is indexed, and none is in
+        `exclude`, which holds the ids of sources and stories.
+        """
+        ...
+
+
+class InterestRetriever:
+    """One search per interest. It runs offline over the in-memory stores."""
+
+    def __init__(
+        self,
+        *,
+        embedder: Embedder,
+        records: SourceRecordStore,
+        vectors: VectorStore,
+        min_score: float,
+    ) -> None:
+        self.embedder = embedder
+        self.records = records
+        self.vectors = vectors
+        self.min_score = min_score
+        """How similar a chunk must be to an interest. It depends on the embedding model.
+
+        An interest with no chunk this similar finds nothing, rather than its least bad match.
+        """
+
+    def retrieve(
+        self,
+        profile: Profile,
+        *,
+        window_start: date,
+        as_of: date,
+        exclude: Collection[str],
+    ) -> list[RetrievedSource]:
+        if not profile.interests:
+            return []
+        excluded = set(exclude)
+        queries = self.embedder.embed(profile.interests)
+        hits: dict[str, list[SearchHit]] = {}
+        for interest, query in zip(profile.interests, queries, strict=True):
+            found = self.vectors.search(
+                query,
+                embedding_model=self.embedder.model,
+                kind="chunk",
+                window_start=window_start,
+                as_of=as_of,
+                limit=HITS_PER_INTEREST,
+            )
+            hits[interest] = [
+                hit
+                for hit in found
+                if hit.score >= self.min_score
+                and excluded.isdisjoint((hit.source_id, hit.cluster_id))
+            ]
+        chosen = (_from_record(story, self.records) for story in _merge(hits))
+        return [
+            source
+            for source in chosen
+            if source is not None and window_start <= source.published_at <= as_of
         ]
-    chosen = (_from_record(story, records) for story in _merge(hits))
-    return [
-        source
-        for source in chosen
-        if source is not None and window_start <= source.published_at <= as_of
-    ]
 
 
 @dataclass(frozen=True, slots=True)

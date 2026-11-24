@@ -35,6 +35,8 @@ from brief.config import settings
 from rag import postgres
 from rag.embed import Embedder, FakeEmbedder
 from rag.generate import GeneratePipeline
+from rag.generate.render import MarkdownRenderer
+from rag.generate.retrieve import InterestRetriever
 from rag.generate.write import FakeWriter, OpenAIWriter, Writer
 from rag.index import IndexPipeline
 from rag.index.checks import CheckServices, load_checks
@@ -117,11 +119,14 @@ def generate_pipeline(
     """OpenAI if its key is set, and the offline stand-ins if not."""
     fake = settings.OPENAI_API_KEY is None
     return GeneratePipeline(
-        embedder=_embedder(),
-        records=records,
-        vectors=vectors,
+        retriever=InterestRetriever(
+            embedder=_embedder(),
+            records=records,
+            vectors=vectors,
+            min_score=FAKE_MIN_SCORE if fake else OPENAI_MIN_SCORE,
+        ),
         writer=_writer(),
-        min_score=FAKE_MIN_SCORE if fake else OPENAI_MIN_SCORE,
+        renderer=MarkdownRenderer(),
     )
 
 

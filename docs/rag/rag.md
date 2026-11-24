@@ -17,7 +17,7 @@ rag/                          its own uv project, venv and image
 │   ├── generate/             the Generate pipeline
 │   │   ├── pipeline.py       GeneratePipeline: retrieve, write, render, for one user
 │   │   ├── models.py         Profile, RetrievedSource, Draft, Briefing (Generate only)
-│   │   └── retrieve.py  write.py  render.py
+│   │   └── retrieve.py  write.py  render.py    Retriever, Writer and Renderer
 │   └── index/                the Index pipeline
 │       ├── pipeline.py       IndexPipeline: the stage order and each source's status
 │       ├── models.py         RawSource, Run, RunCounts (Index only)

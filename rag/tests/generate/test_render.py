@@ -13,12 +13,13 @@ from rag.generate.models import (
     DraftSection,
     RetrievedSource,
 )
-from rag.generate.render import render
+from rag.generate.render import MarkdownRenderer
 from tests.generate.made_up import AS_OF, PROFILE, id_of, retrieved
 
 TELEMEDICINE, PRICING = PROFILE.interests
 EXAMPLE = Path(__file__).parents[3] / "fixtures/app-db/briefings/example-user"
 A, B = retrieved("a"), retrieved("b")
+render = MarkdownRenderer().render
 
 
 def section(interest: str, *items: DraftItem) -> DraftSection:

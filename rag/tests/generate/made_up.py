@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from datetime import date
 
 from rag.generate.models import Profile, RetrievedSource
+from rag.generate.retrieve import InterestRetriever
 from rag.models import INDEXED, Source, Status, VectorRecord
 from rag.stores import InMemorySourceRecordStore, InMemoryVectorStore
 
@@ -48,6 +49,14 @@ class Index:
         self.embedder = embedder
         self.records = InMemorySourceRecordStore()
         self.vectors = InMemoryVectorStore()
+
+    def retriever(self) -> InterestRetriever:
+        return InterestRetriever(
+            embedder=self.embedder,
+            records=self.records,
+            vectors=self.vectors,
+            min_score=0.3,
+        )
 
     def add(
         self,

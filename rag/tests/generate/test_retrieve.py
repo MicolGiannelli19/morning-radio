@@ -6,7 +6,7 @@ from datetime import date, timedelta
 import pytest
 
 from rag.generate.models import Profile, RetrievedSource
-from rag.generate.retrieve import MAX_SOURCES, retrieve
+from rag.generate.retrieve import HITS_PER_INTEREST, MAX_SOURCES, Retriever
 from rag.models import Status
 from tests.generate.made_up import (
     AS_OF,
@@ -31,17 +31,10 @@ def found(
     *,
     profile: Profile = PROFILE,
     exclude: Collection[str] = (),
-    min_score: float = 0.3,
 ) -> list[RetrievedSource]:
-    return retrieve(
-        profile,
-        window_start=WINDOW_START,
-        as_of=AS_OF,
-        exclude=exclude,
-        min_score=min_score,
-        embedder=index.embedder,
-        records=index.records,
-        vectors=index.vectors,
+    retriever: Retriever = index.retriever()
+    return retriever.retrieve(
+        profile, window_start=WINDOW_START, as_of=AS_OF, exclude=exclude
     )
 
 
@@ -133,15 +126,25 @@ def test_at_most_twelve_sources_are_selected(index: Index) -> None:
     assert titles(found(index)) == [f"Title t{n}" for n in range(12)]
 
 
-def test_the_best_source_of_every_interest_is_selected(index: Index) -> None:
-    for n in range(20):
-        index.add(f"t{n}", {TELEMEDICINE: 0.9 - n / 100})
-    index.add("p", {PRICING: 0.35})
+def test_the_best_source_of_every_interest_is_selected() -> None:
+    profile = Profile("Analyst", (TELEMEDICINE, PRICING, "Vaccines"), "USA")
+    index = Index(InterestEmbedder(profile.interests))
+    for n in range(20):  # Each is found for two interests, so it ranks above one.
+        index.add(f"t{n}", {TELEMEDICINE: 0.7 - n / 100, PRICING: 0.7 - n / 100})
+    index.add("v", {"Vaccines": 0.35})
 
-    sources = found(index)
+    sources = found(index, profile=profile)
 
     assert len(sources) == MAX_SOURCES
-    assert "Title p" in titles(sources)
+    assert "Title v" in titles(sources)
+
+
+def test_sources_outside_the_window_do_not_crowd_out_one_inside(index: Index) -> None:
+    for n in range(HITS_PER_INTEREST):
+        index.add(f"old{n}", {TELEMEDICINE: 0.9}, published_at=date(2025, 4, 5))
+    index.add("new", {TELEMEDICINE: 0.5})
+
+    assert titles(found(index)) == ["Title new"]
 
 
 def test_more_interests_than_sources_still_get_their_best_source_each() -> None:

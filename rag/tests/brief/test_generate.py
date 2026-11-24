@@ -15,6 +15,8 @@ from brief.config import settings
 from rag.embed import FakeEmbedder
 from rag.generate import GeneratePipeline
 from rag.generate.models import Draft, Profile, RetrievedSource
+from rag.generate.render import MarkdownRenderer
+from rag.generate.retrieve import InterestRetriever
 from rag.generate.write import FakeWriter, OpenAIWriter, Writer
 from rag.openai import OpenAIEmbedder
 from rag.stores import InMemorySourceRecordStore, InMemoryVectorStore
@@ -61,11 +63,7 @@ def pipeline(writer: Writer) -> GeneratePipeline:
         index.add(f"old {user}", {interest: 1.0}, published_at=date(2025, 4, 5))
         index.add(f"oldest {user}", {interest: 0.5}, published_at=date(2025, 4, 6))
     return GeneratePipeline(
-        embedder=index.embedder,
-        records=index.records,
-        vectors=index.vectors,
-        writer=writer,
-        min_score=0.3,
+        retriever=index.retriever(), writer=writer, renderer=MarkdownRenderer()
     )
 
 
@@ -172,7 +170,8 @@ def test_without_an_openai_key_generate_uses_the_stand_ins_and_says_so(
     app_data: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     picked = generate_pipeline(InMemorySourceRecordStore(), InMemoryVectorStore())
-    assert isinstance(picked.embedder, FakeEmbedder)
+    assert isinstance(picked.retriever, InterestRetriever)
+    assert isinstance(picked.retriever.embedder, FakeEmbedder)
     assert isinstance(picked.writer, FakeWriter)
 
     generate(app_data, "--user", "first")
@@ -186,9 +185,10 @@ def test_with_an_openai_key_generate_uses_openai(
 
     picked = generate_pipeline(InMemorySourceRecordStore(), InMemoryVectorStore())
 
-    assert isinstance(picked.embedder, OpenAIEmbedder)
+    assert isinstance(picked.retriever, InterestRetriever)
+    assert isinstance(picked.retriever.embedder, OpenAIEmbedder)
+    assert picked.retriever.min_score == 0.3
     assert isinstance(picked.writer, OpenAIWriter)
-    assert picked.min_score == 0.3
 
 
 def test_with_in_memory_stores_brief_index_never_uses_openai(

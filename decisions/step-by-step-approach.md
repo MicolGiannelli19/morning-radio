@@ -140,6 +140,7 @@ What I did, in order, and why. The detail is in the linked documents.
 
 - Built the thinnest real version of Generate before the rest of Index, so the service runs end to end: `make demo` indexes the sample, writes both briefings and opens the app.
 - One search per interest inside the window, merged with RRF into at most 12 sources, then one `gpt-5.6-luna` call that returns JSON. My own code turns it into Markdown.
+- Left out: reranking, keyword search, the location boost, caching, citation rows, Generate's run record and the check before saving (G8).
 - The writer has read untrusted pages, so the renderer trusts nothing: an item citing a source it wasn't given is dropped. Rendering hostile drafts through the frontend's own Markdown parser found two ways to make a link (HTML entities and email addresses), both fixed.
 - Tests run offline, with the OpenAI embedder and writer against a made-up server. One example of the App DB is tested from both projects, as ADR 0006 asks.
 - A failed user is logged without the error's message, which may quote their profile.

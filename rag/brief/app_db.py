@@ -25,6 +25,7 @@ class FileAppDb:
         self._root = root
 
     def users(self) -> Iterator[User]:
+        """Every user. The file is read whole, so it is for the demo only (ADR 0005)."""
         raw = json.loads((self._root / "users.json").read_text(encoding="utf-8"))
         for user in raw:
             profile = user["profile"]

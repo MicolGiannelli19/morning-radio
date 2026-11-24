@@ -8,6 +8,7 @@ dropped, and a link the writer made up never becomes one.
 import re
 from collections.abc import Sequence
 from datetime import date
+from typing import Protocol
 from urllib.parse import quote, urlsplit
 
 from rag.generate.models import Citation, Draft, DraftItem, Profile, RetrievedSource
@@ -17,44 +18,67 @@ _URL = re.compile(r"(?:https?://|www\.)\S*|\S+@\S+\.\S+", re.IGNORECASE)
 _MARKDOWN = re.compile(r"([\\`*_\[\]<>#|~&])")
 
 
-def render(
-    draft: Draft, sources: Sequence[RetrievedSource], *, profile: Profile, as_of: date
-) -> tuple[str, tuple[Citation, ...]]:
-    """The briefing's Markdown, and the sources it cites in the order it cites them."""
-    numbers: dict[int, int] = {}
-    items: dict[str, list[str]] = {interest: [] for interest in profile.interests}
-    for section in draft.sections:
-        for item in section.items:
-            cites = list(dict.fromkeys(item.cites))
-            given = bool(cites) and all(1 <= c <= len(sources) for c in cites)
-            if section.interest in items and given and _plain(item.text):
-                for cite in cites:
-                    numbers.setdefault(cite, len(numbers) + 1)
-                links = " ".join(
-                    f"[[{numbers[c]}]]({_href(sources[c - 1].url)})" for c in cites
-                )
-                items[section.interest].append(_item(item, links))
+class Renderer(Protocol):
+    def render(
+        self,
+        draft: Draft,
+        sources: Sequence[RetrievedSource],
+        *,
+        profile: Profile,
+        as_of: date,
+    ) -> tuple[str, tuple[Citation, ...]]:
+        """The briefing's Markdown, and the sources it cites in the order it cites them.
 
-    citations = tuple(
-        Citation(
-            number=number,
-            source_id=sources[cite - 1].id,
-            url=sources[cite - 1].url,
-            title=sources[cite - 1].title,
-            published_at=sources[cite - 1].published_at,
+        Only `sources` are ever cited or linked to, whatever the draft says.
+        """
+        ...
+
+
+class MarkdownRenderer:
+    """One section per interest, then the sources. It calls nothing, so it runs offline."""
+
+    def render(
+        self,
+        draft: Draft,
+        sources: Sequence[RetrievedSource],
+        *,
+        profile: Profile,
+        as_of: date,
+    ) -> tuple[str, tuple[Citation, ...]]:
+        numbers: dict[int, int] = {}
+        items: dict[str, list[str]] = {interest: [] for interest in profile.interests}
+        for section in draft.sections:
+            for item in section.items:
+                cites = list(dict.fromkeys(item.cites))
+                given = bool(cites) and all(1 <= c <= len(sources) for c in cites)
+                if section.interest in items and given and _plain(item.text):
+                    for cite in cites:
+                        numbers.setdefault(cite, len(numbers) + 1)
+                    links = " ".join(
+                        f"[[{numbers[c]}]]({_href(sources[c - 1].url)})" for c in cites
+                    )
+                    items[section.interest].append(_item(item, links))
+
+        citations = tuple(
+            Citation(
+                number=number,
+                source_id=sources[cite - 1].id,
+                url=sources[cite - 1].url,
+                title=sources[cite - 1].title,
+                published_at=sources[cite - 1].published_at,
+            )
+            for cite, number in numbers.items()
         )
-        for cite, number in numbers.items()
-    )
-    quiet = [interest for interest, found in items.items() if not found]
-    parts = [f"# Morning briefing, {_day(as_of)}"]
-    for interest, found in items.items():
-        if found:
-            parts += [f"## {_plain(interest)}", "\n".join(found)]
-    if quiet:
-        parts.append(f"*No news for: {', '.join(map(_plain, quiet))}.*")
-    if citations:
-        parts += ["## Sources", "\n".join(map(_source_line, citations))]
-    return "\n\n".join(parts) + "\n", citations
+        quiet = [interest for interest, found in items.items() if not found]
+        parts = [f"# Morning briefing, {_day(as_of)}"]
+        for interest, found in items.items():
+            if found:
+                parts += [f"## {_plain(interest)}", "\n".join(found)]
+        if quiet:
+            parts.append(f"*No news for: {', '.join(map(_plain, quiet))}.*")
+        if citations:
+            parts += ["## Sources", "\n".join(map(_source_line, citations))]
+        return "\n\n".join(parts) + "\n", citations
 
 
 def _item(item: DraftItem, links: str) -> str:
