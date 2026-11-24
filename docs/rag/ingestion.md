@@ -26,7 +26,7 @@ flowchart LR
     classDef file fill:#f5f5f4,stroke:#78716c,color:#1c1917
 ```
 
-Checks run at three fixed points: after Load, after Clean and after Enrich. A source that fails a check stops there, so it never reaches a paid step it can't use.
+Checks run at four fixed points: after Load, Clean, Date and Enrich. A source that fails a check stops there, so it never reaches a paid step it can't use.
 
 ## The steps
 
@@ -64,9 +64,11 @@ When a line could be either, it stays: leftover clutter costs a few tokens, text
 
 _In pictures: [3_date.ipynb](../../rag/notebooks/index/3_date.ipynb)_
 
-The published date comes from the first rule that finds one: the loader's `published_at`, then the URL, then a pattern near the top of the text. The method is recorded with the date. A date is never guessed.
+The published date comes from the first rule that finds one: the loader's `published_at`, then the URL, then a pattern near the top of the text. The method is recorded with the date. A date is never guessed and never after the as-of date.
 
-- **Gate:** a source older than `as_of − 1 month` is rejected here as `stale_on_arrival`, before the paid step.
+- **Text:** a line that is only a date. One labelled as published wins. Without a label, lines that give different dates cancel out.
+- **Month only:** not a published date, because a day would be made up.
+- **Check (`after_date`):** a source older than `as_of − 1 month` is rejected as `stale_on_arrival`, before the paid step. A source with no date carries on to the LLM.
 
 ### 4. Enrich
 
@@ -116,7 +118,7 @@ Every source ends with exactly one status ([ADR 0003](../adr/0003-checks-package
 
 _In pictures: [checks.ipynb](../../rag/notebooks/index/checks.ipynb)_
 
-They live in `rag/rag/index/checks/` ([ADR 0003](../adr/0003-checks-package.md)). To add one, write a `Check` class registered with `@registry.register`, and give it an entry in `checks.toml`, which also holds every threshold and the domain blocklist. No pipeline code changes. The cheapest checks run first, and the first rejection or failure stops the source.
+They live in `rag/rag/index/checks/` ([ADR 0003](../adr/0003-checks-package.md)). To add one, write a `Check` class (or an `AsOfCheck`, if it compares dates) registered with `@registry.register`, and give it an entry in `checks.toml`, which also holds every threshold and the domain blocklist. No pipeline code changes. The cheapest checks run first, and the first rejection or failure stops the source.
 
 ## Around the daily run
 

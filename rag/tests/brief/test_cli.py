@@ -10,6 +10,7 @@ from brief.config import settings
 from rag import postgres
 from rag.index.checks import ConfiguredChecks
 from rag.index.clean import LineRuleCleaner
+from rag.index.dates import RuleDater
 from rag.index.loaders import JsonFileLoader
 from rag.index.runs import PostgresRunStore
 from rag.index.urls import normalise_url
@@ -137,10 +138,11 @@ def test_the_printed_counts_show_rejected_sources_by_reason_and_by_domain(
     assert domains["rejected:invalid_input"]["site3.example"] == 1
 
 
-def test_brief_index_uses_the_real_checks_and_cleaner() -> None:
+def test_brief_index_uses_the_real_checks_cleaner_and_dater() -> None:
     pipeline = stand_in_index_pipeline()
     assert isinstance(pipeline.checks, ConfiguredChecks)
     assert isinstance(pipeline.cleaner, LineRuleCleaner)
+    assert isinstance(pipeline.dater, RuleDater)
 
 
 def test_a_run_needs_a_sources_file(capsys: pytest.CaptureFixture[str]) -> None:

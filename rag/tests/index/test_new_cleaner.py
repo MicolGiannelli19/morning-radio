@@ -11,7 +11,7 @@ from rag.index import IndexPipeline
 from rag.index.checks import PassEverything
 from rag.index.chunk import FixedSizeChunker
 from rag.index.clean import Cleaner, LineRuleCleaner, SiteRules
-from rag.index.dates import UrlDater
+from rag.index.dates import RuleDater
 from rag.index.enrich import FakeEnricher
 from rag.index.loaders import InMemoryLoader
 from rag.index.models import RawSource
@@ -32,7 +32,7 @@ def index(
     pipeline = IndexPipeline(
         checks=PassEverything(),
         cleaner=cleaner,
-        dater=UrlDater(),
+        dater=RuleDater(),
         enricher=FakeEnricher(),
         chunker=FixedSizeChunker(),
         embedder=FakeEmbedder(dimensions=2),

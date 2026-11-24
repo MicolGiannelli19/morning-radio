@@ -1,11 +1,13 @@
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 from typing import get_args
 
 import pytest
 
 from rag.index.checks import (
+    AsOfCheck,
     Check,
     Checks,
     ChecksConfigError,
@@ -21,6 +23,7 @@ from rag.index.checks import (
 )
 from rag.models import CheckResult, Source, Status, Verdict
 
+AS_OF = date(2025, 5, 6)
 SOURCE = Source(
     id="s1", url="https://example.com/a", title="T", description="", raw_text="Text."
 )
@@ -48,8 +51,14 @@ def check(
     return Always(CheckSettings(enabled=True), CheckServices())
 
 
-def checks(*made: Check[CheckSettings]) -> ConfiguredChecks:
+def checks(*made: AsOfCheck[CheckSettings]) -> ConfiguredChecks:
     return ConfiguredChecks(made, version="test")
+
+
+def run_both(made: ConfiguredChecks) -> Source:
+    """The source after the checks on load and then after clean."""
+    loaded = made.run("on_load", SOURCE, as_of=AS_OF)
+    return made.run("after_clean", loaded, as_of=AS_OF)
 
 
 def ran(source: Source) -> list[str]:
@@ -72,14 +81,14 @@ def any_checks(request: pytest.FixtureRequest) -> Checks:
 def test_checks_only_ever_change_the_results_and_the_status(
     any_checks: Checks, hook: Hook
 ) -> None:
-    after = any_checks.run(hook, SOURCE)
+    after = any_checks.run(hook, SOURCE, as_of=AS_OF)
     assert replace(after, check_results=(), status=None) == SOURCE
 
 
 @pytest.mark.parametrize("hook", get_args(Hook))
 def test_a_status_is_never_cleared(any_checks: Checks, hook: Hook) -> None:
     flagged = replace(SOURCE, status=Status("flagged", "odd"))
-    assert any_checks.run(hook, flagged).status is not None
+    assert any_checks.run(hook, flagged, as_of=AS_OF).status is not None
 
 
 def test_checks_have_a_version(any_checks: Checks) -> None:
@@ -89,29 +98,30 @@ def test_checks_have_a_version(any_checks: Checks) -> None:
 # Running them
 
 
-def test_there_are_three_fixed_hooks() -> None:
-    assert get_args(Hook) == ("on_load", "after_clean", "after_enrich")
+def test_there_are_four_fixed_hooks() -> None:
+    assert get_args(Hook) == ("on_load", "after_clean", "after_date", "after_enrich")
 
 
 def test_only_the_checks_at_the_hook_run() -> None:
     made = checks(
         check("a", at="on_load"),
         check("b", at="after_clean"),
-        check("c", at="after_enrich"),
+        check("c", at="after_date"),
+        check("d", at="after_enrich"),
     )
-    assert ran(made.run("after_clean", SOURCE)) == ["b"]
+    assert ran(made.run("after_clean", SOURCE, as_of=AS_OF)) == ["b"]
 
 
 def test_results_build_up_from_hook_to_hook() -> None:
     made = checks(check("a", at="on_load"), check("b", at="after_clean"))
-    assert ran(made.run("after_clean", made.run("on_load", SOURCE))) == ["a", "b"]
+    assert ran(run_both(made)) == ["a", "b"]
 
 
 def test_cheaper_checks_run_first() -> None:
     made = checks(
         check("a", costs="paid"), check("b", costs="cheap"), check("c"), check("d")
     )
-    assert ran(made.run("on_load", SOURCE)) == ["c", "d", "b", "a"]
+    assert ran(made.run("on_load", SOURCE, as_of=AS_OF)) == ["c", "d", "b", "a"]
 
 
 @pytest.mark.parametrize(
@@ -125,23 +135,25 @@ def test_cheaper_checks_run_first() -> None:
     ],
 )
 def test_a_verdict_decides_the_status(says: Verdict, status: Status | None) -> None:
-    assert checks(check("a", says)).run("on_load", SOURCE).status == status
+    assert checks(check("a", says)).run("on_load", SOURCE, as_of=AS_OF).status == status
 
 
 @pytest.mark.parametrize("says", ["reject", "fail"])
 def test_nothing_dearer_runs_once_a_source_is_stopped(says: Verdict) -> None:
     made = checks(check("a", says), check("b", costs="paid"))
-    assert ran(made.run("on_load", SOURCE)) == ["a"]
+    assert ran(made.run("on_load", SOURCE, as_of=AS_OF)) == ["a"]
 
 
 @pytest.mark.parametrize("says", ["flag", "skip"])
 def test_a_flag_or_a_skip_stops_nothing(says: Verdict) -> None:
     made = checks(check("a", says), check("b"))
-    assert ran(made.run("on_load", SOURCE)) == ["a", "b"]
+    assert ran(made.run("on_load", SOURCE, as_of=AS_OF)) == ["a", "b"]
 
 
 def test_the_first_flag_is_the_status_and_both_are_recorded() -> None:
-    after = checks(check("a", "flag"), check("b", "flag")).run("on_load", SOURCE)
+    after = checks(check("a", "flag"), check("b", "flag")).run(
+        "on_load", SOURCE, as_of=AS_OF
+    )
     assert after.status == Status("flagged", "why_a")
     assert [r.reason for r in after.check_results] == ["why_a", "why_b"]
 
@@ -152,8 +164,25 @@ def test_the_first_flag_is_the_status_and_both_are_recorded() -> None:
 )
 def test_a_rejection_or_failure_replaces_a_flag(says: Verdict, status: Status) -> None:
     made = checks(check("a", "flag"), check("b", says, at="after_clean"))
-    after = made.run("after_clean", made.run("on_load", SOURCE))
+    after = run_both(made)
     assert after.status == status
+
+
+def test_a_check_that_compares_dates_is_given_the_as_of_date() -> None:
+    class AsOfTheFifth(AsOfCheck[CheckSettings]):
+        name = "a"
+        hook = "after_date"
+        cost = "free"
+
+        def run_as_of(self, source: Source, as_of: date) -> CheckResult:
+            del source
+            return self.reject() if as_of == date(2025, 5, 5) else self.passed()
+
+    made = checks(AsOfTheFifth(CheckSettings(enabled=True), CheckServices()))
+    before = made.run("after_date", SOURCE, as_of=date(2025, 5, 5))
+    after = made.run("after_date", SOURCE, as_of=date(2025, 5, 6))
+    assert [r.verdict for r in before.check_results] == ["reject"]
+    assert [r.verdict for r in after.check_results] == ["pass"]
 
 
 # Choosing them from the config file
@@ -184,7 +213,7 @@ def test_a_check_that_is_turned_off_does_not_run(
     tmp_path: Path, registered: Registry
 ) -> None:
     path = config(tmp_path, "[first]\nenabled = false\n[second]\nenabled = true\n")
-    assert ran(load(path, registered).run("on_load", SOURCE)) == ["second"]
+    assert ran(load(path, registered).run("on_load", SOURCE, as_of=AS_OF)) == ["second"]
 
 
 @pytest.mark.parametrize(
@@ -222,7 +251,7 @@ def test_the_version_changes_with_the_settings_and_not_with_comments_or_order(
 
 def test_the_real_config_turns_on_every_load_check() -> None:
     made = load_checks(CheckServices())
-    after = made.run("on_load", SOURCE)
+    after = made.run("on_load", SOURCE, as_of=AS_OF)
     assert ran(after) == [c.name for c in registry if c.hook == "on_load"]
     assert after.check_results == (
         CheckResult("invalid_input", "pass"),

@@ -13,7 +13,7 @@ BLUE, PALE_BLUE = "#2a78d6", "#cde2fb"
 DIVERGING = LinearSegmentedColormap.from_list("", ["#d03b3b", "#f0efec", BLUE])
 
 STEPS = ("Load", "Clean", "Date", "Enrich", "Chunk", "Embed", "Group", "Store")
-CHECKED = ("Load", "Clean", "Enrich")
+CHECKED = ("Load", "Clean", "Date", "Enrich")
 VERDICTS = {
     "pass": "#d5efd5",
     "reject": "#f6cccc",

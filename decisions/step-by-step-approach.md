@@ -126,7 +126,17 @@ What I did, in order, and why. The detail is in the linked documents.
 - Unchanged pages are skipped and keep their old `cleaner_version`, so a new cleaner is only applied by the backfill (MIC-44), as decision 23 says.
 - Checked on the sample with the last real cleaner change (MIC-48): it changed the cleaned text of 94 of 268 pages, and now all 273 sources are skipped on the second run. Tested over every pair of stores, because it relies on the raw text coming back as it was saved.
 
+## 16. Dating and the stale gate (MIC-37)
+
+- Kept it simple so the whole pipeline comes first. I first built a fuller text rule (97 dates) and took it out again: the LLM reads what the rules leave undated.
+- A text line counts only if a date is all it gives, and unlabelled lines that disagree cancel out, because some pages show today's date above their own.
+- Result on the sample: 32 by URL, 59 by text, 182 left for the LLM (the 17 PDFs: 3, 3 and 11). Read all 59 by eye: 5 are doubtful.
+- The skeleton's URL rule got one wrong: `/2025/04/04-02-2025-...` is 2 April, not 4 April.
+- A month with no day is not a date. It costs a few PDFs, and keeps every window filter simple (decision 15).
+- The stale gate is a check, as ADR 0003 asks, so it needed a fourth hook (`after_date`) and the as-of date passed to the checks. It rejects 27 sources before they are paid for.
+- Two of MIC-34's expected failures turned into passes by themselves, which is what they were for.
+
 ## Next
 
-- Dating (MIC-37), enrichment and embeddings. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
+- Enrichment and embeddings. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
 - The Generate pipeline, the App DB and the evaluation dashboard.
