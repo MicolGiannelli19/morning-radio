@@ -1,4 +1,5 @@
 import logging
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import get_args
@@ -25,7 +26,7 @@ from rag.index.clean import (
     SiteRules,
     content_hash,
 )
-from rag.index.dates import UrlDater
+from rag.index.dates import Dater, RuleDater, UrlDater
 from rag.index.enrich import Enricher, Enrichment, FakeEnricher
 from rag.index.loaders import InMemoryLoader, JsonFileLoader
 from rag.index.models import RawSource
@@ -64,11 +65,12 @@ def pipeline_with(
     *,
     enricher: Enricher | None = None,
     cleaner: Cleaner | None = None,
+    dater: Dater | None = None,
 ) -> IndexPipeline:
     return IndexPipeline(
         checks=checks,
         cleaner=cleaner or PassThroughCleaner(),
-        dater=UrlDater(),
+        dater=dater or UrlDater(),
         enricher=enricher or FakeEnricher(),
         chunker=FixedSizeChunker(size=1000),
         embedder=FakeEmbedder(dimensions=8),
@@ -598,3 +600,27 @@ def test_how_old_is_too_old_moves_with_the_as_of_date(
     run = pipeline.run(InMemoryLoader([source]), as_of=date(2025, 5, 7))
 
     assert run.counts.statuses == {"rejected:stale_on_arrival": 1}
+
+
+def test_a_source_records_which_rule_dated_it(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    scraped = replace(
+        raw("a", "https://example.com/a", BODY), published_at=date(2025, 5, 1)
+    )
+    in_url = raw("b", "https://example.com/2025/05/02/b", BODY)
+    in_text = raw("c", "https://example.com/c", f"3 May 2025\n\n{BODY}")
+    nowhere = raw("d", "https://example.com/d", f"Story. {BODY}")
+
+    run = pipeline_with(
+        load_checks(CheckServices()), records, vectors, dater=RuleDater()
+    ).run(InMemoryLoader([scraped, in_url, in_text, nowhere]), as_of=AS_OF)
+
+    assert run.counts.dated_by == {"loader": 1, "url": 1, "text": 1, "undated": 1}
+    saved = [records.get_by_url(s.url) for s in (scraped, in_url, in_text, nowhere)]
+    assert [s and (s.published_at, s.date_method) for s in saved] == [
+        (date(2025, 5, 1), "loader"),
+        (date(2025, 5, 2), "url"),
+        (date(2025, 5, 3), "text"),
+        (None, None),
+    ]

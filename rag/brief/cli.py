@@ -22,7 +22,7 @@ from rag.index import IndexPipeline
 from rag.index.checks import CheckServices, load_checks
 from rag.index.chunk import FixedSizeChunker
 from rag.index.clean import LineRuleCleaner
-from rag.index.dates import UrlDater
+from rag.index.dates import RuleDater
 from rag.index.enrich import FakeEnricher
 from rag.index.loaders import JsonFileLoader
 from rag.index.models import Run
@@ -33,7 +33,7 @@ DEMO_DATE = date(2025, 5, 6)
 
 
 def stand_in_index_pipeline() -> IndexPipeline:
-    """The real checks and cleaner, with simple stand-ins for the rest, fully offline.
+    """The real checks, cleaner and dater, with stand-ins for the rest, fully offline.
 
     Each later Index issue swaps one of these for the real component. The
     in-memory stores forget everything when the process ends.
@@ -42,7 +42,7 @@ def stand_in_index_pipeline() -> IndexPipeline:
         # No Web Risk key yet, so the reputation check records itself as skipped.
         checks=load_checks(CheckServices()),
         cleaner=LineRuleCleaner(),
-        dater=UrlDater(),
+        dater=RuleDater(),
         enricher=FakeEnricher(),
         chunker=FixedSizeChunker(),
         embedder=FakeEmbedder(),

@@ -7,6 +7,7 @@ import pytest
 from brief.cli import main, stand_in_index_pipeline
 from rag.index.checks import ConfiguredChecks
 from rag.index.clean import LineRuleCleaner
+from rag.index.dates import RuleDater
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "index" / "sources_small.json"
 
@@ -130,7 +131,8 @@ def test_the_printed_counts_show_rejected_sources_by_reason_and_by_domain(
     assert domains["rejected:invalid_input"]["site3.example"] == 1
 
 
-def test_brief_index_uses_the_real_checks_and_cleaner() -> None:
+def test_brief_index_uses_the_real_checks_cleaner_and_dater() -> None:
     pipeline = stand_in_index_pipeline()
     assert isinstance(pipeline.checks, ConfiguredChecks)
     assert isinstance(pipeline.cleaner, LineRuleCleaner)
+    assert isinstance(pipeline.dater, RuleDater)

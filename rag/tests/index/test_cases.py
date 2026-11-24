@@ -11,7 +11,7 @@ from rag.index.checks import CheckServices, load_checks
 from rag.index.checks.runner import CONFIG_FILE
 from rag.index.chunk import FixedSizeChunker
 from rag.index.clean import LineRuleCleaner, content_hash
-from rag.index.dates import UrlDater
+from rag.index.dates import RuleDater
 from rag.index.enrich import FakeEnricher
 from rag.index.loaders import InMemoryLoader
 from rag.index.models import Run
@@ -70,7 +70,7 @@ def pipeline(
     return IndexPipeline(
         checks=load_checks(CheckServices(), config_file=config),
         cleaner=CLEANER,
-        dater=UrlDater(),
+        dater=RuleDater(),
         enricher=FakeEnricher(),
         chunker=FixedSizeChunker(),
         embedder=FakeEmbedder(dimensions=8),
