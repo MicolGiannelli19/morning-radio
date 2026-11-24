@@ -1,6 +1,6 @@
 # Step-by-step approach
 
-What I did, in order, and why. The detail is in the linked documents.
+What I did, in order, and why. The detail is in the linked documents. I had never specifically built a RAG pipeline before this, and it has been an incredibly interesting experience.
 
 ## 1. Requirements
 
@@ -155,6 +155,12 @@ What I did, in order, and why. The detail is in the linked documents.
 - A source whose call fails is not saved and the run carries on, so retries (MIC-35) can be added later.
 - Undated sources are still indexed and never searched.
 - Not run against OpenAI yet, so the prompt and the 20,000-character cap are untested guesses.
+
+## 19. First real run
+
+- Ran `make demo` with the key: 191 of 273 sources indexed in about 150 seconds, 90 of them usable, and two clearly different briefings.
+- With Claude Code, followed the data through each step in Postgres and Qdrant, and checked both briefings. Added how to do this to the README.
+- Reading the output found what the tests couldn't: stray source numbers, briefings over length and a wrong date. Wrote these down with everything else I know is missing ([known-gaps.md](known-gaps.md)), and went through every requirement to say whether it was met ([requirements-status.md](requirements-status.md)).
 
 ## Next
 
