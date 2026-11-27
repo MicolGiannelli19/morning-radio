@@ -22,6 +22,7 @@ rag/                          its own uv project, venv and image
 │       ├── pipeline.py       IndexPipeline: the stage order and each source's status
 │       ├── models.py         RawSource, Run, RunCounts (Index only)
 │       ├── runs.py           RunStore: in memory and in Postgres
+│       ├── progress.py       each step's counts and time, for the run's logs
 │       ├── loaders.py  clean.py  dates.py  enrich.py  chunk.py  urls.py
 │       └── checks/           source checks (ADR 0003) and their settings, checks.toml
 ├── brief/                    the `brief` command: picks components, runs a pipeline, saves results

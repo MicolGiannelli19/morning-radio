@@ -17,6 +17,7 @@ import json
 import logging
 import os
 import sys
+import time
 import traceback
 from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
@@ -68,6 +69,13 @@ OPENAI_MIN_SCORE = 0.3
 
 FAKE_MIN_SCORE = -1.0
 """Every chunk: the stand-in's vectors carry no meaning."""
+
+
+def _show_logs() -> None:
+    """Show this project's progress on stderr, and only warnings from the libraries."""
+    logging.basicConfig(format="%(asctime)s %(levelname)s %(message)s")
+    for package in ("brief", "rag"):
+        logging.getLogger(package).setLevel(logging.INFO)
 
 
 def _no_tracing() -> None:
@@ -300,7 +308,11 @@ def _generate(args: argparse.Namespace, pipeline: GeneratePipeline) -> int:
             "Note: OPENAI_API_KEY is not set, so these are stand-in briefings.\n"
         )
     written = failed = 0
+    started = time.perf_counter()
+    log.info("Generate run started, as of %s", as_of)
     for user in users:
+        user_started = time.perf_counter()
+        log.info("Briefing for user %s started", user.id)
         try:
             briefing = pipeline.run(
                 user.profile, window_start=one_month_before(as_of), as_of=as_of
@@ -317,7 +329,18 @@ def _generate(args: argparse.Namespace, pipeline: GeneratePipeline) -> int:
             failed += 1
             continue
         written += 1
+        log.info(
+            "Briefing for user %s finished in %.2fs",
+            user.id,
+            time.perf_counter() - user_started,
+        )
         sys.stdout.write(f"{saved}: {len(briefing.citations)} sources cited\n")
+    log.info(
+        "Generate run finished: %d users in, %d briefings out, %.2fs",
+        written + failed,
+        written,
+        time.perf_counter() - started,
+    )
     sys.stdout.write(f"Briefings as of {as_of}: {written} written, {failed} failed\n")
     return 0 if written and not failed else 1
 
@@ -328,6 +351,7 @@ def main(
     index_pipeline: IndexPipeline | None = None,
     pipeline_for_generate: GeneratePipeline | None = None,
 ) -> int:
+    _show_logs()
     _no_tracing()
     parser = _parser()
     args = parser.parse_args(argv)
