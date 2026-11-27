@@ -122,6 +122,8 @@ To change what is checked, edit the skill. CI runs the base branch's copy, so a 
 | [requirements.md](../decisions/requirements.md) | The requirements in build order, including optional extensions and stretch goals |
 | [Assumptions](../decisions/requirements.md#assumptions) | What I assumed where the brief is silent |
 | [Open questions](../decisions/requirements.md#open-questions-sent-to-the-team) | Questions sent to the team, and what I'm assuming until they answer |
+| [requirements-status.md](../decisions/requirements-status.md) | Each requirement, and whether it was met |
+| [known-gaps.md](../decisions/known-gaps.md) | What is known to be missing or wrong, and what comes next |
 | [step-by-step-approach.md](../decisions/step-by-step-approach.md) | How I worked through the project, step by step, and the reasoning behind each decision |
 | [decisions/](../decisions/) | Options considered and open decisions: process layout, RAG pipeline, Index and Generate requirements |
 | [architecture.md](architecture.md) | One-page architecture: diagrams, what's decided, what's open |
