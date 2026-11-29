@@ -6,15 +6,16 @@ BACKEND_PORT ?= 8000
 FRONTEND_PORT ?= 5173
 
 .DEFAULT_GOAL := help
-DEMO_SOURCES ?= $(CURDIR)/sample-data/sources_06-05-25.json
+# Day 1 is the task's sample less the sources held back for day 2. Day 3 is 51 business, tech, health, football and research pages from 7 May
+DEMO_SOURCES ?= $(CURDIR)/sample-data/day1_06-05-25.json
 DEMO_STORES := INDEX_DB_PORT=5443 QDRANT_PORT=6343 docker compose --project-name morning-brief-demo
 DEMO_ENV := INDEX_DATABASE_URL=postgresql://index@127.0.0.1:5443/index QDRANT_URL=http://127.0.0.1:6343 \
 	QDRANT_COLLECTION=demo DATA_DIR=$(CURDIR)/demo-data APP_DATA_DIR=$(CURDIR)/demo-data
 
-.PHONY: help install dev demo demo-generate demo-clean backend frontend stores stores-down migrate test lint check build clean
+.PHONY: help install dev demo demo-generate demo-index demo-clean backend frontend stores stores-down migrate test lint check build clean
 
 help: ## List the available commands
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-13s %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-13s %s\n", $$1, $$2}'
 
 install: ## Install backend and rag (uv) and frontend (npm) dependencies
 	cd backend && uv sync
@@ -24,7 +25,7 @@ install: ## Install backend and rag (uv) and frontend (npm) dependencies
 dev: ## Run backend and frontend together (Ctrl-C stops both)
 	BACKEND_PORT=$(BACKEND_PORT) FRONTEND_PORT=$(FRONTEND_PORT) ./scripts/dev.sh
 
-demo: ## Index the sample, write both briefings and run the app. Needs OPENAI_API_KEY in .env
+demo: ## Index day 1, write both briefings and run the app. Needs OPENAI_API_KEY in .env
 	$(DEMO_STORES) up --detach --wait
 	mkdir -p demo-data
 	[ -f demo-data/users.json ] || cp backend/data/users.json demo-data/
@@ -35,6 +36,12 @@ demo: ## Index the sample, write both briefings and run the app. Needs OPENAI_AP
 
 demo-generate: ## Write the demo's briefings again, for example after editing a profile
 	cd rag && $(DEMO_ENV) uv run brief generate --all --as-of 2025-05-06
+
+demo-index: ## Index SOURCE into the demo's stores as of AS_OF, and write that day's briefings (paid)
+	@[ -n "$(SOURCE)" ] && [ -n "$(AS_OF)" ] || { echo "Usage: make demo-index SOURCE=path/to/sources.json AS_OF=YYYY-MM-DD"; exit 2; }
+	@[ -f "$(abspath $(SOURCE))" ] || { echo "No such file: $(SOURCE)"; exit 2; }
+	cd rag && $(DEMO_ENV) uv run brief index --source $(abspath $(SOURCE)) --as-of $(AS_OF)
+	cd rag && $(DEMO_ENV) uv run brief generate --all --as-of $(AS_OF)
 
 demo-clean: ## Delete the demo's index and briefings
 	$(DEMO_STORES) down --volumes

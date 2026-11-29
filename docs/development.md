@@ -35,8 +35,9 @@ Run `make help` to list them.
 | --- | --- |
 | `make install` | Install backend, RAG pipeline and frontend dependencies |
 | `make dev` | Run backend and frontend together, on placeholder briefings |
-| `make demo` | Index the sample, write both briefings and run the app on them. Makes paid OpenAI calls |
+| `make demo` | Index day 1, write both briefings and run the app on them. Makes paid OpenAI calls |
 | `make demo-generate`, `make demo-clean` | Write the demo's briefings again (paid), and delete the demo |
+| `make demo-index SOURCE=... AS_OF=...` | Index a sources file into the demo's stores as of a date, and write that day's briefings (paid) |
 | `make backend` | Run only the backend, reloading on code changes |
 | `make frontend` | Run only the frontend. It forwards `/api` to `BACKEND_PORT` |
 | `make stores`, `make stores-down` | Start and stop the index's Postgres and Qdrant. `INDEX_DB_PORT` and `QDRANT_PORT` change their ports |
@@ -79,7 +80,6 @@ Briefings are plain files, whether `brief generate` writes them or you do. Users
 | Symptom | Fix |
 | --- | --- |
 | `error: port 8000 is already in use` | Another app holds the port. Run `make dev BACKEND_PORT=8011 FRONTEND_PORT=5183` |
-| `make demo` can't find the sources file | Put the task's file at `sample-data/sources_06-05-25.json` |
 | The briefings' sources look random | There was no key when the demo ran. Set `OPENAI_API_KEY` in `.env`, run `make demo-clean`, then `make demo` |
 | The page loads but shows "Could not load users." | The backend isn't running, or the frontend forwards to the wrong port. Use `make dev`, or pass the same `BACKEND_PORT` to `make backend` and `make frontend` |
 | `401 Unknown or missing user` | Send the stub login header `X-User-Id`, with an id from `GET /api/v1/login/users` |
@@ -137,7 +137,8 @@ To change what is checked, edit the skill. CI runs the base branch's copy, so a 
 | [adr/](adr/) | Architecture decision records |
 | [design-review skill](../.claude/skills/design-review/SKILL.md) | The design rules every change is checked against, by `/design-review` and in CI |
 | [design-review.md](ci-and-testing/design-review.md) | How the design review works, and how to swap each part |
-| `sample-data/sources_06-05-25.json` | A sample of 273 scraped web sources: the source format, used for tests and the demo. Not committed: put the file from the task here |
+| `sample-data/sources_06-05-25.json` | The task's sample of 273 scraped web sources: the source format, used for tests and the demo |
+| `sample-data/day1_06-05-25.json`, `day2_07-05-25.json`, `day3_08-05-25.json` | The demo's three days. Days 1 and 2 are the sample, split once; day 3 is 51 business, tech, health, football and research pages from about 7 May 2025 ([fresh-sources-plan.md](../decisions/fresh-sources-plan.md)) |
 | [agents/](agents/) | How coding agents work with this repo (issue tracker, triage labels, domain docs) |
 
 ## Layout

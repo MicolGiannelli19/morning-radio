@@ -241,6 +241,11 @@ def test_shipped_seed_data_is_valid() -> None:
     """The demo data in backend/data loads, and every user has a briefing."""
     users = FileUserStore(settings.DATA_DIR / "users.json").list_users()
     briefings = FileBriefingStore(settings.DATA_DIR / "briefings")
-    assert {u.id for u in users} == {"policy-analyst", "startup-founder"}
+    assert {u.id for u in users} == {
+        "policy-analyst",
+        "startup-founder",
+        "football-scout",
+        "data-scientist",
+    }
     for user in users:
         assert briefings.list_briefings(user.id), user.id

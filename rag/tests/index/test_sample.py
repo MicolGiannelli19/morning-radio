@@ -1,4 +1,4 @@
-"""The whole sample, which is not committed: skipped where the file isn't there, as in CI."""
+"""The whole sample: skipped where the file isn't there."""
 
 import json
 import re
