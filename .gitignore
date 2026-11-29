@@ -1,6 +1,5 @@
 .env
 .vscode
-sample-data/
 # Python
 __pycache__/
 .venv/

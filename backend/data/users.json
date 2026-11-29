@@ -29,5 +29,35 @@
       ],
       "location": "London"
     }
+  },
+  {
+    "id": "football-scout",
+    "name": "Person 3",
+    "profile": {
+      "position": "Football Scout",
+      "interests": [
+        "Transfer news and rumours",
+        "Young players breaking through at European clubs",
+        "Player form and statistics",
+        "Premier League results",
+        "Champions League results"
+      ],
+      "location": "London"
+    }
+  },
+  {
+    "id": "data-scientist",
+    "name": "Person 4",
+    "profile": {
+      "position": "Data Scientist",
+      "interests": [
+        "Large language models",
+        "Machine learning research",
+        "AI evaluation and benchmarks",
+        "Data science tools",
+        "AI in industry"
+      ],
+      "location": "USA"
+    }
   }
 ]

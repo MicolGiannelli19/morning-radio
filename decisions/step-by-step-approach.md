@@ -162,6 +162,13 @@ What I did, in order, and why. The detail is in the linked documents. I had neve
 - With Claude Code, followed the data through each step in Postgres and Qdrant, and checked both briefings. Added how to do this to the README.
 - Reading the output found what the tests couldn't: stray source numbers, briefings over length and a wrong date. Wrote these down with everything else I know is missing ([known-gaps.md](known-gaps.md)), and went through every requirement to say whether it was met ([requirements-status.md](requirements-status.md)).
 
+## 20. A second day in the demo
+
+- The sample is one day's scrape, so I split it once: one source in five is held back as day 2, with five day-1 pages repeated and five edited. `make demo-index SOURCE=... AS_OF=2025-05-07` indexes it into the same stores and writes that day's briefings. The source and date are always passed in, so any later scrape is indexed the same way. A split command in the pipeline was over-engineering, so the days are committed files instead.
+- It shows the index growing from a stream instead of being built once: new pages are added, unchanged ones skipped, changed ones indexed again, and `first_seen_at` says which day each arrived.
+- In production the same step reads a day's files from a bucket or a staging table through another `SourceLoader`. Not built yet.
+- Grilled the next step with Claude Code: 51 real pages from about 7 May 2025, from business, tech, health, football and research sources (the first try, general news, was mostly politics and was replaced), made once into a file in the sample's format and indexed as day 3 with the same `make demo-index`. No scraper in the repo yet. All the source files are committed, so the demo runs from a clone ([fresh-sources-plan.md](fresh-sources-plan.md)).
+
 ## Next
 
 - The rest of enrichment. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
