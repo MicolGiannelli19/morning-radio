@@ -1,6 +1,7 @@
 """`brief generate`: whose briefings are written, where they go, and what picks the components."""
 
 import json
+import logging
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
@@ -115,6 +116,75 @@ def test_one_user_failing_does_not_stop_the_others(
     assert "No briefing for user second: ValueError" in caplog.text
     assert "write for" in caplog.text  # The line that failed,
     assert "Private position" not in caplog.text  # but not what it was given.
+
+
+def test_a_run_logs_each_user_and_each_step_without_their_profile(
+    app_data: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # As a new process has them, so that `main` is what turns progress on.
+    for package in ("brief", "rag"):
+        logging.getLogger(package).setLevel(logging.NOTSET)
+
+    assert generate(app_data, "--user", "first") == 0
+
+    logged = caplog.text
+    assert "Generate run started, as of 2025-05-06" in logged
+    assert "Briefing for user first started" in logged
+    assert "Generate step retrieve: 1 interests in, 2 sources out" in logged
+    assert "Generate step write: 2 sources in, 2 items out" in logged
+    assert "Generate step render: 2 items in, 2 sources cited" in logged
+    assert "Briefing for user first finished in" in logged
+    assert "Generate run finished: 1 users in, 1 briefings out" in logged
+    assert "Private position" not in logged
+    assert "Telemedicine" not in logged
+
+
+TYPED_PROFILE = (
+    "--position",
+    "Analyst",
+    "--interest",
+    "Telemedicine",
+    "--interest",
+    "Vaccines",
+    "--location",
+    "USA",
+)
+
+
+def test_a_typed_profile_prints_its_briefing_and_saves_nothing(
+    app_data: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert generate(app_data, *TYPED_PROFILE) == 0
+
+    printed = capsys.readouterr()
+    assert "## Telemedicine" in printed.out
+    assert "## Vaccines" in printed.out
+    assert "(https://example.com/first)" in printed.out
+    assert "(https://example.com/third)" in printed.out
+    assert "## Drug pricing" not in printed.out  # Not one of its interests.
+    assert "sources cited, not saved" in printed.err
+    assert not (app_data / "briefings").exists()
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ("--position", "Analyst", "--location", "USA"),  # No interest.
+        ("--interest", "Vaccines", "--location", "USA"),  # No position.
+        ("--position", "Analyst", "--interest", "Vaccines"),  # No location.
+        (),  # Nothing at all.
+        ("--all", "--interest", "Vaccines"),  # A user and a profile.
+        ("--user", "first", *TYPED_PROFILE),
+    ],
+)
+def test_a_typed_profile_needs_all_its_parts_and_no_user(
+    app_data: Path, flags: tuple[str, ...]
+) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        generate(app_data, *flags)
+
+    assert stopped.value.code == 2
+    assert not (app_data / "briefings").exists()
 
 
 def test_user_writes_only_that_users_briefing(app_data: Path) -> None:

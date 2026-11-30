@@ -33,6 +33,12 @@ Each gets a different briefing. Follow a numbered link to open its source, and s
 
 To try your own interests, edit a person's profile in the app, run `make demo-generate` in another terminal (paid), and refresh the page.
 
+To see a profile's briefing without adding a person, type it in. It is printed and not saved (paid):
+
+```bash
+make demo-brief PROFILE='--position "Tech Startup Founder" --interest "Artificial intelligence" --interest "Venture capital" --location "UK"'
+```
+
 Ctrl-C stops the app. `make demo-clean` removes the demo's databases and briefings.
 
 ## Index more days
@@ -71,6 +77,8 @@ The Qdrant dashboard's point count goes up too. Day 3's sources are all new: pag
 ## See the steps and their output
 
 There are two pipelines. **Index** runs once over the sources: load → clean → date → enrich → chunk and embed → group → store. **Generate** runs once per person: retrieve → write → render.
+
+While they run, each step logs its counts and time ([Logs](docs/development.md#logs)).
 
 | Output | What it holds | Where to see it, after `make demo` |
 | --- | --- | --- |

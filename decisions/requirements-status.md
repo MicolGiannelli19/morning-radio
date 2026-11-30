@@ -41,7 +41,7 @@ From [requirements.md](requirements.md).
 | 11 | Private user data | Not done | Optional |
 | 12 | No repeats | Partly | Stretch goal. Two of the three hooks are built: the window and the exclusion list. Citation rows aren't |
 | 13 | See what was retrieved | Not done | Stretch goal |
-| 14 | Delivery | Partly | Sharing the repo. README done, and 1,088 tests pass |
+| 14 | Delivery | Partly | Sharing the repo. README done, and 1,096 tests pass |
 
 ## The Index pipeline
 
@@ -81,5 +81,5 @@ From [generate-pipeline.md](generate-pipeline.md#core-requirements).
 | G9 | Per-source work is never repeated | Met | |
 | G10 | Parallel, and recovers | Partly | One failed user doesn't block the others. Users are done one at a time, and a failed one isn't retried |
 | G11 | Swappable and tested offline | Met | |
-| G12 | Logged | Not done | |
+| G12 | Logged | Partly | Counts and times are logged, not saved. Candidates, scores, tokens and cost aren't recorded |
 | G13 | No repeats (hooks) | Partly | Citation rows |

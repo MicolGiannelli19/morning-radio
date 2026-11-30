@@ -1,4 +1,5 @@
 import logging
+import re
 import threading
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
@@ -984,3 +985,38 @@ def test_sources_are_enriched_at_the_same_time_up_to_the_limit(
     for n, source in enumerate(sources):  # Each got its own answer.
         saved = records.get_by_url(source.url)
         assert saved is not None and saved.summary.startswith(f"{n}. ")
+
+
+def test_a_run_logs_its_start_its_progress_each_step_and_its_end(
+    pipeline: IndexPipeline, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO, logger="rag.index.pipeline"):
+        run = pipeline.run(JsonFileLoader(FIXTURE), as_of=date(2025, 5, 6))
+
+    logged = caplog.text
+    short_id = run.id[:8]
+    assert f"Index run {short_id} started, as of 2025-05-06" in logged
+    assert "Index progress  4 of 4 sources (100%), 3 indexed" in logged
+    assert re.search(r"Index steps  load\s+4\s+3\s+\d+\.\d\ds", logged)
+    for step in ("clean", "date", "enrich", "embed", "store"):
+        assert re.search(rf"Index steps  {step}\s+3\s+3\s+\d+\.\d\ds", logged)
+    assert f"Index run {short_id} finished: 4 sources in, 3 indexed" in logged
+    assert BODY not in logged
+
+
+def test_a_run_that_stops_logs_where_and_why_but_not_the_message(
+    pipeline: IndexPipeline,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken(_texts: object) -> list[list[float]]:
+        raise ConnectionError("a private detail")
+
+    monkeypatch.setattr(pipeline.embedder, "embed", broken)
+
+    with pytest.raises(ConnectionError):
+        pipeline.run(JsonFileLoader(FIXTURE), as_of=date(2025, 5, 6))
+
+    assert "stopped at source 2 after" in caplog.text
+    assert "ConnectionError" in caplog.text
+    assert "a private detail" not in caplog.text
