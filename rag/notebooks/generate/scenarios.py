@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 from brief.cli import stand_in_index_pipeline
 from brief.clock import one_month_before
 from notebooks.show import table
-from rag.embed import Embedder
+from rag.embed import Embedder, FakeEmbedder
 from rag.generate.models import Draft, DraftItem, DraftSection, Profile, RetrievedSource
 from rag.generate.retrieve import InterestRetriever
 from rag.index.enrich import Enricher
@@ -31,10 +31,10 @@ AS_OF = date(2025, 5, 6)
 WINDOW_START = one_month_before(AS_OF)
 """The oldest a source may be, which `brief generate` sets the same way."""
 
-KEYWORD_MIN_SCORE = 0.3
-"""How similar a chunk must be to an interest with `KeywordEmbedder`, as `brief` sets one per model."""
+WORD_COUNT_MIN_SCORE = 0.3
+"""How similar a chunk must be to an interest with `WordCountEmbedder`, as `brief` sets one per model."""
 
-TOPICS: dict[str, tuple[str, ...]] = {
+WORD_LISTS: dict[str, tuple[str, ...]] = {
     "ai": ("ai", "artificial", "intelligen", "llm"),
     "startups": ("startup", "founder"),
     "investors": ("venture", "vc", "investor", "invest"),
@@ -54,30 +54,40 @@ TOPICS: dict[str, tuple[str, ...]] = {
     "travel": ("tour", "travel", "vacation"),
 }
 
+HASH_DIMENSIONS = 8
+HASH_WEIGHT = 0.01
+"""Small, so one matching word outweighs the hash and the counts decide the scores."""
 
-class KeywordEmbedder:
-    """Made up for these notebooks: how often each topic's words appear, as a unit vector.
+
+class WordCountEmbedder:
+    """Made up for these notebooks: how often each list's words appear, as a unit vector.
 
     It sees words, not meaning, so "AI" and "machine learning" are only close if both
     are in its lists. Unlike `FakeEmbedder`, a page about an interest scores well
     against it, so the offline scenarios find what a reader would expect. The live
     cells use the real model instead.
+
+    It keeps the `Embedder` contract (`tests/test_embed.py`): a small hash of the
+    text, from `FakeEmbedder`, follows the counts, so a text with none of the words
+    still gets a unit vector, and different texts never share one.
     """
 
-    model = "keyword-topics"
-    dimensions = len(TOPICS)
+    model = "word-counts"
+    dimensions = len(WORD_LISTS) + HASH_DIMENSIONS
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
-        return [self._vector(text) for text in texts]
+        hashes = FakeEmbedder(HASH_DIMENSIONS).embed(texts)
+        return [self._vector(text, h) for text, h in zip(texts, hashes, strict=True)]
 
-    def _vector(self, text: str) -> list[float]:
+    def _vector(self, text: str, hashed: list[float]) -> list[float]:
         words = re.findall(r"[a-z]+", text.lower())
         counts = [
             sum(1 for word in words for stem in stems if _matches(word, stem))
-            for stems in TOPICS.values()
+            for stems in WORD_LISTS.values()
         ]
-        norm = math.sqrt(sum(c * c for c in counts)) or 1.0
-        return [c / norm for c in counts]
+        raw = [*counts, *(HASH_WEIGHT * x for x in hashed)]
+        norm = math.sqrt(sum(x * x for x in raw))
+        return [x / norm for x in raw]
 
 
 def _matches(word: str, stem: str) -> bool:
@@ -103,7 +113,7 @@ def indexed(
 ) -> IndexPipeline:
     """`mock_data/sources.json` run through Index on `AS_OF`, into in-memory stores."""
     pipeline = stand_in_index_pipeline(
-        embedder=embedder or KeywordEmbedder(), enricher=enricher
+        embedder=embedder or WordCountEmbedder(), enricher=enricher
     )
     pipeline.run(JsonFileLoader(MOCK_DATA / "sources.json"), as_of=AS_OF)
     return pipeline

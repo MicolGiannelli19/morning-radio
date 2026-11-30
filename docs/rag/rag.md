@@ -61,7 +61,7 @@ rag/                          its own uv project, venv and image
   - a cell that calls a real model, for the demo, is tagged `live`, gets its model from `notebooks/live.py`, and shows `live.NO_KEY` without a key. `pytest` leaves `live` cells out, so the tests stay offline and free, and their saved outputs are from the last run with a key
   - the pictures still show what the step does (`figures.py`)
   - a new step or check hook has a notebook or section, and is listed in its pipeline's `overview.ipynb`, in `figures.py` (`STEPS`, `CHECKED` or `GENERATE_STEPS`) and in [ingestion.md](ingestion.md) or [retrieval.md](retrieval.md)
-  - the Generate notebooks search with `KeywordEmbedder`, made up for them in `scenarios.py`, because the offline stand-in's vectors carry no meaning. Its word lists are only for the scenarios: a new scenario may need a word added
+  - the Generate notebooks search with `WordCountEmbedder`, made up for them in `scenarios.py`, because the offline stand-in's vectors carry no meaning. Its word lists are only for the scenarios: a new scenario may need a word added
 
 ## Run
 

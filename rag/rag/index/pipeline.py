@@ -186,7 +186,9 @@ class IndexPipeline:
         """Stage 1, Load: run the `on_load` checks, then choose one version of each page.
 
         `run` calls this as its first pass over the loader. It is public so the
-        Load step can be run, and shown, on its own. When one URL arrives more than once in a run, the version with the
+        Load step can be run, and shown, on its own.
+
+        When one URL arrives more than once in a run, the version with the
         longest cleaned text wins (ADR 0002). A version that was stopped can't
         win, so a bad copy never displaces a good one, and it isn't cleaned.
         Only results, ids and lengths are kept, so this pass stays small however
