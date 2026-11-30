@@ -13,6 +13,8 @@ from typing import Protocol
 
 class Embedder(Protocol):
     model: str
+    dimensions: int
+    """The length of every vector. A vector store is made for one length."""
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
         """One vector per text, in the same order."""

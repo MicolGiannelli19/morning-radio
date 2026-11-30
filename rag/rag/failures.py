@@ -12,6 +12,10 @@ provider's exception types reach the pipeline:
         ...
     except RateLimitError as error:
         raise StageFailure("rate_limit") from error
+
+An error that no source can get past, such as a refused API key, is `RunFatal`
+instead: it stops the whole run, rather than failing every source in turn and
+using up their attempts.
 """
 
 from typing import Literal
@@ -39,6 +43,13 @@ class StageFailure(Exception):
 
     def __str__(self) -> str:
         return self.reason
+
+
+class RunFatal(Exception):
+    """An error that would fail every source the same way, so the run stops.
+
+    Its message names the cause, and never quotes a key or a source.
+    """
 
 
 def reason_for(error: Exception) -> FailureReason:

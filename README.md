@@ -1,181 +1,130 @@
 # morning-brief
 
+Writes each user a personalised morning briefing: one page of Markdown on their own interests, from sources published in the last month, with every item linked to its source.
 
+I had never specifically built a RAG pipeline before this task, and it has been an incredibly interesting experience.
 
-Personalised Markdown morning briefings for specific profiles
+## Run it
 
-## Project tracking
+You need [Docker](https://docs.docker.com/get-started/get-docker/) (running), [uv](https://docs.astral.sh/uv/getting-started/installation/), [Node.js](https://nodejs.org/) 20.19+ or 22.12+, `make` and `curl`. Ports 8000 and 5173 must be free.
 
-The plan and progress are tracked in Linear:
+1. **Add your OpenAI key.** Run `cp .env.example .env`. In `.env`, uncomment the `OPENAI_API_KEY` line and put your key there. Git ignores this file.
+2. **Start everything:**
 
-**[Morning Briefing project in Linear](https://linear.app/micla-taskflow/project/morning-briefing-7c7b707e0eee)**
+   ```bash
+   make install
+   make demo
+   ```
 
-Issues live there; code and pull requests stay on GitHub.
+`make demo` starts the databases, indexes day 1 of the sources as of 6 May 2025, writes both briefings and starts the app. It makes paid OpenAI calls. Without a key it still runs, but the briefings are stand-ins. If you add a key after that, run `make demo-clean` first.
 
-## Repository guide
+## See it
 
-| File | What it holds |
-| --- | --- |
-| [task.md](task.md) | The brief from the assessors |
-| [decisions/requirements.md](decisions/requirements.md) | The requirements in build order, including optional extensions and stretch goals |
-| [Assumptions](decisions/requirements.md#assumptions) | What I assumed where the brief is silent |
-| [Open questions](decisions/requirements.md#open-questions-sent-to-the-team) | Questions sent to the team, and what I'm assuming until they answer |
-| [decisions/step-by-step-approach.md](decisions/step-by-step-approach.md) | How I worked through the project, step by step, and the reasoning behind each decision |
-| [decisions/](decisions/) | Options considered and open decisions: process layout, RAG pipeline, Index and Generate requirements |
-| [docs/architecture.md](docs/architecture.md) | One-page architecture: diagrams, what's decided, what's open |
-| [docs/backend.md](docs/backend.md) | Backend layout, conventions, testing, and the status of each core backend decision |
-| [docs/rag/rag.md](docs/rag/rag.md) | RAG pipeline layout, rules, how to run `brief` and how it is tested |
-| [docs/rag/ingestion.md](docs/rag/ingestion.md) | The steps of ingestion (the Index pipeline), at a high level |
-| [rag/notebooks/index/](rag/notebooks/index/overview.ipynb) | The Index pipeline in pictures: an overview, and one notebook per step |
-| [docs/rag/retrieval.md](docs/rag/retrieval.md) | The steps of retrieval (the first half of Generate), at a high level, and what is still open |
-| [docs/ci-and-testing/testing.md](docs/ci-and-testing/testing.md) | How the project is tested, what each test covers, and where to see coverage |
-| [docs/data-model.md](docs/data-model.md) | The data model, with decisions; its model reference is generated from the code |
-| [docs/adr/](docs/adr/) | Architecture decision records |
-| [.claude/skills/design-review/](.claude/skills/design-review/SKILL.md) | The design rules every change is checked against, by `/design-review` and in CI |
-| [docs/ci-and-testing/design-review.md](docs/ci-and-testing/design-review.md) | How the design review works, and how to swap each part |
-| `sample-data/sources_06-05-25.json` | A sample of 273 scraped web sources: the source format, used for tests and the demo. Not committed: put the file from the task here |
-| [docs/agents/](docs/agents/) | How coding agents work with this repo (issue tracker, triage labels, domain docs) |
+Open **http://localhost:5173** and pick a person:
 
-## Running the program
+- **Person 1:** Healthcare Policy Analyst, USA
+- **Person 2:** Tech Startup Founder, London
+- **Person 3:** Football Scout, London
+- **Person 4:** Data Scientist, USA
 
-The walking skeleton runs: a FastAPI backend serves Markdown briefings, and a React frontend displays them. The briefings are placeholders for now (Requirement 1). The RAG pipeline will replace them.
+Persons 1 and 2 are the task's. I added 3 and 4 to show one index serving very different users. The sample has little for them, so their briefings come mostly from day 3.
 
-### Prerequisites
+Each gets a different briefing. Follow a numbered link to open its source, and see the Sources list at the end for each one's date.
 
-| Tool | Version | Why |
+To try your own interests, edit a person's profile in the app, run `make demo-generate` in another terminal (paid), and refresh the page.
+
+Ctrl-C stops the app. `make demo-clean` removes the demo's databases and briefings.
+
+## Index more days
+
+The task's sample is one day's scrape, so I split it once into two days, and added a third from real news. All three are in `sample-data/`:
+
+| File | Indexed as of | What it is |
 | --- | --- | --- |
-| [uv](https://docs.astral.sh/uv/getting-started/installation/) | any recent | Installs Python 3.14 and the backend and RAG pipeline dependencies |
-| [Node.js](https://nodejs.org/) | 20.19+ or 22.12+ (Vite's minimum) | Runs the frontend |
-| `make`, `curl` | system | Preinstalled on macOS and most Linux distributions |
+| `day1_06-05-25.json` | 6 May 2025 | The sample, less one source in five |
+| `day2_07-05-25.json` | 7 May 2025 | The sources held back from day 1, plus a few day-1 pages repeated or edited |
+| `day3_08-05-25.json` | 8 May 2025 | 51 business, tech, health, football and research pages from about 7 May 2025 ([fresh-sources-plan.md](decisions/fresh-sources-plan.md)) |
 
-Check with `uv --version` and `node --version`.
-
-### Quick start
+While the app is running, run these in another terminal, in order (paid):
 
 ```bash
-make install   # backend and rag (uv sync) and frontend (npm ci) dependencies
-make dev       # backend and frontend together; Ctrl-C stops both
+make demo-index SOURCE=sample-data/day2_07-05-25.json AS_OF=2025-05-07
+make demo-index SOURCE=sample-data/day3_08-05-25.json AS_OF=2025-05-08
 ```
 
-Then open http://localhost:5173 and pick a user (stub login: Person 1 or Person 2). You'll see their profile, their newest briefing, and the list of past briefings. The API's interactive docs are at http://127.0.0.1:8000/docs.
+Each indexes its file into the same Postgres and Qdrant, writes both people's briefings for that day, and the app shows them when you refresh. Day 2 has three kinds of source, so you can see each way a source can end:
 
-`make dev` runs [scripts/dev.sh](scripts/dev.sh). The script:
+| In day 2 | How many | What happens |
+| --- | --- | --- |
+| New: held back from day 1 | 55 | Checked, enriched, embedded and added. This is all day 2 pays for, with the briefings |
+| Repeated: a day-1 page, unchanged | 5 | Skipped as unchanged |
+| Edited: a day-1 page with a sentence added, which says it is a demo edit | 5 | Indexed again: its row is updated and its vectors replaced |
 
-- installs backend and frontend dependencies on first run if `make install` was skipped,
-- refuses to start if a port is already in use, and says how to pick another,
-- waits for the backend's health check, then prints the URLs,
-- prefixes each log line with `[backend]` or `[frontend]`, and stops both servers when either one exits or you press Ctrl-C.
-
-If ports 8000 or 5173 are taken, choose others:
+To see what each day added, compare the two run summaries (also in `demo-data/runs/`), and count the sources by the day they were first seen:
 
 ```bash
-make dev BACKEND_PORT=8011 FRONTEND_PORT=5183
+docker compose -p morning-brief-demo exec index-db psql -U index -c "SELECT first_seen_at, status, count(*) FROM source GROUP BY 1, 2 ORDER BY 1, 3 DESC"
 ```
 
-### All commands
+The Qdrant dashboard's point count goes up too. Day 3's sources are all new: pages the task never gave, picked so each of the four people has something to find, and none of it political.
 
-Run `make help` to list them.
+## See the steps and their output
 
-| Command | What it does |
-| --- | --- |
-| `make install` | Install backend, RAG pipeline and frontend dependencies |
-| `make dev` | Run backend and frontend together |
-| `make backend` | Run only the backend, reloading on code changes |
-| `make frontend` | Run only the frontend. It forwards `/api` to `BACKEND_PORT` |
-| `make test` | Backend and RAG pipeline tests (pytest, with the coverage floor) and frontend tests (Vitest) |
-| `make lint` | Ruff and mypy in both Python projects, and the TypeScript type-check |
-| `make check` | `lint`, then `test`. CI runs this |
-| `make build` | Production build of the frontend into `frontend/dist` |
-| `make clean` | Remove `.venv`, `node_modules`, build output and caches |
+There are two pipelines. **Index** runs once over the sources: load → clean → date → enrich → chunk and embed → group → store. **Generate** runs once per person: retrieve → write → render.
 
-To run the two servers in separate terminals instead, use `make backend` in one and `make frontend` in the other, passing the same `BACKEND_PORT` to both.
+| Output | What it holds | Where to see it, after `make demo` |
+| --- | --- | --- |
+| **Run summary** | How many sources were loaded, indexed and rejected, why, and how they were dated | Printed by `make demo`, and kept in `demo-data/runs/` |
+| **Source records** (Postgres) | One row per source: cleaned text, date, summary, and the result of each check | The command below |
+| **Vectors** (Qdrant) | One per chunk of an indexed source, plus one for its title and summary, with the fields searches filter on | http://127.0.0.1:6343/dashboard#/collections/demo |
+| **Briefings** | One Markdown file per person | http://localhost:5173, and the files in `demo-data/briefings/` |
 
-Without `make`, these are the underlying commands:
+In the Qdrant dashboard, **Points** lists the vectors with their text, and **Find Similar** searches from one of them. **Visualize**, then **Run**, draws them all as a map where similar texts are close together.
+
+To count what happened to the sources, run this from the repo's root:
 
 ```bash
-cd backend && uv sync && uv run fastapi dev --host 127.0.0.1 --port 8000
-cd frontend && npm ci && VITE_API_URL=http://127.0.0.1:8000 npm run dev -- --port 5173
+docker compose -p morning-brief-demo exec index-db psql -U index -c "SELECT status, status_reason, count(*) FROM source GROUP BY 1, 2 ORDER BY 3 DESC"
 ```
 
-### Configuration
+One run of the whole sample gave the counts below, which is what day 1 and day 2 add up to. Day 1 alone has about four fifths of them. They vary a little, because an LLM reads each source. The other 5 of the 273 sources were skipped because they repeat a URL, so they have no row of their own. If you run `make demo` again, its summary counts unchanged sources as skipped too, and their rows stay as they were.
 
-| Setting | Where | Default | What it does |
-| --- | --- | --- | --- |
-| `BACKEND_PORT`, `FRONTEND_PORT` | `make` variables or environment | `8000`, `5173` | Ports for `make dev`, `make backend` and `make frontend` |
-| `VITE_API_URL` | environment, frontend | `http://127.0.0.1:8000` | Where the Vite dev server forwards `/api` |
-| `DATA_DIR` | `.env` or environment, backend | `backend/data` | Folder holding `users.json` and `briefings/` |
-| `APP_DATA_DIR` | `.env` or environment, RAG pipeline | `backend/data` | The same folder, as `brief` sees it. Run records go in its `runs/` |
-| `OPENAI_API_KEY` | `.env` | none | Not used yet. The RAG pipeline will read it |
+| Result | Sources | Meaning |
+| --- | --- | --- |
+| `indexed` | 191 | Stored, with 1,132 vectors. 90 have a date in the last month, so only those can appear in a briefing |
+| `stale_on_arrival` | 47 | Published too long before the run |
+| `not_article` | 28 | A listing or index page |
+| `extraction_failed` | 2 | Too little text left after cleaning |
 
-Copy [.env.example](.env.example) to `.env` in the repo root. Put one `KEY=value` per line: a bare key with no name can't be read, and the backend logs `python-dotenv could not parse statement`. `.env` is git-ignored, so it won't be committed.
+The chunks that retrieval finds for each interest aren't saved, so only their result, the briefing, can be seen.
 
-### Calling the API directly
+### Logs of the OpenAI calls
 
-Every `/me` route needs the stub-login header `X-User-Id`. Without it, or with an unknown user, the API answers `401`.
+Calls aren't logged by default, so past ones can't be seen: prompts hold the user's profile, and OpenAI is told not to store them. To log the LLM call behind one briefing (prompt, answer, token counts), run this from the repo's root. It is paid, and replaces that briefing.
 
 ```bash
-curl http://127.0.0.1:8000/api/v1/health
-curl http://127.0.0.1:8000/api/v1/login/users
-curl -H "X-User-Id: policy-analyst" http://127.0.0.1:8000/api/v1/me
-curl -H "X-User-Id: policy-analyst" http://127.0.0.1:8000/api/v1/me/briefings
-curl -H "X-User-Id: startup-founder" http://127.0.0.1:8000/api/v1/me/briefings/latest
-curl -H "X-User-Id: startup-founder" http://127.0.0.1:8000/api/v1/me/briefings/2025-05-05
+(cd rag && INDEX_DATABASE_URL=postgresql://index@127.0.0.1:5443/index QDRANT_URL=http://127.0.0.1:6343 \
+  QDRANT_COLLECTION=demo APP_DATA_DIR=$PWD/../demo-data \
+  uv run python -c "from langchain_core.globals import set_debug; set_debug(True); from brief.cli import main; main()" \
+  generate --user startup-founder --as-of 2025-05-06 > ../demo-data/llm-calls.log)
 ```
 
-### Adding or changing briefings
+The log is in `demo-data/llm-calls.log`, which git ignores and `make demo-clean` deletes. Embedding calls aren't in it.
 
-Until the RAG pipeline writes them, briefings are plain files. Users and profiles are in `backend/data/users.json`. To add a briefing, create `backend/data/briefings/<user_id>/<YYYY-MM-DD>.md`: the file name is the id and date, and the first `# ` heading is the headline. The backend reads the files on every request, so new briefings appear without a restart.
+## What isn't done
 
-### Troubleshooting
+- The testing skill (the task's extension).
+- Sources with no date we can find are left out, so many of the sample's 273 can't appear.
+- Search uses a person's interests only. Position and location shape the writing.
+- Retries and content moderation, which are in open PRs.
+- Login is a stub: you pick a person.
 
-| Symptom | Fix |
-| --- | --- |
-| `error: port 8000 is already in use` | Another app holds the port. Run `make dev BACKEND_PORT=8011 FRONTEND_PORT=5183` |
-| The page loads but shows "Could not load users." | The backend isn't running, or the frontend forwards to the wrong port. Use `make dev`, or pass the same `BACKEND_PORT` to `make backend` and `make frontend` |
-| `401 Unknown or missing user` | Send `X-User-Id` with an id from `GET /api/v1/login/users` |
-| `python-dotenv could not parse statement` | A line in `.env` isn't `KEY=value`. See [.env.example](.env.example) |
-| Vite says the Node.js version is unsupported | Upgrade Node.js to 20.19+ or 22.12+ |
+- **Every requirement, and whether it was met:** [requirements-status.md](decisions/requirements-status.md)
+- **The full list of gaps,** with problems seen in the first real run and what is waiting in open PRs: [known-gaps.md](decisions/known-gaps.md)
 
-### Tests
+## Read more
 
-```bash
-make test    # or: make check, to lint and type-check as well
-```
-
-To run one project's checks on its own, and for what each test covers, see [docs/ci-and-testing/testing.md](docs/ci-and-testing/testing.md).
-
-CI runs `make check` on every push to `main` and on every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
-
-### Design review
-
-Every pull request is checked by the `design-review` Claude skill, which holds the design rules ([.claude/skills/design-review/](.claude/skills/design-review/SKILL.md)). Breaking a **rule** (R1–R8) fails the check. **Preferences** only get a comment. The findings appear as one PR comment, which updates in place, and as notes on the lines of the diff.
-
-Run the same check locally before opening a PR, from Claude Code in the repo:
-
-```
-/design-review            # compares HEAD against origin/main
-/design-review <base>     # or against any branch or commit
-```
-
-The CI job ([.github/workflows/design-review.yml](.github/workflows/design-review.yml)) runs on a Claude subscription rather than the API, so it costs nothing extra but counts against the subscription's usage limits. To set it up, create a token with `claude setup-token` and store it as the repository secret `CLAUDE_CODE_OAUTH_TOKEN` (`gh secret set CLAUDE_CODE_OAUTH_TOKEN`). If the limit runs out, the check fails; re-run it once the limit resets.
-
-To change what is checked, edit the skill. CI runs the base branch's copy, so a rule change applies to pull requests only once it is merged. To swap the model, the payment method or the reviewer itself, see [docs/ci-and-testing/design-review.md](docs/ci-and-testing/design-review.md).
-
-### Layout
-
-The layout follows [full-stack-fastapi-template](https://github.com/fastapi/full-stack-fastapi-template), cut down to what the docs call for so far: no deployment files, Docker, Traefik, JWT auth, email, Postgres, Alembic or Playwright.
-
-| Path | What it holds |
-| --- | --- |
-| `backend/app/api/routes/` | `GET /api/v1/health`, `GET /api/v1/login/users` (stub login), `GET /api/v1/me`, `GET /api/v1/me/briefings`, `GET /api/v1/me/briefings/latest`, `GET /api/v1/me/briefings/{id}` |
-| `backend/app/api/deps.py` | `get_current_user`, the one place access control lives. For now it trusts an `X-User-Id` header (stub login), and real auth replaces it later |
-| `backend/app/models.py` | The data model. [docs/data-model.md](docs/data-model.md) is generated from it: run `uv run python -m scripts.gen_data_model_doc` after changing a model |
-| `backend/app/store.py` | `UserStore` and `BriefingStore` interfaces, with file-backed and in-memory implementations. The App DB slots in here later |
-| `backend/data/` | `users.json` (the two profiles from the brief) and `briefings/<user_id>/<YYYY-MM-DD>.md` |
-| `backend/tests/` | Route, store-contract, OpenAPI and doc-freshness tests. `pytest` fails below 95% coverage |
-| `rag/` | A separate project, the RAG pipeline: the Index pipeline and the `brief` command. It shares no code with `backend/` and meets it only in the App DB ([docs/rag/rag.md](docs/rag/rag.md)) |
-| `frontend/src/` | `api.ts` (typed client), `App.tsx`, `components.tsx` (login, profile, briefing list, Markdown view) |
-| `Makefile`, `scripts/dev.sh` | The local commands above. `dev.sh` starts and stops both servers together |
-| `.env.example` | The settings the root `.env` can hold |
-| `.github/workflows/ci.yml` | CI: `make check` (lint, type-check, tests) on every push and pull request |
-| `.github/workflows/design-review.yml`, `.claude/skills/design-review/` | The design review: the CI job and the skill it runs |
+- **How I approached it:** [step-by-step-approach.md](decisions/step-by-step-approach.md)
+- **How it works:** [architecture.md](docs/architecture.md), and [notebooks](rag/notebooks/index/overview.ipynb) that show each Index step in pictures. The notebooks are documentation, not part of the program
+- **Tests, commands, settings and troubleshooting:** [development.md](docs/development.md)
+- **My progress, in [Linear](https://linear.app/micla-taskflow/project/morning-briefing-7c7b707e0eee):** the workspace is private, so please ask me for access. I'd like to share how the work went

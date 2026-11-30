@@ -24,3 +24,19 @@ enabled = true
 # Letters and digits outside headings. In the sample, the three pages below this are
 # a menu, a company's "about" box and a paywall. The next one up has 336.
 min_letters = 300
+
+[stale_on_arrival]
+enabled = true
+# The longest window a briefing can have. Expiry deletes whatever is older.
+max_age_months = 1
+
+[not_article]
+enabled = true
+
+[stale_llm_date]
+enabled = true
+# The same as stale_on_arrival.
+max_age_months = 1
+
+[suspected_injection]
+enabled = true

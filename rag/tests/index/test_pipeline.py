@@ -1,16 +1,21 @@
 import logging
+import threading
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
+from typing import Any, get_args
 
 import pytest
 
-from rag.embed import FakeEmbedder
+from rag.embed import Embedder, FakeEmbedder
 from rag.index import IndexPipeline
 from rag.index.checks import (
     Check,
     Checks,
     CheckServices,
     CheckSettings,
+    Hook,
     PassEverything,
     Registry,
     load_checks,
@@ -23,10 +28,11 @@ from rag.index.clean import (
     SiteRules,
     content_hash,
 )
-from rag.index.dates import UrlDater
+from rag.index.dates import RuleDater
 from rag.index.enrich import Enricher, Enrichment, FakeEnricher
 from rag.index.loaders import InMemoryLoader, JsonFileLoader
-from rag.index.models import RawSource
+from rag.index.models import RawSource, Run
+from rag.index.pipeline import ENRICH_AT_ONCE
 from rag.index.retries import InMemoryFailedSourceStore, RetryPolicy
 from rag.models import INDEXED, CheckResult, Source, Status
 from rag.stores import InMemorySourceRecordStore, InMemoryVectorStore
@@ -37,6 +43,7 @@ AS_OF = date(2025, 5, 6)
 AI_FUNDING = "https://news.example.com/2025/05/02/ai-funding"
 TELEMEDICINE = "https://policy.example.org/health/telemedicine-rules"
 CLINICAL_AI = "https://health.example.net/guidance/clinical-ai-2025-04-28"
+URL = "https://example.com/story"
 
 
 @pytest.fixture
@@ -63,14 +70,15 @@ def pipeline_with(
     *,
     enricher: Enricher | None = None,
     cleaner: Cleaner | None = None,
+    embedder: Embedder | None = None,
 ) -> IndexPipeline:
     return IndexPipeline(
         checks=checks,
         cleaner=cleaner or PassThroughCleaner(),
-        dater=UrlDater(),
+        dater=RuleDater(),
         enricher=enricher or FakeEnricher(),
         chunker=FixedSizeChunker(size=1000),
-        embedder=FakeEmbedder(dimensions=8),
+        embedder=embedder or FakeEmbedder(dimensions=8),
         records=records,
         vectors=vectors,
         failed=InMemoryFailedSourceStore(),
@@ -148,6 +156,19 @@ def test_a_page_that_changed_since_the_last_run_replaces_the_old_version(
     assert found.cleaned_text == "New text."
 
 
+def test_a_source_that_changes_keeps_the_as_of_date_it_was_first_seen(
+    pipeline: IndexPipeline, records: InMemorySourceRecordStore
+) -> None:
+    url = "https://example.com/story"
+    pipeline.run(InMemoryLoader([raw("a", url, "Old text.")]), as_of=date(2025, 5, 6))
+    pipeline.run(InMemoryLoader([raw("b", url, "New text.")]), as_of=date(2025, 5, 7))
+
+    found = records.get_by_url(url)
+    assert found is not None
+    assert found.cleaned_text == "New text."
+    assert found.first_seen_at == date(2025, 5, 6)
+
+
 def test_clutter_does_not_make_a_copy_of_a_page_the_longer_one(
     records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
 ) -> None:
@@ -214,6 +235,156 @@ def test_a_page_is_cleaned_with_the_rules_of_its_site(
     assert ruled.cleaned_text == "The council approved the new budget."
     assert ruled.cleaner_version == cleaner.version
     assert other.cleaned_text == story
+
+
+# A new cleaner version: the same stores, run over with one version and then another.
+
+ADVERT = "ADVERT "
+WITHOUT_ADVERTS = SiteRules("1", lambda text: text.replace(ADVERT, ""))
+OLD = LineRuleCleaner()
+NEW = LineRuleCleaner({"example.com": WITHOUT_ADVERTS})
+
+
+class RecordingCleaner(PassThroughCleaner):
+    """Knows which texts it cleaned."""
+
+    def __init__(self) -> None:
+        self.cleaned: list[str] = []
+
+    def clean(self, text: str, *, url: str) -> str:
+        self.cleaned.append(text)
+        return super().clean(text, url=url)
+
+
+class CountingEmbedder(FakeEmbedder):
+    """Knows which texts were paid for."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.embedded: list[str] = []
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        self.embedded.extend(texts)
+        return super().embed(texts)
+
+
+def test_an_unchanged_page_is_not_paid_for_again_when_only_the_cleaner_changed(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    page = InMemoryLoader([raw("a", URL, f"{ADVERT}The council approved the budget.")])
+    pipeline_with(PassEverything(), records, vectors, cleaner=OLD).run(
+        page, as_of=AS_OF
+    )
+    before = records.get_by_url(URL)
+    assert before is not None
+    assert before.cleaner_version == OLD.version != NEW.version
+    vectors_before = vectors.vectors_for(before.id)
+    enricher, embedder = CountingEnricher(), CountingEmbedder()
+
+    run = pipeline_with(
+        PassEverything(),
+        records,
+        vectors,
+        cleaner=NEW,
+        enricher=enricher,
+        embedder=embedder,
+    ).run(page, as_of=AS_OF)
+
+    assert run.counts.statuses == {"skipped": 1}
+    assert (enricher.enriched, embedder.embedded) == ([], [])
+    assert records.get_by_url(URL) == before
+    assert vectors.vectors_for(before.id) == vectors_before
+
+
+def test_a_page_that_changed_is_processed_with_the_new_cleaner_version(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    pipeline_with(PassEverything(), records, vectors, cleaner=OLD).run(
+        InMemoryLoader([raw("a", URL, f"{ADVERT}The budget is being debated.")]),
+        as_of=AS_OF,
+    )
+    enricher, embedder = CountingEnricher(), CountingEmbedder()
+
+    run = pipeline_with(
+        PassEverything(),
+        records,
+        vectors,
+        cleaner=NEW,
+        enricher=enricher,
+        embedder=embedder,
+    ).run(
+        InMemoryLoader([raw("b", URL, f"{ADVERT}The council approved the budget.")]),
+        as_of=AS_OF,
+    )
+
+    assert run.counts.statuses == {"indexed": 1}
+    assert enricher.enriched == [URL]
+    assert "The council approved the budget." in embedder.embedded
+    found = records.get_by_url(URL)
+    assert found is not None
+    assert found.cleaner_version == NEW.version
+    assert found.cleaned_text == "The council approved the budget."
+
+
+def test_a_page_that_only_lost_what_the_new_cleaner_drops_is_unchanged(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    pipeline_with(PassEverything(), records, vectors, cleaner=OLD).run(
+        InMemoryLoader([raw("a", URL, f"{ADVERT}The council approved the budget.")]),
+        as_of=AS_OF,
+    )
+
+    run = pipeline_with(PassEverything(), records, vectors, cleaner=NEW).run(
+        InMemoryLoader([raw("b", URL, "The council approved the budget.")]),
+        as_of=AS_OF,
+    )
+
+    assert run.counts.statuses == {"skipped": 1}
+
+
+def test_a_rejected_page_stays_rejected_when_only_the_cleaner_changed(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    """Even if the new version would keep enough of it, as the pass-through would."""
+    links = "[A link to another page of the same site](https://example.com)\n\n" * 20
+    page = InMemoryLoader([raw("a", URL, links)])
+    checks = load_checks(CheckServices())
+    first = pipeline_with(checks, records, vectors, cleaner=OLD).run(page, as_of=AS_OF)
+    assert first.counts.statuses == {"rejected:extraction_failed": 1}
+    before = records.get_by_url(URL)
+
+    run = pipeline_with(checks, records, vectors).run(page, as_of=AS_OF)
+
+    assert run.counts.statuses == {"skipped": 1}
+    assert records.get_by_url(URL) == before
+
+
+def test_with_the_same_cleaner_version_the_stored_text_is_not_cleaned_again(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    cleaner = RecordingCleaner()
+    pipeline = pipeline_with(PassEverything(), records, vectors, cleaner=cleaner)
+    pipeline.run(InMemoryLoader([raw("a", URL, "Old text.")]), as_of=AS_OF)
+    cleaner.cleaned.clear()
+
+    pipeline.run(InMemoryLoader([raw("b", URL, "New text.")]), as_of=AS_OF)
+
+    assert set(cleaner.cleaned) == {"New text."}
+
+
+def test_a_page_rejected_on_load_is_processed_when_it_comes_back(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    """Even as a menu, which cleans to nothing, like the text that was never kept."""
+    pipeline = pipeline_with(
+        load_checks(CheckServices()), records, vectors, cleaner=LineRuleCleaner()
+    )
+    first = pipeline.run(InMemoryLoader([raw("a", URL, " ")]), as_of=AS_OF)
+    assert first.counts.statuses == {"rejected:invalid_input": 1}
+
+    run = pipeline.run(InMemoryLoader([raw("b", URL, "Menu")]), as_of=AS_OF)
+
+    assert run.counts.statuses == {"rejected:extraction_failed": 1}
 
 
 def test_each_indexed_page_records_its_date_and_how_it_was_found(
@@ -285,7 +456,7 @@ def test_the_run_records_the_components_and_versions_it_used(
         "checks_version": "pass-everything-0",
         "cleaner": "PassThroughCleaner",
         "cleaner_version": "passthrough-0",
-        "dater": "UrlDater",
+        "dater": "RuleDater",
         "enricher": "FakeEnricher",
         "enrich_prompt_version": "fake-0",
         "chunker": "FixedSizeChunker",
@@ -302,10 +473,13 @@ def test_the_run_records_the_components_and_versions_it_used(
 # says so, one that flags it, and one that fails it.
 
 
+HOOKS: tuple[Hook, ...] = get_args(Hook)
+
+
 def checks_by_title() -> Registry:
     """A check per hook and verdict, which fires on sources titled "<verdict> <hook>"."""
     made = Registry()
-    for at in ("on_load", "after_clean", "after_enrich"):
+    for at in HOOKS:
         for says in ("reject", "flag", "fail"):
 
             class ByTitle(Check[CheckSettings]):
@@ -347,14 +521,8 @@ class CountingEnricher(FakeEnricher):
         return super().enrich(source, needs_date=needs_date, as_of=as_of)
 
 
-URL = "https://example.com/story"
-
-
 def titled(title: str, *, text: str = "The story.", ref_id: str = "a") -> RawSource:
     return RawSource(ref_id=ref_id, url=URL, title=title, description="", text=text)
-
-
-HOOKS = ("on_load", "after_clean", "after_enrich")
 
 
 @pytest.mark.parametrize("hook", HOOKS)
@@ -376,7 +544,7 @@ def test_a_rejected_source_is_recorded_but_not_searchable(
     assert run.counts.chunks == 0
 
 
-@pytest.mark.parametrize("hook", ["on_load", "after_clean"])
+@pytest.mark.parametrize("hook", ["on_load", "after_clean", "after_date"])
 def test_a_source_stopped_before_enrichment_is_never_paid_for(
     checked: IndexPipeline, hook: str
 ) -> None:
@@ -463,7 +631,7 @@ def test_an_unchanged_page_is_rejected_once_a_load_check_starts_rejecting_it(
     assert run.counts.statuses == {"rejected:bad": 1}
 
 
-@pytest.mark.parametrize("hook", ["after_clean", "after_enrich"])
+@pytest.mark.parametrize("hook", ["after_clean", "after_date", "after_enrich"])
 def test_a_rejected_source_is_not_retried_while_its_text_is_the_same(
     checked: IndexPipeline, hook: str
 ) -> None:
@@ -564,3 +732,245 @@ def test_a_new_check_needs_only_a_class_and_a_config_entry(
     )
 
     assert run.counts.statuses == {"indexed": 1, "rejected:no_press_releases": 1}
+
+
+BODY = "The council approved the new budget on Monday. " * 10
+
+
+def test_a_source_older_than_the_window_never_reaches_the_enricher(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    enricher = CountingEnricher()
+    stale, fresh = (
+        "https://example.com/2025/04/05/a",
+        "https://example.com/2025/04/06/b",
+    )
+    undated = "https://example.com/c"
+    sources = [raw(url, url, BODY + url) for url in (stale, fresh, undated)]
+
+    run = pipeline_with(
+        load_checks(CheckServices()), records, vectors, enricher=enricher
+    ).run(InMemoryLoader(sources), as_of=AS_OF)
+
+    assert sorted(enricher.enriched) == [fresh, undated]
+    assert run.counts.statuses == {"indexed": 2, "rejected:stale_on_arrival": 1}
+    assert run.counts.dated_by == {"url": 2, "undated": 1}
+    saved = records.get_by_url(stale)
+    assert saved is not None
+    assert saved.published_at == date(2025, 4, 5)
+    assert vectors.vectors_for(saved.id) == []
+
+
+def test_a_source_records_which_rule_dated_it(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    scraped = replace(
+        raw("a", "https://example.com/a", BODY), published_at=date(2025, 5, 1)
+    )
+    in_url = raw("b", "https://example.com/2025/05/02/b", BODY)
+    in_text = raw("c", "https://example.com/c", f"3 May 2025\n\n{BODY}")
+    nowhere = raw("d", "https://example.com/d", f"Story. {BODY}")
+
+    run = pipeline_with(load_checks(CheckServices()), records, vectors).run(
+        InMemoryLoader([scraped, in_url, in_text, nowhere]), as_of=AS_OF
+    )
+
+    assert run.counts.dated_by == {"loader": 1, "url": 1, "text": 1, "undated": 1}
+    saved = [records.get_by_url(s.url) for s in (scraped, in_url, in_text, nowhere)]
+    assert [s and (s.published_at, s.date_method) for s in saved] == [
+        (date(2025, 5, 1), "loader"),
+        (date(2025, 5, 2), "url"),
+        (date(2025, 5, 3), "text"),
+        (None, None),
+    ]
+
+
+# What the enricher says. This one is told what to say about each URL.
+
+
+class ToldWhatToSay(FakeEnricher):
+    prompt_version = "told-1"
+
+    def __init__(self, says: Mapping[str, Mapping[str, Any]] | None = None) -> None:
+        self._says = says or {}
+
+    def enrich(self, source: Source, *, needs_date: bool, as_of: date) -> Enrichment:
+        enrichment = super().enrich(source, needs_date=needs_date, as_of=as_of)
+        return replace(enrichment, **self._says.get(source.url, {}))
+
+
+def enrich_one(
+    records: InMemorySourceRecordStore,
+    vectors: InMemoryVectorStore,
+    says: Mapping[str, Any],
+    *,
+    url: str = URL,
+    text: str = f"The page says Friday 2 May 2025. {BODY}",
+) -> tuple[Run, Source]:
+    """Index one page with the real checks, and give what was saved."""
+    run = pipeline_with(
+        load_checks(CheckServices()),
+        records,
+        vectors,
+        enricher=ToldWhatToSay({url: says}),
+    ).run(InMemoryLoader([raw("a", url, text)]), as_of=AS_OF)
+    saved = records.get_by_url(url)
+    assert saved is not None
+    return run, saved
+
+
+def test_the_llm_dates_a_source_the_rules_could_not(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    run, saved = enrich_one(
+        records,
+        vectors,
+        {"published_at": date(2025, 5, 2), "date_quote": "Friday 2 May 2025"},
+    )
+
+    assert (saved.published_at, saved.date_method) == (date(2025, 5, 2), "llm")
+    assert saved.status == INDEXED
+    assert saved.enrich_prompt_version == "told-1"
+    assert run.counts.dated_by == {"llm": 1}
+    assert {v.published_at for v in vectors.vectors_for(saved.id)} == {date(2025, 5, 2)}
+
+
+@pytest.mark.parametrize(
+    ("published_at", "quote"),
+    [
+        (date(2025, 5, 2), "Published 2 May 2025"),
+        (date(2025, 5, 2), None),
+        (date(2025, 5, 7), "Friday 2 May 2025"),
+    ],
+    ids=["a quote not in the text", "no quote", "a date after the as-of date"],
+)
+def test_an_llm_date_that_does_not_count_leaves_the_source_undated(
+    records: InMemorySourceRecordStore,
+    vectors: InMemoryVectorStore,
+    published_at: date,
+    quote: str | None,
+) -> None:
+    run, saved = enrich_one(
+        records, vectors, {"published_at": published_at, "date_quote": quote}
+    )
+
+    assert (saved.published_at, saved.date_method) == (None, None)
+    assert saved.status == INDEXED
+    assert run.counts.dated_by == {"undated": 1}
+
+
+def test_an_llm_date_before_the_window_is_rejected(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    run, saved = enrich_one(
+        records,
+        vectors,
+        {"published_at": date(2025, 4, 5), "date_quote": "The page says"},
+    )
+
+    assert saved.status == Status("rejected", "stale_on_arrival")
+    assert saved.date_method == "llm"
+    assert vectors.vectors_for(saved.id) == []
+    assert run.counts.dated_by == {"llm": 1}
+
+
+def test_the_date_the_rules_found_is_never_replaced(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    _, saved = enrich_one(
+        records,
+        vectors,
+        {"published_at": date(2025, 5, 2), "date_quote": "Friday 2 May 2025"},
+        url="https://example.com/2025/05/04/a",
+    )
+
+    assert (saved.published_at, saved.date_method) == (date(2025, 5, 4), "url")
+
+
+class FailsFor(FakeEnricher):
+    def __init__(self, url: str) -> None:
+        self._url = url
+
+    def enrich(self, source: Source, *, needs_date: bool, as_of: date) -> Enrichment:
+        if source.url == self._url:
+            raise TimeoutError(f"no answer about {source.cleaned_text}")
+        return super().enrich(source, needs_date=needs_date, as_of=as_of)
+
+
+def test_a_source_that_could_not_be_enriched_fails_and_the_others_are_indexed(
+    records: InMemorySourceRecordStore,
+    vectors: InMemoryVectorStore,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    sources = [raw(str(n), f"https://example.com/{n}", BODY) for n in range(20)]
+    bad = sources[3].url
+    checks = load_checks(CheckServices())
+
+    run = pipeline_with(checks, records, vectors, enricher=FailsFor(bad)).run(
+        InMemoryLoader(sources), as_of=AS_OF
+    )
+
+    assert run.counts.loaded == 20
+    assert run.counts.statuses == {"failed:timeout": 1, "indexed": 19}
+    assert run.counts.dated_by == {"undated": 19}
+    assert records.get_by_url(bad) is None
+    assert f"{bad} failed: timeout" in caplog.text
+    assert BODY not in caplog.text
+
+    again = pipeline_with(checks, records, vectors).run(
+        InMemoryLoader(sources), as_of=AS_OF
+    )
+    assert again.counts.statuses == {"indexed": 1, "skipped": 19}
+
+
+def test_a_page_whose_new_version_could_not_be_enriched_keeps_its_old_one(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    _, before = enrich_one(records, vectors, {})
+    vectors_before = vectors.vectors_for(before.id)
+
+    pipeline_with(
+        load_checks(CheckServices()), records, vectors, enricher=FailsFor(URL)
+    ).run(InMemoryLoader([raw("b", URL, f"New. {BODY}")]), as_of=AS_OF)
+
+    assert records.get_by_url(URL) == before
+    assert vectors.vectors_for(before.id) == vectors_before
+
+
+class WaitsForCompany(FakeEnricher):
+    """Answers only once eight sources are being read, and knows the most there were."""
+
+    def __init__(self) -> None:
+        self._together = threading.Barrier(ENRICH_AT_ONCE, timeout=10)
+        self._lock = threading.Lock()
+        self._now = 0
+        self.most = 0
+
+    def enrich(self, source: Source, *, needs_date: bool, as_of: date) -> Enrichment:
+        with self._lock:
+            self._now += 1
+            self.most = max(self.most, self._now)
+        self._together.wait()
+        with self._lock:
+            self._now -= 1
+        return super().enrich(source, needs_date=needs_date, as_of=as_of)
+
+
+def test_sources_are_enriched_at_the_same_time_up_to_the_limit(
+    records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
+) -> None:
+    enricher = WaitsForCompany()
+    sources = [
+        raw(str(n), f"https://example.com/{n}", f"{n}. {BODY}")
+        for n in range(2 * ENRICH_AT_ONCE)
+    ]
+
+    run = pipeline_with(PassEverything(), records, vectors, enricher=enricher).run(
+        InMemoryLoader(sources), as_of=AS_OF
+    )
+
+    assert run.counts.statuses == {"indexed": 2 * ENRICH_AT_ONCE}
+    assert enricher.most == ENRICH_AT_ONCE
+    for n, source in enumerate(sources):  # Each got its own answer.
+        saved = records.get_by_url(source.url)
+        assert saved is not None and saved.summary.startswith(f"{n}. ")

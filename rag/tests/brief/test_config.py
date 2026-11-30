@@ -21,3 +21,11 @@ def test_the_app_data_dir_can_point_somewhere_else(
 ) -> None:
     monkeypatch.setenv("APP_DATA_DIR", str(tmp_path))
     assert Settings().APP_DATA_DIR == tmp_path
+
+
+def test_the_openai_key_is_optional_and_never_printed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert Settings.model_fields["OPENAI_API_KEY"].default is None
+    monkeypatch.setenv("OPENAI_API_KEY", "made-up-key")
+    assert "made-up-key" not in repr(Settings())

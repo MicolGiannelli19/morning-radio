@@ -37,13 +37,13 @@ What the sample shows about the raw text:
   - Only 3 of the 17 have a full date in the URL. Some near the top of the text name only a month ("April 2025").
   - Some have lines wrapped mid-sentence, so a very short line can be real text.
   - One (the ELTI brochure) is partly garbled by its extraction: at least 95 of its 1,449 lines contain control characters. Most of the rest reads normally.
-- There is no published-date field. Some sources have the date in the URL (39 of 273), and many more have it near the top of the text (142 of 273).
+- There is no published-date field. Some sources have a year and month in the URL (39 of 273, by the research's count), and many more have a full date near the top of the text (142 of 273), though not always the published date (decision 15).
 
 **Output:**
 
 - One **Source** row per web page in the index database (Postgres): normalised URL, title, raw and cleaned text, content hash, published date and how it was found, regions, topics, language, summary, `cluster_id`, `is_primary`, status, check results and the versions that produced it.
 - Several **Chunk** vectors per Source in the vector store (Qdrant), plus one title-and-summary vector per Source. Each vector carries the fields searches filter on: `source_id`, `published_at`, `regions`, `language`, `cluster_id`, `is_primary`, `embedding_model`.
-- A **Run** record for each run: config, counts, tokens, cost and time. The CLI saves it to the app database, where the dashboard reads it.
+- A **Run** record for each run: config, counts, tokens, cost and time. The CLI saves it to the app database, where the dashboard reads it, and to the index database, next to the sources it produced.
 
 The stores must answer three kinds of query: "chunks most similar to this text, published inside this window, optionally in these regions", "sources published between these dates" and "this source by id or URL".
 
@@ -74,9 +74,14 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 ### Storage ([ADR 0001](../docs/adr/0001-postgres-records-qdrant-vectors.md))
 
 3. **Two stores.** Postgres holds the Source records, statuses and check results. Qdrant holds the vectors and the fields searches filter on.
+    - `source` is partitioned by published week. Each partition is made when a source first needs it, so no job has to run ahead of time. Undated sources have a partition of their own, which takes nothing else.
+    - `first_seen_at` is the as-of date of the run that first loaded the page, not the real date, so that expiry works on the demo's clock too. A newer copy of the page doesn't change it.
+    - A published date can be null, so the id alone can't be unique across partitions. The store locks the id while it saves.
+    - All vectors share one collection, and a search always names its embedding model, so vectors of two models are never compared during a backfill.
 4. **A separate Postgres server for the index**, not the app's. It is one more Compose service and a second connection string. Index and app records can't be joined, so a `briefing_citation` stores the source id and URL as plain values.
-5. **The `rag` package owns its migrations.** It never imports the app's models.
+5. **The `rag` package owns its migrations.** It never imports the app's models. They are numbered SQL files, applied by `brief index migrate`. Alembic, which the App DB will use, would add SQLAlchemy to write the same SQL by hand: it can't generate partitions.
 6. **Postgres is the source of truth.** Writes to Qdrant are idempotent upserts keyed by chunk id, and a source is marked `indexed` only after the upsert succeeds. A nightly reconcile job repairs any drift between the two.
+    - Before the vectors change, the record is saved with no status. Without that, a changed page that was cut off half-way would still say `indexed`, with vectors that don't match its record. If the page then changed back, it would be skipped as unchanged and never repaired.
 7. **Expiry.** A nightly job deletes vectors with `published_at < as_of − 1 month` from Qdrant and drops the matching weekly partitions in Postgres.
 8. **Swappable.** Both stores sit behind interfaces (`VectorStore`, `SourceRecordStore`). One set of contract tests runs against every implementation: the in-memory fake, Qdrant, and any later one (pgvector, Pinecone). Adding a store means writing one class and passing those tests.
 
@@ -84,7 +89,8 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 
 9. **A Source is identified by its normalised URL**: lowercase host, no tracking parameters, no `#fragment`, no trailing slash.
 10. **Changes are detected with a hash of the cleaned text.** A re-scrape that only changes page clutter has the same hash, so it is skipped at no cost.
-11. **Latest wins.** When a URL comes back with a different hash, the new version replaces the old one and is processed again. The old hash is logged. When both versions arrive in the same run, the one with the longer cleaned text wins, among those that passed the load checks.
+    - Hashes are only compared when the same `cleaner_version` made them. When a stored source was cleaned by another version, its stored raw text is cleaned again with the current cleaner, and the new hash is compared with that. The extra cleaning costs no money, and ends once a backfill has applied the new version.
+11. **Latest wins.** When a URL comes back with a different hash (made by the same cleaner, decision 10), the new version replaces the old one and is processed again. The old hash is logged. When both versions arrive in the same run, the one with the longer cleaned text wins, among those that passed the load checks.
 12. **Near-duplicates are grouped by story.** Each source gets one extra embedding of its title and summary. A source with cosine similarity ≥ 0.90 to a source from the last 7 days joins that source's `cluster_id`. Every source is kept, and the earliest in each cluster is marked `is_primary`. Generate cites the primary and can list the others as "also reported by". The threshold is tuned on the sample.
 
 ### Cleaning and chunking
@@ -100,13 +106,18 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 
 ### Dates
 
-15. **Rules first, the LLM last.** The date comes from the first of: the loader's `published_at`, the URL, a regex near the top of the text, and only if all of these fail, the LLM. The LLM must quote the text it found the date in, and its date is accepted only if that quote appears in the source. Dates in the future are rejected.
-16. **Stale on arrival.** A source dated by rules as older than `as_of − 1 month` is rejected before any paid step. Generate's window filter is what keeps briefings fresh; this gate only avoids paying for sources no briefing can use.
+15. **Rules first, the LLM last.** The date comes from the first of: the loader's `published_at`, the URL, a regex near the top of the text, and only if all of these fail, the LLM. The LLM must quote the text it found the date in, and its date is accepted only if that quote appears in the source. Dates in the future are rejected: a rule that finds only one finds nothing, and the next rule tries.
+    - **Text rule:** a line in the first 1,500 characters of the cleaned text that is only a full date, with or without its label and weekday, in English. A date labelled as published wins. Without a label, every such line has to give the same date, because where they differ one is today's date or another page's. Any other layout goes to the LLM.
+    - **A month is not a published date.** "April 2025" has no day, and a day is never made up (no first of the month, no mid-month). The source goes on undated, and unless the LLM finds a full date it ends as `rejected:undated`. Storing the month with its precision was the alternative: every window filter, in Qdrant and in Generate, would then have to handle two kinds of date for a few documents. The GAO report that names only a month (`gao-25-107377.pdf`) also has its product page in the sample, with the full date.
+    - **In the sample** (273 sources, as of 6 May 2025): 32 dated by URL, 59 by text and 182 by neither. Of the 17 PDFs, 3 by URL, 3 by text and 11 by neither. The research counted 39 URLs with a year and month, some with no day, and 142 texts with any full date near the top, including events and lists. Read by hand, 54 of the 59 text dates are the page's own. The other 5 are two update dates (cleaning dropped one's label), two home pages and a hearing.
+16. **Stale on arrival.** A source dated by rules as older than `as_of − 1 month` is rejected before any paid step (27 of the sample's 266 that reach dating). Generate's window filter is what keeps briefings fresh; this gate only avoids paying for sources no briefing can use. The first day of the window is the same day of the month before, or its last day if it is shorter (31 March → 28 February), and it is not stale.
 17. **Undated sources are excluded.** They keep their Source row, with status `rejected:undated`, and are not embedded. How to handle them better (for example by treating first-seen as the date) is listed under Additional features.
 
 ### Enrichment
 
-18. **One structured LLM call per source** (`gpt-5.6-luna`), only for sources that passed every earlier check. It returns: a 2–3 sentence summary in English, regions, topics, `is_article`, `language`, `suspected_injection`, and a date with its quote when the rules found none. Direct calls use LangChain's `ChatOpenAI` with `store=False`, so the Responses API doesn't store them. The enricher takes a bounded group of sources, so calls can run in parallel under a limit.
+18. **One structured LLM call per source** (`gpt-5.6-luna`), only for sources that passed every earlier check. It returns: a 2–3 sentence summary in English, regions, topics, `is_article`, `language`, `suspected_injection`, and a date with its quote when the rules found none. Direct calls use LangChain's `ChatOpenAI` with `store=False`, so the Responses API doesn't store them. The enricher takes one source, and the pipeline calls it for a few at once (8). It is sent at most the first 20,000 characters.
+    - **A call that fails after the client's retries** ends the source as `failed:enrichment_failed`. Nothing is saved, so the next run tries it again.
+    - **Not built yet:** regions, topics, language and titles. The first two stay empty, and the language is always `en`.
 19. **Regions are ISO 3166 country codes plus `EU` and `GLOBAL`**, and a source can have several. A profile's location is mapped to the same codes (London → `GB`).
 20. **Non-English sources are kept.** The summary is written in English, and the language is recorded. A config switch can reject them if quality suffers.
 21. **Batch API with a deadline.** Enrichment is submitted to the Batch API as early as possible, and anything not back by a configured deadline (for example 04:00) is sent as direct calls, so the morning briefings never wait. The demo and development use direct calls. Both sit behind the `Enricher` interface. Batch uses the OpenAI SDK, since LangChain doesn't wrap the Batch API, and needs separate submit and collect steps.
@@ -114,17 +125,18 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 ### Embeddings
 
 22. **`text-embedding-3-small` at 1,536 dimensions.** Every vector records which model made it. Comparing it with `-large` (shortened to 1,536 dimensions) is a dashboard experiment. Calls go through LangChain's `OpenAIEmbeddings`, for a group of sources at a time. It discards token usage, so tokens are counted locally.
-23. **Re-indexing.** A changed content hash re-processes that source automatically. A new cleaner version, enrichment prompt version or embedding model is never applied automatically. It is applied by an explicit backfill command over the live window, which is bounded by the one-month window. Each row records `cleaner_version`, `enrich_prompt_version` and `embedding_model`, so a backfill knows which rows are out of date.
+23. **Re-indexing.** A changed content hash re-processes that source automatically. A new cleaner version, enrichment prompt version or embedding model is never applied automatically to a source that hasn't changed. It is applied by an explicit backfill command over the live window, which is bounded by the one-month window. Each row records `cleaner_version`, `enrich_prompt_version` and `embedding_model`, so a backfill knows which rows are out of date.
+    - A new cleaner changes the hashes of pages that haven't changed. Decision 10 stops that from re-processing them: an unchanged page is skipped and its row is left as it is, old `cleaner_version` included, until the backfill. The same goes for rejected rows: a page the old cleaner left too little of stays `extraction_failed`. Which rejected rows the backfill covers is settled with it (MIC-44).
 
 ### Checks and statuses ([ADR 0003](../docs/adr/0003-checks-package.md))
 
-24. **Checks are their own package.** Each check declares its name, the hook it runs at (`on_load`, `after_clean` or `after_enrich`), its cost tier, and its result (`pass`, `reject:<reason>`, `flag:<reason>`, `fail:<reason>`, or `skip:<reason>` when it can't run). Thresholds, the domain blocklist and which checks are on live in one config file. The pipeline only calls `checks.run(hook, source)` at three fixed points, so adding or changing a check never touches pipeline code.
+24. **Checks are their own package.** Each check declares its name, the hook it runs at (`on_load`, `after_clean`, `after_date` or `after_enrich`), its cost tier, and its result (`pass`, `reject:<reason>`, `flag:<reason>`, `fail:<reason>`, or `skip:<reason>` when it can't run). Thresholds, the domain blocklist and which checks are on live in one config file. The pipeline only calls `checks.run(hook, source, as_of)` at four fixed points, so adding or changing a check never touches pipeline code.
 25. **Every source ends a run with exactly one status:**
 
 | Status | Meaning | What happens |
 |---|---|---|
 | `indexed` | Passed every check | Searchable |
-| `skipped` | Same URL and same content hash as before | Nothing, at no cost |
+| `skipped` | Same URL and same content hash as before (decision 10) | Nothing, at no cost |
 | `rejected:<reason>` | A permanent problem with the content | Never retried. Counted per reason and per domain |
 | `flagged:<reason>` | Indexed, but held back from briefings | Kept for review. Never shown to users. Its vectors are marked `flagged`, and searches leave them out |
 | `failed:<reason>` | A temporary error: timeout, rate limit, server error, malformed LLM output | Retried in later runs with growing delays |
@@ -150,9 +162,10 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 | `extraction_failed`: fewer than 300 letters and digits left outside headings after cleaning (paywall stubs, menus, cookie walls, 404 pages) | `after_clean` | reject |
 | Moderation (`omni-moderation-latest`, free): categories news never needs, such as sexual content involving minors | `after_clean` | reject |
 | Moderation: categories news legitimately covers, such as violence or self-harm statistics | `after_clean` | flag |
-| `stale_on_arrival`: dated as older than the window | after dating | reject |
+| `stale_on_arrival`: dated by rules as older than `as_of − 1 month` | `after_date` | reject |
 | `not_article`: listing and index pages | `after_enrich` | reject |
-| `undated`: no date from any method | `after_enrich` | reject |
+| `stale_llm_date`: dated by the LLM as older than `as_of − 1 month` | `after_enrich` | reject as `stale_on_arrival` |
+| `undated`: no date from any method. Not built yet: these are indexed, and searches leave them out | `after_enrich` | reject |
 | `suspected_injection`: the page contains instructions aimed at an LLM | `after_enrich` | flag |
 
 Links inside the cleaned text that use any scheme other than `http`/`https` (the sample has `javascript:` links) are replaced by their text during cleaning. Moderation scores are stored so thresholds can be tuned on the dashboard. Web Risk needs a paid key (the free Safe Browsing Lookup API is for non-commercial use only). With no key configured, the check records itself as skipped instead of failing. Before a real Web Risk client is added, `url_reputation` must move after the unchanged-page skip or cache its answers: at `on_load` it runs on every source in every run, so unchanged pages would be paid for each time. Virus scanning is not needed here, because Index only handles text it never runs or opens. It belongs to the Collect pipeline once that downloads files such as PDFs.
@@ -173,16 +186,17 @@ The free checks come first, then the cheap ones, then the paid steps.
    checks.on_load  invalid_input · unsafe_url (scheme, blocklist) · too_large · url_reputation (Web Risk)
 2. Clean           line rules → cleaned_text → content hash
                    same URL + same hash → skipped (no cost)
+                   (stored by another cleaner version: its raw text is cleaned again to compare)
    checks.after_clean  extraction_failed · moderation (reject or flag)
 3. Date by rules   loader hint → URL → text regex
-                   dated and older than as_of − 1 month → rejected:stale_on_arrival
+   checks.after_date   stale_on_arrival (dated and older than as_of − 1 month)
 4. Enrich (LLM)    Batch, then direct after the deadline: summary · regions · topics · is_article ·
                    language · suspected_injection · date + quote (only if step 3 found none)
                    quote not found in the text → treated as undated
    checks.after_enrich not_article · flag:injection · stale (LLM date) · rejected:undated
 5. Chunk + embed   ~800-token chunks (max 15) + one title+summary embedding per source
 6. Group           near-duplicates → cluster_id, is_primary
-7. Store           upsert into Qdrant → mark the source indexed in Postgres (only after the upsert)
+7. Store           save the record with no status → upsert into Qdrant → mark the source indexed in Postgres
 
 Separate nightly jobs: expiry (as_of − 1 month), reconcile Postgres ↔ Qdrant
 Each run ends with the failed sources that are due. They go through the same steps
@@ -191,8 +205,8 @@ Each run ends with the failed sources that are due. They go through the same ste
 ## Testing
 
 - Every component has an offline fake, and every module has tests.
-- **Fixtures** live in `tests/fixtures/index/cases.json`. Short excerpts of real sources cover: a date in the URL, a date only in the text, no date, a duplicate URL, a page that is mostly navigation, a `javascript:` link, a listing page, a PDF with wrapped lines and a partly garbled PDF. Made-up fixtures cover what the sample can't show: a page that isn't in English (the sample has none), injection text, unsafe content and a blocklisted domain. The very long page is made up too, to keep the file small.
-- **The whole sample** is checked by tests that run only where the file is (duplicate URLs, a second run that skips everything, the hardest PDFs).
+- **Fixtures** live in `tests/fixtures/index/cases.json`. Short excerpts of real sources cover: a date in the URL, a date only in the text, no date, a duplicate URL, a page that is mostly navigation, a `javascript:` link, a listing page, a PDF with wrapped lines, a partly garbled PDF, and PDFs with only a month, with a date outside the window, and with a date range in the title. Made-up fixtures cover what the sample can't show: a page that isn't in English (the sample has none), injection text, unsafe content and a blocklisted domain. The very long page is made up too, to keep the file small.
+- **The whole sample** is checked by tests that run only where the file is (duplicate URLs, a second run that skips everything, how many sources each rule dates, the hardest PDFs).
 - Each fixture records its expected status, its date and date method, a few sentences that must survive cleaning, and a few clutter lines that must not. Cleaning is judged by those, not by an exact string match.
 - The testing skill (Requirement 8) reuses the same fixtures.
 

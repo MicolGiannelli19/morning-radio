@@ -1,6 +1,6 @@
 # Step-by-step approach
 
-What I did, in order, and why. The detail is in the linked documents.
+What I did, in order, and why. The detail is in the linked documents. I had never specifically built a RAG pipeline before this, and it has been an incredibly interesting experience.
 
 ## 1. Requirements
 
@@ -82,9 +82,9 @@ What I did, in order, and why. The detail is in the linked documents.
 - First chose plain Python and the OpenAI SDK, then changed to LangChain while every stage it fills was still a stand-in, so nothing was rewritten ([ADR 0007](../docs/adr/0007-langchain-inside-interfaces.md)).
 - Why: less splitting, prompt and structured-output code to maintain, easier provider swaps, and a library many engineers know.
 - Used inside my interfaces, not instead of them, so every component stays swappable. It does chunking, embeddings and direct LLM calls.
-- Not used for the Batch API (OpenAI SDK), writing to Qdrant (`qdrant-client`), or cleaning, dating, checks and citation checking (my own code). How Generate searches Qdrant is still open.
+- Not used for the Batch API (OpenAI SDK), writing to Qdrant (`qdrant-client`), or cleaning, dating, checks and citation checking (my own code). How Qdrant is searched was decided with the stores (MIC-32).
 - Tested it against a fake OpenAI server before deciding the details:
-  - The enricher and embedder will take bounded groups of sources, not one at a time, because one at a time can't run in parallel or use the Batch API.
+  - The enricher and embedder would take bounded groups of sources, to run in parallel and use the Batch API. The enricher's part changed in step 18.
   - Privacy: LangSmith tracing will be forced off and LLM calls will use `store=False`, so profiles don't go to LangSmith and the Responses API doesn't store them.
   - Embedding tokens will be counted locally, because LangChain discards them.
   - Retries will be LangChain's within a run and mine across runs.
@@ -111,15 +111,74 @@ What I did, in order, and why. The detail is in the linked documents.
 - Measured old against new on the sample: characters kept 69.8% → 69.9%, `extraction_failed` 3 → 2, 316 lines back and **none lost**. Read them by eye: mostly wrapped PDF text and footnotes, plus about 15 lines of UI chrome ("Loading...", "Apply now!") that MIC-45 can judge.
 - Reviewed the result against the ticket again and found three of my own mistakes: "our" and "us" counted as a banner's voice, though news about a banner uses them too; a short "Menu:" was dropped but still rescued the menu under it; and the docs claimed bylines still go when one ending in a full stop now stays. Fixed the first two, corrected the third.
 
-## 14. Failures, retries and dead sources (MIC-35)
+## 14. Real stores (MIC-32)
+
+- `brief index` now keeps its index: source records in Postgres and vectors in Qdrant, both in Compose. Without them it still runs on the in-memory stores.
+- One set of contract tests runs against every store, real and in-memory. Search (window, regions) was added to the interface for them.
+- Writing the cut-off test first found a real problem: a changed page that was cut off between the stores still said `indexed`. Records now have no status until their vectors are in.
+- Sources are untrusted, so the stores take any text: characters Postgres can't hold, and URLs too long for a normal index. The review found one way past this (a NUL in a URL stopped the run), now tested.
+- Tests make their own database and collections, so they can't touch a real index. CI can't skip them.
+- Broke the code on purpose in 38 places. The tests missed that Qdrant's search fields weren't indexed, so I added a test. One break still passes: it removes a shortcut that only saves a lock.
+
+## 15. A new cleaner version (MIC-51)
+
+- A new cleaner changes hashes, so a normal run would have paid to process pages that hadn't changed. Settled before the first paid stage (MIC-40): a page stored by another cleaner version is compared like with like, by cleaning its stored raw text again.
+- Unchanged pages are skipped and keep their old `cleaner_version`, so a new cleaner is only applied by the backfill (MIC-44), as decision 23 says.
+- Checked on the sample with the last real cleaner change (MIC-48): it changed the cleaned text of 94 of 268 pages, and now all 273 sources are skipped on the second run. Tested over every pair of stores, because it relies on the raw text coming back as it was saved.
+
+## 16. Dating and the stale gate (MIC-37)
+
+- Kept it simple so the whole pipeline comes first. I first built a fuller text rule (97 dates) and took it out again: the LLM reads what the rules leave undated.
+- A text line counts only if a date is all it gives, and unlabelled lines that disagree cancel out, because some pages show today's date above their own.
+- Result on the sample: 32 by URL, 59 by text, 182 left for the LLM (the 17 PDFs: 3, 3 and 11). Read all 59 by eye: 5 are doubtful.
+- The skeleton's URL rule got one wrong: `/2025/04/04-02-2025-...` is 2 April, not 4 April.
+- A month with no day is not a date. It costs a few PDFs, and keeps every window filter simple (decision 15).
+- The stale gate is a check, as ADR 0003 asks, so it needed a fourth hook (`after_date`) and the as-of date passed to the checks. It rejects 27 sources before they are paid for.
+- Two of MIC-34's expected failures turned into passes by themselves, which is what they were for.
+
+## 17. The simplest Generate, for a demo
+
+- Built the thinnest real version of Generate before the rest of Index, so the service runs end to end: `make demo` indexes the sample, writes both briefings and opens the app.
+- One search per interest inside the window, merged with RRF into at most 12 sources, then one `gpt-5.6-luna` call that returns JSON. My own code turns it into Markdown.
+- Left out: reranking, keyword search, the location boost, caching, citation rows, Generate's run record and the check before saving (G8).
+- The writer has read untrusted pages, so the renderer trusts nothing: an item citing a source it wasn't given is dropped. Rendering hostile drafts through the frontend's own Markdown parser found two ways to make a link (HTML entities and email addresses), both fixed.
+- Tests run offline, with the OpenAI embedder and writer against a made-up server. One example of the App DB is tested from both projects, as ADR 0006 asks.
+- A failed user is logged without the error's message, which may quote their profile.
+- Not run against OpenAI yet, so the minimum similarity (0.3) and the prompt are untested guesses.
+- Cut the README to what a reviewer needs in five minutes: add a key, run it, see it. The reference moved to `docs/development.md`.
+
+## 18. Enrichment, the smallest useful part (MIC-40)
+
+- One `gpt-5.6-luna` call per source gives a summary, whether it is an article, suspected injection, and a date where the rules found none. Regions, topics, language, titles and token counts are left for later.
+- The LLM's date is not trusted: its quote must be in the text. The pipeline decides that, so every enricher is held to it.
+- Kept the interface at one source, and called it from 8 threads. Taking groups can wait for the Batch API.
+- A source whose call fails is not saved and the run carries on, so retries (MIC-35) can be added later.
+- Undated sources are still indexed and never searched.
+- Not run against OpenAI yet, so the prompt and the 20,000-character cap are untested guesses.
+
+## 19. First real run
+
+- Ran `make demo` with the key: 191 of 273 sources indexed in about 150 seconds, 90 of them usable, and two clearly different briefings.
+- With Claude Code, followed the data through each step in Postgres and Qdrant, and checked both briefings. Added how to do this to the README.
+- Reading the output found what the tests couldn't: stray source numbers, briefings over length and a wrong date. Wrote these down with everything else I know is missing ([known-gaps.md](known-gaps.md)), and went through every requirement to say whether it was met ([requirements-status.md](requirements-status.md)).
+
+## 20. A second day in the demo
+
+- The sample is one day's scrape, so I split it once: one source in five is held back as day 2, with five day-1 pages repeated and five edited. `make demo-index SOURCE=... AS_OF=2025-05-07` indexes it into the same stores and writes that day's briefings. The source and date are always passed in, so any later scrape is indexed the same way. A split command in the pipeline was over-engineering, so the days are committed files instead.
+- It shows the index growing from a stream instead of being built once: new pages are added, unchanged ones skipped, changed ones indexed again, and `first_seen_at` says which day each arrived.
+- In production the same step reads a day's files from a bucket or a staging table through another `SourceLoader`. Not built yet.
+- Grilled the next step with Claude Code: 51 real pages from about 7 May 2025, from business, tech, health, football and research sources (the first try, general news, was mostly politics and was replaced), made once into a file in the sample's format and indexed as day 3 with the same `make demo-index`. No scraper in the repo yet. All the source files are committed, so the demo runs from a clone ([fresh-sources-plan.md](fresh-sources-plan.md)).
+
+## 21. Failures, retries and dead sources (MIC-35)
 
 - An error in any stage fails one source and the run goes on. It is tried again after 1 and then 2 more days, and is `dead` after three attempts. `brief index --retry-dead` gives it the attempts back.
 - Changed the design half-way. The first version put the failure on the Source record and relied on the loader giving the page again. That works for a file, but not for a daily feed, where it would never come back. Failed sources now have a store of their own that keeps the version that failed, and each run ends with the ones that are due.
 - Keeping them apart from the Source records also means a failure doesn't change the status of what is indexed.
 - Broke one component at a time, at every stage, to check that the rest of the run completes. That found a URL with half a Unicode character and a source that isn't an object, which each stopped the run.
 - Reviewing it found problems the first tests didn't: a dead page wasn't taken out when its link became unsafe, an empty copy of a page ended the retries of a good one, and an attempt that broke while saving left vectors that nothing repaired. Each has a test now.
+- Merged after the real stores and enrichment: failed sources got their own Postgres table. A refused OpenAI key now stops the run, rather than failing every source in turn and using up their attempts.
 
 ## Next
 
-- Dating (MIC-37), enrichment and embeddings, with the real stores (MIC-32) alongside. Then grouping, the checks after Clean and Enrich, and the nightly jobs.
-- The Generate pipeline, the App DB and the evaluation dashboard. Generate starts with a search method on `VectorStore`, with contract tests.
+- The rest of enrichment. Then grouping, the checks after Clean and Enrich, and the nightly jobs.
+- The rest of Generate, the App DB and the evaluation dashboard.

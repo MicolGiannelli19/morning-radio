@@ -1,6 +1,5 @@
 .env
 .vscode
-sample-data/
 # Python
 __pycache__/
 .venv/
@@ -18,3 +17,6 @@ dist/
 
 # Index run records written by `brief index`
 backend/data/runs/
+
+# What `make demo` writes
+demo-data/

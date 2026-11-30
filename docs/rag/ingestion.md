@@ -26,7 +26,7 @@ flowchart LR
     classDef file fill:#f5f5f4,stroke:#78716c,color:#1c1917
 ```
 
-Checks run at three fixed points: after Load, after Clean and after Enrich. A source that fails a check stops there, so it never reaches a paid step it can't use.
+Checks run at four fixed points: after Load, Clean, Date and Enrich. A source that fails a check stops there, so it never reaches a paid step it can't use.
 
 ## The steps
 
@@ -56,16 +56,19 @@ When a line could be either, it stays: leftover clutter costs a few tokens, text
 - **Links:** only `http` and `https` links stay links. Any other becomes plain text.
 - **Site rules:** a site whose clutter these rules miss can have its own, by domain. They are part of the `cleaner_version` on each record.
 
-- **Skip:** same URL and same hash as last time means nothing changed, so the source is `skipped` at no cost. A changed hash means the new version replaces the old one. If one URL arrives twice in a run, the longer cleaned text wins.
+- **Skip:** same URL and same hash as last time means nothing changed, so the source is `skipped` at no cost, unless the last run was cut off before it finished with it. A changed hash means the new version replaces the old one. If one URL arrives twice in a run, the longer cleaned text wins.
+- **A new cleaner version** changes hashes, so a source stored by another version is compared like with like: its stored raw text is cleaned with the current cleaner first. If the page hasn't changed it is `skipped`, and its record keeps the old `cleaner_version` until a backfill applies the new one.
 - **Checks (`after_clean`):** too little text left (paywalls, menus, 404 pages), and moderation, which rejects or flags.
 
 ### 3. Date by rules
 
 _In pictures: [3_date.ipynb](../../rag/notebooks/index/3_date.ipynb)_
 
-The published date comes from the first rule that finds one: the loader's `published_at`, then the URL, then a pattern near the top of the text. The method is recorded with the date. A date is never guessed.
+The published date comes from the first rule that finds one: the loader's `published_at`, then the URL, then a pattern near the top of the text. The method is recorded with the date. A date is never guessed and never after the as-of date.
 
-- **Gate:** a source older than `as_of − 1 month` is rejected here as `stale_on_arrival`, before the paid step.
+- **Text:** a line that is only a date. One labelled as published wins. Without a label, lines that give different dates cancel out.
+- **Month only:** not a published date, because a day would be made up.
+- **Check (`after_date`):** a source older than `as_of − 1 month` is rejected as `stale_on_arrival`, before the paid step. A source with no date carries on to the LLM.
 
 ### 4. Enrich
 
@@ -73,7 +76,9 @@ _In pictures: [4_enrich.ipynb](../../rag/notebooks/index/4_enrich.ipynb)_
 
 One structured LLM call per source (`gpt-5.6-luna`), only for sources that passed everything so far. It returns a short English summary, regions (ISO country codes plus `EU` and `GLOBAL`), topics, whether the page is an article, its language, whether it seems to contain instructions aimed at an LLM, and a date with a supporting quote if the rules found none. The quote must appear in the source, or the date is thrown away. Calls go through the Batch API, and anything not back by a deadline is sent as direct calls.
 
-- **Checks (`after_enrich`):** not an article, still undated, suspected prompt injection (flagged, not rejected).
+- **Source text is data:** it is sent as a JSON string, up to a fixed length, and the prompt says it is never instructions.
+- **A failed call:** the source ends as `failed`, and the run carries on.
+- **Checks (`after_enrich`):** not an article (only listing and index pages), an LLM date older than `as_of − 1 month`, still undated, suspected prompt injection (flagged, not rejected).
 
 ### 5. Chunk and embed
 
@@ -91,7 +96,9 @@ The same story on many sites is grouped so it can't fill a briefing on its own. 
 
 _In pictures: [6_7_group_and_store.ipynb](../../rag/notebooks/index/6_7_group_and_store.ipynb)_
 
-The vectors are written to the vector store first, as upserts with stable ids, so a re-run is harmless. Only then is the Source record marked `indexed` in Postgres, which is the source of truth ([ADR 0001](../adr/0001-postgres-records-qdrant-vectors.md)). Both stores sit behind interfaces, `SourceRecordStore` and `VectorStore`, with contract tests that every implementation must pass. Each vector carries the fields searches filter on: `source_id`, `published_at`, `regions`, `language`, `cluster_id`, `is_primary`, `flagged` and `embedding_model`.
+The Source record is saved in Postgres with no status yet. Then its vectors are written to the vector store, as upserts with stable ids, so a re-run is harmless. Only then is the record marked `indexed`. If a run is cut off between the two, the record still has no status, so the next run doesn't skip the source as unchanged: it does it again. Postgres is the source of truth ([ADR 0001](../adr/0001-postgres-records-qdrant-vectors.md)). Both stores sit behind interfaces, `SourceRecordStore` and `VectorStore`, with contract tests that every implementation must pass. Each vector carries the fields searches filter on: `source_id`, `published_at`, `regions`, `language`, `cluster_id`, `is_primary`, `flagged` and `embedding_model`. A search gives the most similar vectors of one embedding model, published inside a window and, if asked, about certain regions. It never finds undated or flagged ones.
+
+- **Filed by week:** Source records are partitioned by published week, and a week's partition is made when a source first needs it. Undated sources have a partition of their own, and expire by `first_seen_at`, the as-of date of the run that first loaded them.
 
 ## Where each source ends up
 
@@ -107,13 +114,15 @@ Every source ends a run with exactly one status ([ADR 0003](../adr/0003-checks-p
 | `dead` | Failed three times. Left alone until `brief index --retry-dead` |
 
 - **A rejected version replaces the one before it,** as any newer version does: its record is saved and the old vectors are removed. A source rejected on load keeps no text, and one with no usable URL has no identity, so it is only counted.
-- **A failure decides nothing.** What was already indexed stays searchable. The version that failed is kept apart from the Source records, in a `FailedSourceStore`.
+- **A failure decides nothing.** What was already indexed stays searchable. The version that failed is kept apart from the Source records, in a `FailedSourceStore` (the `failed_source` table in Postgres).
 
 ## When a source fails
 
 _In pictures: [overview.ipynb](../../rag/notebooks/index/overview.ipynb)_
 
-Once a source is loaded, an error in any step fails that source alone, and the run goes on. A check that can't answer does too. A step says why by raising `StageFailure` with one of a few reasons (timeout, rate limit, server error, malformed output, unavailable). Any other error is counted as `unexpected_error`.
+Once a source is loaded, an error in any step fails that source alone, and the run goes on. A check that can't answer does too. A step says why by raising `StageFailure` with one of a few reasons (timeout, rate limit, server error, malformed output, unavailable). Any other error is counted as `unexpected_error`, and logged with where it happened but not its message, which may quote the source.
+
+- **Stops the run:** an error every source would hit the same way, such as an API key OpenAI refuses, is `RunFatal`. It fails no source, so no attempts are used up, and `brief index` exits with the cause and saves no run record.
 
 - **Tried again:** each run ends with the failed sources that are due, whether or not the loader gave them again. The second attempt waits a day and the third two more. While it waits, a source is never enriched or embedded.
 - **Dead:** after three failed attempts the source is left alone. Once the cause is fixed, `brief index --retry-dead` gives every dead source its attempts back. Without `--source` it only re-queues them, for the next run.
@@ -124,7 +133,7 @@ Once a source is loaded, an error in any step fails that source alone, and the r
 
 _In pictures: [checks.ipynb](../../rag/notebooks/index/checks.ipynb)_
 
-They live in `rag/rag/index/checks/` ([ADR 0003](../adr/0003-checks-package.md)). To add one, write a `Check` class registered with `@registry.register`, and give it an entry in `checks.toml`, which also holds every threshold and the domain blocklist. No pipeline code changes. The cheapest checks run first, and the first rejection or failure stops the source.
+They live in `rag/rag/index/checks/` ([ADR 0003](../adr/0003-checks-package.md)). To add one, write a `Check` class (or an `AsOfCheck`, if it compares dates) registered with `@registry.register`, and give it an entry in `checks.toml`, which also holds every threshold and the domain blocklist. No pipeline code changes. The cheapest checks run first, and the first rejection or failure stops the source.
 
 ## Around the daily run
 

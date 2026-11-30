@@ -223,10 +223,29 @@ def test_file_user_store_cleans_up_when_the_rename_fails(
     assert store.get_user("alice") == ALICE  # the old file is untouched
 
 
+def test_what_brief_generate_writes_can_be_read() -> None:
+    """The App DB contract: `rag` tests that it writes this example (ADR 0006)."""
+    example = Path(__file__).parents[2] / "fixtures" / "app-db"
+    [user] = FileUserStore(example / "users.json").list_users()
+    assert user.profile.interests == ["Telemedicine", "Drug pricing"]
+
+    store = FileBriefingStore(example / "briefings")
+    [summary] = store.list_briefings(user.id)
+    assert summary.headline == "Morning briefing, 6 May 2025"
+    briefing = store.get_briefing(user.id, "2025-05-06")
+    assert briefing is not None
+    assert "## Sources" in briefing.markdown
+
+
 def test_shipped_seed_data_is_valid() -> None:
     """The demo data in backend/data loads, and every user has a briefing."""
     users = FileUserStore(settings.DATA_DIR / "users.json").list_users()
     briefings = FileBriefingStore(settings.DATA_DIR / "briefings")
-    assert {u.id for u in users} == {"policy-analyst", "startup-founder"}
+    assert {u.id for u in users} == {
+        "policy-analyst",
+        "startup-founder",
+        "football-scout",
+        "data-scientist",
+    }
     for user in users:
         assert briefings.list_briefings(user.id), user.id

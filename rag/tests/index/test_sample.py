@@ -1,4 +1,4 @@
-"""The whole sample, which is not committed: skipped where the file isn't there, as in CI."""
+"""The whole sample: skipped where the file isn't there."""
 
 import json
 import re
@@ -10,6 +10,7 @@ import pytest
 
 from brief.cli import stand_in_index_pipeline
 from rag.index.clean import LineRuleCleaner
+from rag.index.dates import RuleDater
 from rag.index.loaders import JsonFileLoader
 from rag.index.models import RawSource
 from rag.index.urls import normalise_url
@@ -44,6 +45,25 @@ def test_each_duplicate_url_becomes_one_source_and_a_second_run_skips_everything
     assert first.statuses["skipped"] == 5
     assert all(pipeline.records.get_by_url(url) is not None for url in copies)
     assert second.statuses == {"skipped": 273}
+
+
+def test_how_many_sources_each_rule_dates(sources: list[RawSource]) -> None:
+    def dated_by(some: list[RawSource]) -> Counter[str]:
+        cleaner, dater = LineRuleCleaner(), RuleDater()
+        found = (
+            dater.find_date(
+                s,
+                cleaned_text=cleaner.clean(s.text, url=s.url),
+                as_of=date(2025, 5, 6),
+            )
+            for s in some
+        )
+        return Counter(finding.method if finding else "undated" for finding in found)
+
+    # The title of a PDF is its URL, and no other source's is.
+    pdfs = [s for s in sources if s.title == s.url]
+    assert dated_by(sources) == {"url": 32, "text": 59, "undated": 182}
+    assert dated_by(pdfs) == {"url": 3, "text": 3, "undated": 11}
 
 
 def test_the_title_of_the_medrxiv_pdf_survives_in_full(

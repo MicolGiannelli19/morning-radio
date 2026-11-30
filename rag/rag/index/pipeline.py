@@ -2,11 +2,11 @@
 
     1. Load      SourceLoader → normalise URL          checks: on_load
     2. Clean     cleaned text → content hash           checks: after_clean
-    3. Date      by rules: loader → URL → text
+    3. Date      by rules: loader → URL → text         checks: after_date
     4. Enrich    one LLM read per source               checks: after_enrich
     5. Chunk + embed
     6. Group     near-duplicates → cluster_id, is_primary
-    7. Store     upsert vectors → then mark the source indexed
+    7. Store     save the record → upsert vectors → then mark the source indexed
 
 Free checks come first, then cheap ones, then the paid steps. Each stage sits
 behind an interface, so this module only decides the order of the stages and what
@@ -15,23 +15,28 @@ by the checks (ADR 0003), never here.
 
 One bad source never stops a run (I9): an error in any stage ends that source as
 `failed:<reason>`, and a later run tries it again until it is `dead`
-(decision 25, `retries.py`).
+(decision 25, `retries.py`). Only `RunFatal`, an error every source would hit
+the same way, stops the run.
 """
 
 import logging
 import time
+import traceback
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import date
+from functools import partial
+from itertools import batched
 
 from rag.embed import Embedder
-from rag.failures import UNEXPECTED, reason_for
+from rag.failures import UNEXPECTED, RunFatal, reason_for
 from rag.index.checks import Checks
 from rag.index.chunk import Chunker
 from rag.index.clean import Cleaner, content_hash
 from rag.index.dates import Dater
-from rag.index.enrich import Enricher
+from rag.index.enrich import Enricher, accepted_date
 from rag.index.loaders import SourceLoader
 from rag.index.models import RawSource, Run, RunCounts
 from rag.index.retries import FailedSource, FailedSourceStore, RetryPolicy
@@ -49,6 +54,9 @@ from rag.models import (
 from rag.stores import SourceRecordStore, VectorStore
 
 log = logging.getLogger(__name__)
+
+ENRICH_AT_ONCE = 8
+"""How many sources are taken at a time, so how many enricher calls run at once."""
 
 DUE_PER_PAGE = 100
 """How many failed sources, each with its text, are held at a time."""
@@ -77,6 +85,18 @@ class _Loaded:
 
     checked: dict[str, tuple[tuple[CheckResult, ...], Status | None]]
     chosen: dict[str, str]
+
+
+@dataclass(frozen=True, slots=True)
+class _Attempt:
+    """One version of a page to process, with what `on_load` said about it.
+
+    `settled` is set when there is nothing to do: another copy stands for the page.
+    """
+
+    raw: RawSource
+    source: Source
+    settled: Status | None = None
 
 
 class IndexPipeline:
@@ -111,23 +131,26 @@ class IndexPipeline:
         The loader is read twice: once to check every source and choose one
         version per URL, then to index the chosen versions. The failed sources
         that are due come last, except the pages the loader gave again: those
-        were already tried, with their newest version.
+        were already tried, with their newest version. A `RunFatal` error stops
+        the run, and is raised.
         """
         started = time.perf_counter()
         counts = RunCounts()
         self.failed.remove_loaded_before(window_start(as_of))
-        loaded = self._pick_one_version_per_url(loader)
-        for raw in loader.load():
-            counts.loaded += 1
-            status = self._index_one(raw, loaded, as_of=as_of, counts=counts)
-            counts.count_status(status, domain=domain_of(raw.url))
-        for raw in self._due(as_of):
-            source, _ = self._checked_and_ranked(raw)
-            if source.url in loaded.chosen:
-                continue
-            counts.retried += 1
-            status = self._settle(source, raw, as_of=as_of, counts=counts)
-            counts.count_status(status, domain=domain_of(raw.url))
+        loaded = self._pick_one_version_per_url(loader, as_of)
+        attempts = self._attempts(loader, loaded, as_of, counts)
+        with ThreadPoolExecutor(max_workers=ENRICH_AT_ONCE) as threads:
+            for group in batched(attempts, ENRICH_AT_ONCE, strict=False):
+                ready = [
+                    self._guarded(a, as_of, partial(self._prepare, a, as_of, counts))
+                    for a in group
+                ]
+                enriched = threads.map(partial(self._enrich, as_of=as_of), ready)
+                for attempt, source in zip(group, enriched, strict=True):
+                    status = self._guarded(
+                        attempt, as_of, partial(self._finish, source, as_of, counts)
+                    )
+                    counts.count_status(status, domain=domain_of(attempt.raw.url))
         return Run(
             id=str(uuid.uuid4()),
             as_of=as_of,
@@ -144,7 +167,32 @@ class IndexPipeline:
         """
         return self.failed.requeue_dead()
 
-    def _due(self, as_of: date) -> Iterator[RawSource]:
+    def _attempts(
+        self, loader: SourceLoader, loaded: _Loaded, as_of: date, counts: RunCounts
+    ) -> Iterator[_Attempt]:
+        """Every loaded source, then the failed sources that are due."""
+        for raw in loader.load():
+            counts.loaded += 1
+            check_results, status = loaded.checked[raw.ref_id]
+            source = replace(
+                _source_from(raw),
+                first_seen_at=as_of,
+                check_results=check_results,
+                status=status,
+            )
+            settled = None
+            if loaded.chosen[source.url] != raw.ref_id:
+                # Another version of this page is in the same run.
+                settled = _stopped(source) or SKIPPED
+            yield _Attempt(raw, source, settled)
+        for failed in self._due(as_of):
+            source, _ = self._checked_and_ranked(failed.raw, as_of)
+            if source.url in loaded.chosen:
+                continue
+            counts.retried += 1
+            yield _Attempt(failed.raw, replace(source, first_seen_at=failed.loaded_on))
+
+    def _due(self, as_of: date) -> Iterator[FailedSource]:
         """The failed sources that may be tried again, a page of them at a time.
 
         If they can't be read, the run keeps what it has already done, and a later
@@ -159,7 +207,7 @@ class IndexPipeline:
                 return
             if not page:
                 return
-            yield from (failed.raw for failed in page)
+            yield from page
             after = page[-1].source_id
 
     def _config(self, loader: SourceLoader) -> dict[str, str]:
@@ -181,7 +229,7 @@ class IndexPipeline:
             "vector_store": type(self.vectors).__name__,
         }
 
-    def _pick_one_version_per_url(self, loader: SourceLoader) -> _Loaded:
+    def _pick_one_version_per_url(self, loader: SourceLoader, as_of: date) -> _Loaded:
         """Run the `on_load` checks, then choose one version of each page.
 
         When one URL arrives more than once in a run, the version with the
@@ -194,7 +242,7 @@ class IndexPipeline:
         checked: dict[str, tuple[tuple[CheckResult, ...], Status | None]] = {}
         best: dict[str, tuple[_Rank, str]] = {}
         for raw in loader.load():
-            source, rank = self._checked_and_ranked(raw)
+            source, rank = self._checked_and_ranked(raw, as_of)
             checked[raw.ref_id] = (source.check_results, source.status)
             if source.url not in best or rank > best[source.url][0]:
                 best[source.url] = (rank, raw.ref_id)
@@ -202,7 +250,7 @@ class IndexPipeline:
             checked=checked, chosen={url: ref_id for url, (_, ref_id) in best.items()}
         )
 
-    def _checked_and_ranked(self, raw: RawSource) -> tuple[Source, _Rank]:
+    def _checked_and_ranked(self, raw: RawSource, as_of: date) -> tuple[Source, _Rank]:
         """One source's `on_load` results, and its rank among the copies of its page.
 
         A source that was stopped isn't cleaned. An error here is this source's
@@ -210,54 +258,48 @@ class IndexPipeline:
         """
         source = _source_from(raw)
         try:
-            source = self.checks.run("on_load", source)
+            source = self.checks.run("on_load", source, as_of=as_of)
             stopped = _stopped(source)
             if stopped is None:
                 cleaned = self.cleaner.clean(raw.text, url=source.url)
                 return source, (_USABLE, len(cleaned))
+        except RunFatal:
+            raise
         except Exception as error:  # noqa: BLE001 - any error is this source's failure
             stopped = Status("failed", _reason_for(error, url=source.url))
             source = replace(source, status=stopped)
         rank = _REJECTED if stopped.kind == "rejected" else _FAILED
         return source, (rank, len(raw.text))
 
-    def _index_one(
-        self, raw: RawSource, loaded: _Loaded, *, as_of: date, counts: RunCounts
-    ) -> Status:
-        """What happens to one loaded source, and the status it ends with."""
-        # 1. Load: the checks already ran, while choosing versions.
-        check_results, status = loaded.checked[raw.ref_id]
-        source = replace(_source_from(raw), check_results=check_results, status=status)
-        if loaded.chosen[source.url] != raw.ref_id:
-            # Another version of this page is in the same run.
-            return _stopped(source) or SKIPPED
-        return self._settle(source, raw, as_of=as_of, counts=counts)
+    def _guarded[T](
+        self, attempt: _Attempt, as_of: date, step: Callable[[], T]
+    ) -> T | Status:
+        """Run one step for a source, and record it as a failure if it can't finish.
 
-    def _settle(
-        self, source: Source, raw: RawSource, *, as_of: date, counts: RunCounts
-    ) -> Status:
-        """Process one version of a page, and record it as a failure if it can't finish."""
-        stopped = _stopped(source)
-        if stopped is not None and stopped.kind == "rejected":
-            # Nothing has read the text, and it may be huge or unsafe: don't keep it.
-            source, raw = replace(source, raw_text=""), replace(raw, text="")
+        `RunFatal` is the one error that isn't the source's: it stops the run.
+        """
         try:
-            return self._process(source, raw, as_of=as_of, counts=counts)
+            return step()
+        except RunFatal:
+            raise
         except _CheckFailed as failure:
             reason = failure.reason
         except Exception as error:  # noqa: BLE001 - any error is this source's failure
-            reason = _reason_for(error, url=source.url)
-        return self._fail(source, raw, reason=reason, as_of=as_of)
+            reason = _reason_for(error, url=attempt.source.url)
+        return self._fail(attempt, reason=reason, as_of=as_of)
 
-    def _fail(
-        self, source: Source, raw: RawSource, *, reason: str, as_of: date
-    ) -> Status:
+    def _fail(self, attempt: _Attempt, *, reason: str, as_of: date) -> Status:
         """Keep the source, so that a later run tries it again until it is dead.
 
         Nothing is done to what is saved about the page: a version that is already
         indexed stays searchable. An attempt made before the source was due isn't
         counted, so repeating a run can't use them up.
         """
+        source, raw = attempt.source, attempt.raw
+        stopped = _stopped(source)
+        if stopped is not None and stopped.kind == "rejected":
+            # A rejection that couldn't be saved: its text may be huge or unsafe.
+            raw = replace(raw, text="")
         status = Status("failed", reason)
         if not source.url:
             # No URL is no identity, so there is nothing to keep it under.
@@ -297,53 +339,76 @@ class IndexPipeline:
             self.failed.upsert(replace(failed, raw=raw, loaded_on=as_of))
         return failed.status
 
-    def _stop(
-        self,
-        source: Source,
-        status: Status,
-        stored: Source | None,
-        failed: FailedSource | None,
-    ) -> Status:
+    def _stop(self, source: Source, status: Status) -> Status:
         """End a source a check rejected, and take it out of the index.
 
         A rejected version replaces whatever was saved for the page, as any newer
-        version does (ADR 0002), and its vectors go first so it can't be found
-        half-way through. A failed attempt may have saved vectors and no record.
-        A rejection is permanent, so a failure the page carried is over. A check
-        that failed decides nothing, so it fails the attempt like any other error.
+        version does (ADR 0002). A failed attempt may have saved vectors and no
+        record. A rejection is permanent, so a failure the page carried is over.
+        A check that failed decides nothing, so it fails the attempt like any
+        other error.
         """
         if status.kind == "failed":
             raise _CheckFailed(status.reason)
         if source.url:
-            if stored is not None or failed is not None:
-                self.vectors.replace_source(source.id, [])
-            self.records.upsert(source)
-            self._forget_failure(failed)
+            stored = self.records.get_by_url(source.url)
+            if stored is not None or self.failed.get(source.id) is not None:
+                self._save(source, [], status)
+            else:
+                self.records.upsert(source)
+            self._forget_failure(source)
         return status
 
-    def _forget_failure(self, failed: FailedSource | None) -> None:
+    def _forget_failure(self, source: Source) -> None:
         """Forget an earlier failure, now that the page has been settled.
 
         If that can't be saved, the page is still settled. It is only processed
         once more, when its next attempt would have been due.
         """
-        if failed is None:
-            return
         try:
-            self.failed.remove(failed.source_id)
+            self.failed.remove(source.id)
         except Exception as error:  # noqa: BLE001 - the source itself has finished
-            log.error("%s: failure not removed", failed.raw.url, exc_info=error)
+            log.error("%s: failure not removed", source.url, exc_info=error)
 
-    def _process(
-        self, source: Source, raw: RawSource, *, as_of: date, counts: RunCounts
-    ) -> Status:
-        """Stages 2 to 7, and the status they lead to. Any error is for `_settle` to record."""
-        stored = self.records.get_by_url(source.url) if source.url else None
-        failed = self.failed.get(source.id) if source.url else None
+    def _comparable_hash(self, stored: Source) -> str:
+        """The stored source's hash, or the one the current cleaner would give it.
+
+        A new cleaner version changes hashes, so only hashes from the same version
+        say whether a page changed (ADR 0002). Applying the new version to unchanged
+        pages is left to a backfill (decision 23). A source rejected on load has no
+        raw text and no hash, so nothing matches it.
+        """
+        if stored.cleaner_version == self.cleaner.version or not stored.raw_text:
+            return stored.content_hash
+        return content_hash(self.cleaner.clean(stored.raw_text, url=stored.url))
+
+    def _save(
+        self, source: Source, vectors: Sequence[VectorRecord], status: Status
+    ) -> None:
+        """Save a source in both stores, so that being cut off part-way can't go unnoticed.
+
+        The record has no status until its vectors are in (decision 6), and a
+        record with no status is never skipped as unchanged. So a run that is cut
+        off leaves the source not indexed, and the next one redoes it.
+        """
+        self.records.upsert(replace(source, status=None))
+        self.vectors.replace_source(source.id, vectors)
+        self.records.upsert(replace(source, status=status))
+
+    def _prepare(
+        self, attempt: _Attempt, as_of: date, counts: RunCounts
+    ) -> Source | Status:
+        """Stages 1 to 3: the source to enrich, or the status that ends it here."""
+        if attempt.settled is not None:
+            return attempt.settled
+        # 1. Load: the checks already ran, while choosing versions.
+        source, raw = attempt.source, attempt.raw
         stopped = _stopped(source)
         if stopped is not None and stopped.kind == "rejected":
+            # Nothing has read the text, and it may be huge or unsafe: don't keep it.
             # Even a dead page is taken out: its link may now be unsafe.
-            return self._stop(source, stopped, stored, failed)
+            return self._stop(replace(source, raw_text=""), stopped)
+        failed = self.failed.get(source.id) if source.url else None
         if failed is not None and not failed.due(as_of):
             return self._keep_waiting(failed, raw, as_of=as_of)
         if stopped is not None:
@@ -357,30 +422,55 @@ class IndexPipeline:
             content_hash=content_hash(cleaned),
             cleaner_version=self.cleaner.version,
         )
-        if stored is not None and stored.content_hash != source.content_hash:
+        stored = self.records.get_by_url(source.url)
+        if stored is not None and self._comparable_hash(stored) != source.content_hash:
             log.info("%s changed: hash %s replaced", source.url, stored.content_hash)
-        elif stored is not None and failed is None:
+        elif stored is not None and stored.status is not None and failed is None:
             # Unchanged since the last run, so nothing is paid for. After a failure
             # it is done in full: an attempt that broke while saving may have left
             # vectors that don't match the record.
             return SKIPPED
-        source = self.checks.run("after_clean", source)
+        source = self.checks.run("after_clean", source, as_of=as_of)
         if stopped := _stopped(source):
-            return self._stop(source, stopped, stored, failed)
+            return self._stop(source, stopped)
 
-        # 3. Date by rules. Stale-on-arrival rejection comes with the dating issue.
+        # 3. Date by rules. A source they can't date carries on, for the LLM to try.
         finding = self.dater.find_date(raw, cleaned_text=cleaned, as_of=as_of)
         if finding is not None:
             source = replace(
                 source, published_at=finding.published_at, date_method=finding.method
             )
-        counts.count_date_method(source.date_method)
+        source = self.checks.run("after_date", source, as_of=as_of)
+        if stopped := _stopped(source):
+            counts.count_date_method(source.date_method)
+            return self._stop(source, stopped)
 
-        # 4. Enrich. Accepting an LLM date (with its quote) comes with the dating issue.
-        enrichment = self.enricher.enrich(
-            source, needs_date=finding is None, as_of=as_of
-        )
-        source = replace(
+        return source
+
+    def _enrich(
+        self, source: Source | Status, as_of: date
+    ) -> Source | Status | Exception:
+        """Stage 4, the slow paid call. It runs in a thread, so it uses no store.
+
+        An error is handed back rather than raised, so that `_finish` records it
+        for this source alone, or stops the run if it is `RunFatal`.
+        """
+        if isinstance(source, Status):
+            return source
+        try:
+            enrichment = self.enricher.enrich(
+                source, needs_date=source.published_at is None, as_of=as_of
+            )
+        except Exception as error:  # noqa: BLE001 - raised again by `_finish`
+            return error
+        if source.published_at is None:
+            found = accepted_date(
+                enrichment, cleaned_text=source.cleaned_text, as_of=as_of
+            )
+            source = replace(
+                source, published_at=found, date_method="llm" if found else None
+            )
+        return replace(
             source,
             summary=enrichment.summary,
             regions=enrichment.regions,
@@ -390,9 +480,19 @@ class IndexPipeline:
             suspected_injection=enrichment.suspected_injection,
             enrich_prompt_version=self.enricher.prompt_version,
         )
-        source = self.checks.run("after_enrich", source)
+
+    def _finish(
+        self, source: Source | Status | Exception, as_of: date, counts: RunCounts
+    ) -> Status:
+        """The checks after Enrich, then stages 5 to 7."""
+        if isinstance(source, Exception):
+            raise source
+        if isinstance(source, Status):
+            return source
+        counts.count_date_method(source.date_method)
+        source = self.checks.run("after_enrich", source, as_of=as_of)
         if stopped := _stopped(source):
-            return self._stop(source, stopped, stored, failed)
+            return self._stop(source, stopped)
 
         # 5. Chunk + embed: the chunks, plus one title-and-summary text for grouping.
         chunks = self.chunker.chunk(source.cleaned_text)
@@ -406,9 +506,10 @@ class IndexPipeline:
         # 6. Group. Until near-duplicate grouping exists, every source is its own story.
         source = replace(source, cluster_id=source.id, is_primary=True)
 
-        # 7. Store: vectors first, and the record says indexed only once they are in.
-        self.vectors.replace_source(
-            source.id,
+        # 7. Store. Only a flag can have set the status by now: held back, but still indexed.
+        final = source.status or INDEXED
+        self._save(
+            source,
             [
                 *(
                     _vector_record(source, "chunk", i, text, vector)
@@ -418,11 +519,9 @@ class IndexPipeline:
                 ),
                 _vector_record(source, "source", 0, title_and_summary, source_vector),
             ],
+            final,
         )
-        # Only a flag can have set the status by now: held back, but still indexed.
-        final = source.status or INDEXED
-        self.records.upsert(replace(source, status=final))
-        self._forget_failure(failed)
+        self._forget_failure(source)
         return final
 
 
@@ -442,11 +541,17 @@ def _reason_for(error: Exception, *, url: str) -> str:
     """The reason this error is counted under.
 
     An error no stage named is a bug rather than an outage, so it is logged here
-    with its traceback. The failure itself is logged either way.
+    with where it happened. Not its message, which may quote the source or the
+    request. The failure itself is logged either way.
     """
     reason = reason_for(error)
     if reason == UNEXPECTED:
-        log.error("%s: unexpected error", url or "(no url)", exc_info=error)
+        log.error(
+            "%s: unexpected error %s\n%s",
+            url or "(no url)",
+            type(error).__name__,
+            "".join(traceback.format_tb(error.__traceback__)),
+        )
     return reason
 
 

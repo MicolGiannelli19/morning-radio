@@ -1,11 +1,11 @@
 """How many attempts a failing source gets, and the contract every store of them keeps.
 
-The contract tests run against every implementation: a new one (Postgres) joins
-the params of the `store` fixture.
+The contract tests run against every implementation: a new one joins the params
+of the `store` fixture.
 """
 
 from dataclasses import replace
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -14,6 +14,7 @@ from rag.index.retries import (
     FailedSource,
     FailedSourceStore,
     InMemoryFailedSourceStore,
+    PostgresFailedSourceStore,
     RetryPolicy,
 )
 from rag.index.urls import source_id_for
@@ -137,10 +138,11 @@ class TestRetryPolicy:
         assert second.status == DEAD
 
 
-@pytest.fixture(params=[InMemoryFailedSourceStore])
+@pytest.fixture(params=["memory", "postgres"])
 def store(request: pytest.FixtureRequest) -> FailedSourceStore:
-    made: FailedSourceStore = request.param()
-    return made
+    if request.param == "memory":
+        return InMemoryFailedSourceStore()
+    return PostgresFailedSourceStore(request.getfixturevalue("database"))
 
 
 class TestFailedSourceStore:
@@ -154,7 +156,12 @@ class TestFailedSourceStore:
     ) -> None:
         failed = replace(
             waiting(),
-            raw=replace(raw(), published_at=date(2025, 5, 2), source_type="w"),
+            raw=replace(
+                raw(),
+                published_at=date(2025, 5, 2),
+                fetched_at=datetime(2025, 5, 2, 9, 30, tzinfo=UTC),
+                source_type="w",
+            ),
         )
         store.upsert(failed)
 
@@ -230,3 +237,13 @@ class TestFailedSourceStore:
         assert store.get(older) is None
         assert store.get(old_and_dead) is None
         assert store.get(that_day) is not None
+
+    @pytest.mark.parametrize("character", ["\x00", "\ud800"])
+    def test_a_failed_source_can_hold_any_character(
+        self, store: FailedSourceStore, character: str
+    ) -> None:
+        store.upsert(replace(waiting(), raw=raw(f"Before{character}after")))
+
+        saved = store.get(FIRST)
+        assert saved is not None
+        assert saved.raw.text.startswith("Before") and saved.raw.text.endswith("after")

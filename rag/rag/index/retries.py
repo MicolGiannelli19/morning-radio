@@ -14,12 +14,16 @@ only what is new, so a version that isn't kept would never be seen again.
 Retries within a single call belong to the component making it (ADR 0007).
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from datetime import date, timedelta
-from typing import Protocol
+from typing import Any, Protocol
+
+from psycopg.rows import DictRow
 
 from rag.index.models import RawSource
 from rag.models import DEAD, Status
+from rag.postgres import Connection
+from rag.stores import storable
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,3 +152,81 @@ class InMemoryFailedSourceStore:
         for failed in expired:
             self.remove(failed.source_id)
         return len(expired)
+
+
+_RAW = [field.name for field in fields(RawSource)]
+_COLUMNS = ["source_id", *_RAW, "attempts", "reason", "retry_after", "loaded_on"]
+_SELECT = f"SELECT {', '.join(_COLUMNS)} FROM failed_source"
+
+
+class PostgresFailedSourceStore:
+    """The `failed_source` table, next to the Source records (ADR 0001)."""
+
+    def __init__(self, connection: Connection) -> None:
+        self._connection = connection
+
+    def get(self, source_id: str) -> FailedSource | None:
+        row = self._connection.execute(
+            f"{_SELECT} WHERE source_id = %s", [source_id]
+        ).fetchone()
+        return None if row is None else _failed_from(row)
+
+    def upsert(self, failed: FailedSource) -> None:
+        placeholders = ", ".join(f"%({name})s" for name in _COLUMNS)
+        updates = ", ".join(f"{name} = EXCLUDED.{name}" for name in _COLUMNS[1:])
+        self._connection.execute(
+            f"INSERT INTO failed_source ({', '.join(_COLUMNS)}) VALUES ({placeholders}) "
+            f"ON CONFLICT (source_id) DO UPDATE SET {updates}",
+            _row_from(failed),
+        )
+
+    def remove(self, source_id: str) -> None:
+        self._connection.execute(
+            "DELETE FROM failed_source WHERE source_id = %s", [source_id]
+        )
+
+    def due(self, as_of: date, *, after: str, limit: int) -> list[FailedSource]:
+        # `after` is "" for the first page, which isn't a UUID.
+        rows = self._connection.execute(
+            f"{_SELECT} WHERE retry_after <= %s AND (%s = '' OR source_id > %s::uuid) "
+            "ORDER BY source_id LIMIT %s",
+            [as_of, after, after or None, limit],
+        )
+        return [_failed_from(row) for row in rows]
+
+    def requeue_dead(self) -> int:
+        return self._connection.execute(
+            "UPDATE failed_source SET attempts = 0, retry_after = loaded_on "
+            "WHERE retry_after IS NULL"
+        ).rowcount
+
+    def remove_loaded_before(self, day: date) -> int:
+        return self._connection.execute(
+            "DELETE FROM failed_source WHERE loaded_on < %s", [day]
+        ).rowcount
+
+
+def _row_from(failed: FailedSource) -> dict[str, Any]:
+    raw = {
+        name: storable(value) if isinstance(value, str) else value
+        for name in _RAW
+        for value in [getattr(failed.raw, name)]
+    }
+    return raw | {
+        "source_id": failed.source_id,
+        "attempts": failed.attempts,
+        "reason": failed.reason,
+        "retry_after": failed.retry_after,
+        "loaded_on": failed.loaded_on,
+    }
+
+
+def _failed_from(row: DictRow) -> FailedSource:
+    return FailedSource(
+        source_id=str(row["source_id"]),
+        raw=RawSource(**{name: row[name] for name in _RAW}),
+        attempts=row["attempts"],
+        reason=row["reason"],
+        retry_after=row["retry_after"],
+        loaded_on=row["loaded_on"],
+    )

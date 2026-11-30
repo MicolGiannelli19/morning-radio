@@ -13,14 +13,14 @@ from pathlib import Path
 import pytest
 
 from rag.embed import Embedder, FakeEmbedder
-from rag.failures import StageFailure
+from rag.failures import RunFatal, StageFailure
 from rag.index import IndexPipeline
 from rag.index import pipeline as pipeline_module
 from rag.index.checks import Checks, CheckServices, Hook, PassEverything, load_checks
 from rag.index.checks.url_reputation import FakeUrlReputationService
 from rag.index.chunk import FixedSizeChunker
 from rag.index.clean import Cleaner, PassThroughCleaner
-from rag.index.dates import UrlDater
+from rag.index.dates import RuleDater
 from rag.index.enrich import Enricher, Enrichment, FakeEnricher
 from rag.index.loaders import InMemoryLoader, JsonFileLoader
 from rag.index.models import RawSource, Run
@@ -81,7 +81,7 @@ class BreakingCheck:
     def __init__(self, at: Hook) -> None:
         self.at = at
 
-    def run(self, hook: Hook, source: Source) -> Source:
+    def run(self, hook: Hook, source: Source, *, as_of: date) -> Source:
         if hook == self.at and source.url == BROKEN:
             raise ConnectionError
         return source
@@ -114,6 +114,16 @@ class BreakingRecordStore(InMemorySourceRecordStore):
         if source.url == BROKEN and not self.fixed:
             raise TimeoutError
         super().upsert(source)
+
+
+class BreakingStatusRecordStore(BreakingRecordStore):
+    """Breaks only when the source gets its status, after its vectors are in."""
+
+    def upsert(self, source: Source) -> None:
+        if source.status is None:
+            InMemorySourceRecordStore.upsert(self, source)
+        else:
+            super().upsert(source)
 
 
 class UnreadableRecordStore(InMemorySourceRecordStore):
@@ -201,7 +211,7 @@ class Pipelines:
         return IndexPipeline(
             checks=checks or PassEverything(),
             cleaner=cleaner or PassThroughCleaner(),
-            dater=UrlDater(),
+            dater=RuleDater(),
             enricher=enricher or FakeEnricher(),
             chunker=FixedSizeChunker(size=1000),
             embedder=embedder or FakeEmbedder(),
@@ -394,6 +404,57 @@ def test_an_entry_that_cannot_be_read_does_not_stop_the_run(
     }
 
 
+class RefusedKeyEmbedder(FakeEmbedder):
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        raise RunFatal("the key was refused")
+
+
+class RefusedKeyCheck(BreakingCheck):
+    def run(self, hook: Hook, source: Source, *, as_of: date) -> Source:
+        if hook == self.at:
+            raise RunFatal("the key was refused")
+        return source
+
+
+# A run-fatal error stops the run
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        {"checks": RefusedKeyCheck("on_load")},
+        {"checks": RefusedKeyCheck("after_clean")},
+        {"enricher": BreakingEnricher(RunFatal("the key was refused"))},
+        {"embedder": RefusedKeyEmbedder()},
+    ],
+    ids=["on_load", "after_clean", "enricher", "embedder"],
+)
+def test_a_refused_key_stops_the_run_and_fails_no_source(
+    pipelines: Pipelines,
+    failed: InMemoryFailedSourceStore,
+    records: InMemorySourceRecordStore,
+    broken: dict[str, object],
+) -> None:
+    """Every source would fail the same way, and use up its attempts for nothing."""
+    pipeline = pipelines.make(**broken)  # type: ignore[arg-type]
+
+    with pytest.raises(RunFatal, match="the key was refused"):
+        run(pipeline, BAD, GOOD)
+
+    assert failed.get(BROKEN_ID) is None
+    assert failed.get(FINE_ID) is None
+    assert records.get_by_url(BROKEN) is None
+
+
+def test_after_a_refused_key_is_replaced_the_next_run_indexes_everything(
+    pipelines: Pipelines,
+) -> None:
+    with pytest.raises(RunFatal):
+        run(pipelines.make(embedder=RefusedKeyEmbedder()), BAD, GOOD)
+
+    assert statuses(pipelines.make(), BAD, GOOD) == {"indexed": 2}
+
+
 def test_a_failed_source_is_logged_with_the_reason_it_is_counted_under(
     pipeline: IndexPipeline, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -406,12 +467,16 @@ def test_a_failed_source_is_logged_with_the_reason_it_is_counted_under(
     assert record.exc_info is None
 
 
-def test_an_error_no_stage_named_is_logged_with_its_traceback(
+def test_an_error_no_stage_named_is_logged_with_where_it_happened_but_not_its_message(
     pipelines: Pipelines, caplog: pytest.LogCaptureFixture
 ) -> None:
-    run(pipelines.make(enricher=BreakingEnricher(KeyError("summary"))), BAD)
+    """Its message may quote the source or the request."""
+    error = KeyError("words from the source")
+    run(pipelines.make(enricher=BreakingEnricher(error)), BAD)
 
-    assert any(record.exc_info for record in caplog.records)
+    assert "unexpected error KeyError" in caplog.text
+    assert "in enrich" in caplog.text
+    assert "words from the source" not in caplog.text
 
 
 # A failure is tried again
@@ -631,8 +696,8 @@ def test_a_failed_page_that_goes_back_to_the_indexed_version_recovers_when_it_is
 def test_an_attempt_that_broke_while_saving_is_repaired_by_the_next_one(
     pipelines: Pipelines, vectors: InMemoryVectorStore
 ) -> None:
-    """Its vectors may be in and its record not, so the old version isn't unchanged."""
-    broken = BreakingRecordStore()
+    """Its vectors may be in and its record have no status, so the old version isn't unchanged."""
+    broken = BreakingStatusRecordStore()
     broken.fixed = True
     pipeline = pipelines.make(records=broken)
     old = raw(BROKEN, "The old story.")
@@ -698,10 +763,10 @@ def test_a_retry_that_is_rejected_is_the_last(
     assert failed.get(BROKEN_ID) is None
 
 
-def test_a_rejection_removes_vectors_that_a_failed_attempt_left_with_no_record(
+def test_a_rejection_removes_vectors_that_a_failed_attempt_left_with_no_status(
     pipelines: Pipelines, vectors: InMemoryVectorStore
 ) -> None:
-    broken = BreakingRecordStore()
+    broken = BreakingStatusRecordStore()
     run(pipelines.make(records=broken), BAD)
     assert vectors.vectors_for(BROKEN_ID) != []
     broken.fixed = True

@@ -4,7 +4,28 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from brief.clock import Clock, FixedClock, OffsetClock, SystemClock
+from brief.clock import (
+    Clock,
+    FixedClock,
+    OffsetClock,
+    SystemClock,
+    one_month_before,
+)
+
+
+@pytest.mark.parametrize(
+    ("day", "before"),
+    [
+        (date(2025, 5, 6), date(2025, 4, 6)),
+        (date(2025, 1, 15), date(2024, 12, 15)),
+        (date(2025, 3, 31), date(2025, 2, 28)),
+        (date(2024, 3, 31), date(2024, 2, 29)),
+    ],
+)
+def test_a_month_before_is_the_same_day_or_the_last_there_is(
+    day: date, before: date
+) -> None:
+    assert one_month_before(day) == before
 
 
 def test_fixed_clock_always_gives_its_date() -> None:

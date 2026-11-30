@@ -49,8 +49,12 @@ The earliest source in a story, and the one a briefing cites for it.
 _Avoid_: canonical source, main source
 
 **Published date**:
-The date a source was first published, taken from the page itself and never guessed.
+The date a source was first published, taken from the page itself and never guessed. A month without a day isn't one.
 _Avoid_: date, timestamp, created date
+
+**First seen**:
+The earliest as-of date of the runs that loaded a source. It is not a published date, and only decides when an undated source expires.
+_Avoid_: created date, scraped date
 
 **Undated source**:
 A source whose published date can't be found. It is never used in a briefing.
@@ -95,7 +99,7 @@ A source that is indexed but held back from briefings until someone reviews it, 
 _Avoid_: quarantined, suspicious, held
 
 **Failed source**:
-A source that couldn't be processed because of a temporary problem, such as a timeout. It is kept, and later runs make another attempt, waiting longer each time. An older version of it may still be indexed.
+A source that couldn't be processed because of a temporary problem, such as a timeout. It is kept, and later runs make another attempt, waiting longer each time. An older version of it may still be indexed. A problem every source would hit, such as a refused API key, fails no source: it stops the run.
 _Avoid_: errored, pending
 
 **Dead source**:

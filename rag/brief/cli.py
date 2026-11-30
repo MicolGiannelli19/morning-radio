@@ -4,56 +4,167 @@
                 [--as-of DATE | --offset-days N | --demo-start DATE]
                 [--retry-dead]
     brief index --retry-dead
+    brief index migrate
+    brief generate (--all | --user ID)
+                   [--as-of DATE | --offset-days N | --demo-start DATE]
 
 The CLI picks the components, asks the clock for the as-of date once, runs the
-pipeline, prints the run counts and decides where the Run record is saved.
+pipeline, prints the run counts and decides where the Run record and the
+briefings are saved.
 """
 
 import argparse
 import dataclasses
 import json
+import logging
+import os
 import sys
-from collections.abc import Sequence
+import traceback
+from collections.abc import Iterable, Iterator, Sequence
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 
-from brief.clock import Clock, FixedClock, OffsetClock, SystemClock
+from brief.app_db import FileAppDb, User
+from brief.clock import (
+    Clock,
+    FixedClock,
+    OffsetClock,
+    SystemClock,
+    one_month_before,
+)
 from brief.config import settings
-from rag.embed import FakeEmbedder
+from rag import postgres
+from rag.embed import Embedder, FakeEmbedder
+from rag.failures import RunFatal
+from rag.generate import GeneratePipeline
+from rag.generate.render import MarkdownRenderer
+from rag.generate.retrieve import InterestRetriever
+from rag.generate.write import FakeWriter, OpenAIWriter, Writer
 from rag.index import IndexPipeline
 from rag.index.checks import CheckServices, load_checks
 from rag.index.chunk import FixedSizeChunker
 from rag.index.clean import LineRuleCleaner
-from rag.index.dates import UrlDater
-from rag.index.enrich import FakeEnricher
+from rag.index.dates import RuleDater
+from rag.index.enrich import Enricher, FakeEnricher, OpenAIEnricher
 from rag.index.loaders import JsonFileLoader
 from rag.index.models import Run
-from rag.index.retries import InMemoryFailedSourceStore, RetryPolicy
-from rag.stores import InMemorySourceRecordStore, InMemoryVectorStore
+from rag.index.retries import (
+    FailedSourceStore,
+    InMemoryFailedSourceStore,
+    PostgresFailedSourceStore,
+    RetryPolicy,
+)
+from rag.index.runs import InMemoryRunStore, PostgresRunStore, RunStore
+from rag.openai import OpenAIEmbedder
+from rag.postgres import PostgresSourceRecordStore
+from rag.qdrant import QdrantVectorStore
+from rag.stores import (
+    InMemorySourceRecordStore,
+    InMemoryVectorStore,
+    SourceRecordStore,
+    VectorStore,
+)
 
 DEMO_DATE = date(2025, 5, 6)
 """The newest date in the sample sources: the demo's as-of date on its first day."""
 
 
-def stand_in_index_pipeline() -> IndexPipeline:
-    """The real checks and cleaner, with simple stand-ins for the rest, fully offline.
+log = logging.getLogger(__name__)
 
-    Each later Index issue swaps one of these for the real component. The
-    in-memory stores forget everything when the process ends.
+OPENAI_MIN_SCORE = 0.3
+"""How similar a chunk must be to an interest with OpenAI's embeddings."""
+
+FAKE_MIN_SCORE = -1.0
+"""Every chunk: the stand-in's vectors carry no meaning."""
+
+
+def _no_tracing() -> None:
+    """Keep prompts and profiles out of LangSmith, whatever the environment says (ADR 0007)."""
+    for prefix in ("LANGSMITH", "LANGCHAIN"):
+        for name in ("TRACING", "TRACING_V2"):
+            os.environ[f"{prefix}_{name}"] = "false"
+
+
+def _embedder() -> Embedder:
+    if (api_key := settings.OPENAI_API_KEY) is None:
+        return FakeEmbedder()
+    return OpenAIEmbedder(api_key=api_key)
+
+
+def _enricher() -> Enricher:
+    if (api_key := settings.OPENAI_API_KEY) is None:
+        return FakeEnricher()
+    return OpenAIEnricher(api_key=api_key)
+
+
+def _writer() -> Writer:
+    if (api_key := settings.OPENAI_API_KEY) is None:
+        return FakeWriter()
+    return OpenAIWriter(api_key=api_key)
+
+
+def stand_in_index_pipeline(
+    records: SourceRecordStore | None = None,
+    vectors: VectorStore | None = None,
+    embedder: Embedder | None = None,
+    enricher: Enricher | None = None,
+    failed: FailedSourceStore | None = None,
+) -> IndexPipeline:
+    """The real checks, cleaner and dater, with stand-ins for the rest, fully offline.
+
+    Each later Index issue swaps one of these for the real component. Without
+    stores, in-memory ones are used, and they forget everything when the process
+    ends. The embedder and the enricher are stand-ins too, unless they are given.
     """
     return IndexPipeline(
         # No Web Risk key yet, so the reputation check records itself as skipped.
         checks=load_checks(CheckServices()),
         cleaner=LineRuleCleaner(),
-        dater=UrlDater(),
-        enricher=FakeEnricher(),
+        dater=RuleDater(),
+        enricher=enricher or FakeEnricher(),
         chunker=FixedSizeChunker(),
-        embedder=FakeEmbedder(),
-        records=InMemorySourceRecordStore(),
-        vectors=InMemoryVectorStore(),
-        failed=InMemoryFailedSourceStore(),
+        embedder=embedder or FakeEmbedder(),
+        records=records or InMemorySourceRecordStore(),
+        vectors=vectors or InMemoryVectorStore(),
+        failed=failed or InMemoryFailedSourceStore(),
         retries=RetryPolicy(),
     )
+
+
+def generate_pipeline(
+    records: SourceRecordStore, vectors: VectorStore
+) -> GeneratePipeline:
+    """OpenAI if its key is set, and the offline stand-ins if not."""
+    fake = settings.OPENAI_API_KEY is None
+    return GeneratePipeline(
+        retriever=InterestRetriever(
+            embedder=_embedder(),
+            records=records,
+            vectors=vectors,
+            min_score=FAKE_MIN_SCORE if fake else OPENAI_MIN_SCORE,
+        ),
+        writer=_writer(),
+        renderer=MarkdownRenderer(),
+    )
+
+
+@contextmanager
+def _real_stores() -> Iterator[tuple[postgres.Connection, QdrantVectorStore]]:
+    """The index's Postgres and Qdrant, from the settings."""
+    database_url, api_key = settings.INDEX_DATABASE_URL, settings.QDRANT_API_KEY
+    assert database_url is not None and settings.QDRANT_URL is not None
+    with postgres.connect(database_url.get_secret_value()) as connection:
+        vectors = QdrantVectorStore.connect(
+            settings.QDRANT_URL,
+            api_key=api_key.get_secret_value() if api_key else None,
+            collection=settings.QDRANT_COLLECTION,
+            dimensions=_embedder().dimensions,
+        )
+        try:
+            yield connection, vectors
+        finally:
+            vectors.close()
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -61,8 +172,42 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
 
     index = commands.add_parser("index", help="Index the sources in a file.")
+    index.add_subparsers(dest="action").add_parser(
+        "migrate", help="Create or update the index's tables and vector collection."
+    )
     index.add_argument("--source", type=Path, help="A sources JSON file.")
-    when = index.add_mutually_exclusive_group()
+    _add_clock_options(index)
+    index.add_argument(
+        "--retry-dead",
+        action="store_true",
+        help="Re-queue every dead source, once whatever made them fail is fixed. They are "
+        "tried in this run, or in the next one if there is no --source.",
+    )
+    index.add_argument(
+        "--runs-dir",
+        type=Path,
+        default=settings.APP_DATA_DIR / "runs",
+        help="Where the Run record is saved.",
+    )
+
+    generate = commands.add_parser(
+        "generate", help="Write briefings from the index and save them."
+    )
+    who = generate.add_mutually_exclusive_group(required=True)
+    who.add_argument("--all", action="store_true", help="For every user.")
+    who.add_argument("--user", help="For the user with this id.")
+    _add_clock_options(generate)
+    generate.add_argument(
+        "--app-data-dir",
+        type=Path,
+        default=settings.APP_DATA_DIR,
+        help="Where profiles are read from and briefings are saved.",
+    )
+    return parser
+
+
+def _add_clock_options(command: argparse.ArgumentParser) -> None:
+    when = command.add_mutually_exclusive_group()
     when.add_argument(
         "--as-of",
         type=date.fromisoformat,
@@ -79,19 +224,6 @@ def _parser() -> argparse.ArgumentParser:
         help=f"The real date (UTC) the demo started: the as-of date is {DEMO_DATE} that day "
         "and moves forward one day per real day.",
     )
-    index.add_argument(
-        "--retry-dead",
-        action="store_true",
-        help="Re-queue every dead source, once whatever made them fail is fixed. They are "
-        "tried in this run, or in the next one if there is no --source.",
-    )
-    index.add_argument(
-        "--runs-dir",
-        type=Path,
-        default=settings.APP_DATA_DIR / "runs",
-        help="Where the Run record is saved.",
-    )
-    return parser
 
 
 def _clock(args: argparse.Namespace) -> Clock:
@@ -150,26 +282,113 @@ def _save(run: Run, runs_dir: Path) -> Path:
     return path
 
 
-def main(
-    argv: Sequence[str] | None = None, *, index_pipeline: IndexPipeline | None = None
-) -> int:
-    parser = _parser()
-    args = parser.parse_args(argv)
-    if args.source is None and not args.retry_dead:
-        parser.error("brief index needs --source or --retry-dead")
-    pipeline = index_pipeline or stand_in_index_pipeline()
+def _migrate(connection: postgres.Connection, vectors: QdrantVectorStore) -> int:
+    for name in postgres.migrate(connection):
+        sys.stdout.write(f"Applied {name}\n")
+    vectors.create()
+    sys.stdout.write("The index's tables and vector collection are up to date.\n")
+    return 0
+
+
+def _index(args: argparse.Namespace, pipeline: IndexPipeline, runs: RunStore) -> int:
     if args.retry_dead:
         sys.stdout.write(f"Dead sources re-queued: {pipeline.retry_dead()}\n")
     if args.source is not None:
-        run = pipeline.run(JsonFileLoader(args.source), as_of=_clock(args).as_of())
+        try:
+            run = pipeline.run(JsonFileLoader(args.source), as_of=_clock(args).as_of())
+        except RunFatal as error:
+            # Its message names the cause, never a key or a source's text.
+            sys.stderr.write(f"Index run stopped: {error}\n")
+            return 1
         saved = _save(run, args.runs_dir)
+        runs.save(run)
         sys.stdout.write(f"{_summary(run)}\nRun record saved to {saved}\n")
     if isinstance(pipeline.records, InMemorySourceRecordStore):
         sys.stdout.write(
             "Note: in-memory stores: nothing is kept after this run, so the next "
-            "run starts empty.\n"
+            "run starts empty. Set INDEX_DATABASE_URL and QDRANT_URL to keep it.\n"
         )
     return 0
+
+
+def _generate(args: argparse.Namespace, pipeline: GeneratePipeline) -> int:
+    """Write each user's briefing. One user failing never stops the others (G10)."""
+    app_db = FileAppDb(args.app_data_dir)
+    as_of = _clock(args).as_of()
+    users: Iterable[User] = app_db.users()
+    if not args.all:
+        user = app_db.user(args.user)
+        if user is None:
+            sys.stderr.write(f"There is no user with the id {args.user!r}.\n")
+            return 1
+        users = [user]
+    if isinstance(pipeline.writer, FakeWriter):
+        sys.stdout.write(
+            "Note: OPENAI_API_KEY is not set, so these are stand-in briefings.\n"
+        )
+    written = failed = 0
+    for user in users:
+        try:
+            briefing = pipeline.run(
+                user.profile, window_start=one_month_before(as_of), as_of=as_of
+            )
+            saved = app_db.save_briefing(user.id, as_of, briefing.markdown)
+        except Exception as error:
+            # Where it failed, but not its message, which may quote the profile.
+            log.error(
+                "No briefing for user %s: %s\n%s",
+                user.id,
+                type(error).__name__,
+                "".join(traceback.format_tb(error.__traceback__)),
+            )
+            failed += 1
+            continue
+        written += 1
+        sys.stdout.write(f"{saved}: {len(briefing.citations)} sources cited\n")
+    sys.stdout.write(f"Briefings as of {as_of}: {written} written, {failed} failed\n")
+    return 0 if written and not failed else 1
+
+
+def main(
+    argv: Sequence[str] | None = None,
+    *,
+    index_pipeline: IndexPipeline | None = None,
+    pipeline_for_generate: GeneratePipeline | None = None,
+) -> int:
+    _no_tracing()
+    parser = _parser()
+    args = parser.parse_args(argv)
+    generating = args.command == "generate"
+    if generating and pipeline_for_generate is not None:
+        return _generate(args, pipeline_for_generate)
+    migrating = not generating and args.action == "migrate"
+    if not generating and not migrating and args.source is None and not args.retry_dead:
+        parser.error("brief index needs --source or --retry-dead")
+    if index_pipeline is not None:
+        return _index(args, index_pipeline, InMemoryRunStore())
+
+    real = [settings.INDEX_DATABASE_URL is not None, settings.QDRANT_URL is not None]
+    if any(real) != all(real) or ((migrating or generating) and not all(real)):
+        parser.error("set both INDEX_DATABASE_URL and QDRANT_URL to use real stores")
+    if not any(real):
+        return _index(args, stand_in_index_pipeline(), InMemoryRunStore())
+
+    with _real_stores() as (connection, vectors):
+        if migrating:
+            return _migrate(connection, vectors)
+        if postgres.pending_migrations(connection) or not vectors.is_ready():
+            parser.error("the stores aren't set up: run `brief index migrate` first")
+        records = PostgresSourceRecordStore(connection)
+        if generating:
+            return _generate(args, generate_pipeline(records, vectors))
+        pipeline = stand_in_index_pipeline(
+            records,
+            vectors,
+            _embedder(),
+            _enricher(),
+            PostgresFailedSourceStore(connection),
+        )
+        return _index(args, pipeline, PostgresRunStore(connection))
 
 
 if __name__ == "__main__":

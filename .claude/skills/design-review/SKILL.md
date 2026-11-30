@@ -69,7 +69,7 @@ A new or changed module under `backend/app`, `backend/scripts`, `rag/rag`, `rag/
 
 ### R4. Source checks live in the checks registry
 
-A rule that decides whether a source is rejected, flagged or failed is a check in `rag/rag/index/checks`, registered at one of its hooks (`on_load`, `after_clean`, `after_enrich`) with its thresholds in the checks config ([ADR 0003](../../../docs/adr/0003-checks-package.md)). Pipeline stages call `checks.run(hook, source)` and contain no source-quality `if`s of their own.
+A rule that decides whether a source is rejected, flagged or failed is a check in `rag/rag/index/checks`, registered at one of its hooks (`on_load`, `after_clean`, `after_date`, `after_enrich`) with its thresholds in the checks config ([ADR 0003](../../../docs/adr/0003-checks-package.md)). Pipeline stages call `checks.run(hook, source, as_of)` and contain no source-quality `if`s of their own.
 
 ### R5. Sized for many users and a stream of sources
 
