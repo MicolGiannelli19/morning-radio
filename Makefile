@@ -12,7 +12,7 @@ DEMO_STORES := INDEX_DB_PORT=5443 QDRANT_PORT=6343 docker compose --project-name
 DEMO_ENV := INDEX_DATABASE_URL=postgresql://index@127.0.0.1:5443/index QDRANT_URL=http://127.0.0.1:6343 \
 	QDRANT_COLLECTION=demo DATA_DIR=$(CURDIR)/demo-data APP_DATA_DIR=$(CURDIR)/demo-data
 
-.PHONY: help install dev demo demo-generate demo-index demo-clean backend frontend stores stores-down migrate test lint check build clean
+.PHONY: help install dev demo demo-generate demo-brief demo-index demo-clean backend frontend stores stores-down migrate test lint check build clean
 
 help: ## List the available commands
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-13s %s\n", $$1, $$2}'
@@ -36,6 +36,10 @@ demo: ## Index day 1, write both briefings and run the app. Needs OPENAI_API_KEY
 
 demo-generate: ## Write the demo's briefings again, for example after editing a profile
 	cd rag && $(DEMO_ENV) uv run brief generate --all --as-of 2025-05-06
+
+demo-brief: ## Print one briefing for a profile you type, saving nothing (paid). See docs/development.md
+	@[ -n "$(PROFILE)" ] || { echo 'Usage: make demo-brief PROFILE='"'"'--position "..." --interest "..." --location "..."'"'"' [AS_OF=YYYY-MM-DD]'; exit 2; }
+	cd rag && $(DEMO_ENV) uv run brief generate $(PROFILE) --as-of $(or $(AS_OF),2025-05-06)
 
 demo-index: ## Index SOURCE into the demo's stores as of AS_OF, and write that day's briefings (paid)
 	@[ -n "$(SOURCE)" ] && [ -n "$(AS_OF)" ] || { echo "Usage: make demo-index SOURCE=path/to/sources.json AS_OF=YYYY-MM-DD"; exit 2; }

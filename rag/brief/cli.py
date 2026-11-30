@@ -3,7 +3,8 @@
     brief index --source sample-data/sources_06-05-25.json
                 [--as-of DATE | --offset-days N | --demo-start DATE]
     brief index migrate
-    brief generate (--all | --user ID)
+    brief generate (--all | --user ID |
+                    --position TEXT --interest TEXT [--interest TEXT ...] --location TEXT)
                    [--as-of DATE | --offset-days N | --demo-start DATE]
 
 The CLI picks the components, asks the clock for the as-of date once, runs the
@@ -37,6 +38,7 @@ from brief.logs import show_logs
 from rag import postgres
 from rag.embed import Embedder, FakeEmbedder
 from rag.generate import GeneratePipeline
+from rag.generate.models import Profile
 from rag.generate.render import MarkdownRenderer
 from rag.generate.retrieve import InterestRetriever
 from rag.generate.write import FakeWriter, OpenAIWriter, Writer
@@ -177,9 +179,26 @@ def _parser() -> argparse.ArgumentParser:
     generate = commands.add_parser(
         "generate", help="Write briefings from the index and save them."
     )
-    who = generate.add_mutually_exclusive_group(required=True)
+    who = generate.add_mutually_exclusive_group()
     who.add_argument("--all", action="store_true", help="For every user.")
     who.add_argument("--user", help="For the user with this id.")
+    typed = generate.add_argument_group(
+        "a profile typed here",
+        "Instead of a user: the briefing is printed, and nothing is saved.",
+    )
+    typed.add_argument(
+        "--position", metavar="TEXT", help="The reader's role, as in a profile."
+    )
+    typed.add_argument(
+        "--interest",
+        action="append",
+        dest="interests",
+        metavar="TEXT",
+        help="One interest. Repeat it for each one.",
+    )
+    typed.add_argument(
+        "--location", metavar="TEXT", help="Where the reader is, as in a profile."
+    )
     _add_clock_options(generate)
     generate.add_argument(
         "--app-data-dir",
@@ -289,6 +308,48 @@ def _index(args: argparse.Namespace, pipeline: IndexPipeline, runs: RunStore) ->
     return 0
 
 
+def _typed_profile(
+    args: argparse.Namespace, parser: argparse.ArgumentParser
+) -> Profile | None:
+    """The profile given as flags, or None when a user is named instead."""
+    parts = (args.position, args.interests, args.location)
+    if args.all or args.user is not None:
+        if any(part is not None for part in parts):
+            parser.error("give a user (--all or --user) or a profile, not both")
+        return None
+    if not all(parts):
+        parser.error(
+            "brief generate needs --all, --user, or a profile: "
+            "--position, at least one --interest, and --location"
+        )
+    return Profile(
+        position=args.position,
+        interests=tuple(args.interests),
+        location=args.location,
+    )
+
+
+def _generate_for_profile(
+    args: argparse.Namespace, pipeline: GeneratePipeline, profile: Profile
+) -> int:
+    """Print one briefing for a profile typed on the command line, for the demo.
+
+    Nothing is saved and no user is sent it, so no story is left out as already sent.
+    """
+    as_of = _clock(args).as_of()
+    if isinstance(pipeline.writer, FakeWriter):
+        sys.stderr.write(
+            "Note: OPENAI_API_KEY is not set, so this is a stand-in briefing.\n"
+        )
+    briefing = pipeline.run(profile, window_start=one_month_before(as_of), as_of=as_of)
+    sys.stdout.write(briefing.markdown.rstrip("\n") + "\n")
+    sys.stderr.write(
+        f"\nBriefing as of {as_of}: {len(briefing.citations)} sources cited, "
+        "not saved\n"
+    )
+    return 0
+
+
 def _generate(args: argparse.Namespace, pipeline: GeneratePipeline) -> int:
     """Write each user's briefing. One user failing never stops the others (G10)."""
     app_db = FileAppDb(args.app_data_dir)
@@ -353,8 +414,15 @@ def main(
     parser = _parser()
     args = parser.parse_args(argv)
     generating = args.command == "generate"
+    profile = _typed_profile(args, parser) if generating else None
+
+    def run_generate(pipeline: GeneratePipeline) -> int:
+        if profile is not None:
+            return _generate_for_profile(args, pipeline, profile)
+        return _generate(args, pipeline)
+
     if generating and pipeline_for_generate is not None:
-        return _generate(args, pipeline_for_generate)
+        return run_generate(pipeline_for_generate)
     migrating = not generating and args.action == "migrate"
     if not generating and not migrating and args.source is None:
         parser.error("brief index needs --source")
@@ -374,7 +442,7 @@ def main(
             parser.error("the stores aren't set up: run `brief index migrate` first")
         records = PostgresSourceRecordStore(connection)
         if generating:
-            return _generate(args, generate_pipeline(records, vectors))
+            return run_generate(generate_pipeline(records, vectors))
         pipeline = stand_in_index_pipeline(records, vectors, _embedder(), _enricher())
         return _index(args, pipeline, PostgresRunStore(connection))
 

@@ -37,6 +37,7 @@ Run `make help` to list them.
 | `make dev` | Run backend and frontend together, on placeholder briefings |
 | `make demo` | Index day 1, write both briefings and run the app on them. Makes paid OpenAI calls |
 | `make demo-generate`, `make demo-clean` | Write the demo's briefings again (paid), and delete the demo |
+| `make demo-brief PROFILE='...' [AS_OF=...]` | Print one briefing for a profile you type, from the demo's index, and save nothing (paid). See [Trying a profile](#trying-a-profile) |
 | `make demo-index SOURCE=... AS_OF=...` | Index a sources file into the demo's stores as of a date, and write that day's briefings (paid) |
 | `make backend` | Run only the backend, reloading on code changes |
 | `make frontend` | Run only the frontend. It forwards `/api` to `BACKEND_PORT` |
@@ -74,6 +75,16 @@ Copy [.env.example](../.env.example) to `.env` in the repo root. Put one `KEY=va
 ## Adding or changing briefings
 
 Briefings are plain files, whether `brief generate` writes them or you do. Users and profiles are in `backend/data/users.json`. To add a briefing, create `backend/data/briefings/<user_id>/<YYYY-MM-DD>.md`: the file name is the id and date, and the first `# ` heading is the headline. The backend reads the files on every request, so new briefings appear without a restart.
+
+## Trying a profile
+
+To see the briefing a profile would get without adding a user, give the profile as flags. Repeat `--interest` for each interest. The briefing is printed and nothing is saved:
+
+```bash
+make demo-brief PROFILE='--position "Tech Startup Founder" --interest "Artificial intelligence" --interest "Venture capital" --location "UK"' AS_OF=2025-05-07
+```
+
+This is `brief generate --position ... --interest ... --location ...` against the demo's stores. `AS_OF` defaults to 2025-05-06.
 
 ## Troubleshooting
 

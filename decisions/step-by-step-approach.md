@@ -175,6 +175,11 @@ What I did, in order, and why. The detail is in the linked documents. I had neve
 - Counts and times only, never a profile or any text. Logs aren't saved or structured yet, and there are no metrics or alerts.
 - The first version logged a line per batch of 8, so a real day would print thousands. It now logs about every 10%, puts the step counts in one aligned table, and drops the log level and most of the run id from each line.
 
+## 22. A briefing for a typed profile
+
+- For the demo I wanted to try a profile live without adding a user. `brief generate --position ... --interest ... --location ...` (or `make demo-brief`) prints that briefing and saves nothing.
+- It reuses the same Generate pipeline as `--all` and `--user`, so what's shown is what a user with that profile would get.
+
 ## Next
 
 - The rest of enrichment. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
