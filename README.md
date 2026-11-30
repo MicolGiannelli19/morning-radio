@@ -33,6 +33,12 @@ Each gets a different briefing. Follow a numbered link to open its source, and s
 
 To try your own interests, edit a person's profile in the app, run `make demo-generate` in another terminal (paid), and refresh the page.
 
+To see a profile's briefing without adding a person, type it in. It is printed and not saved (paid):
+
+```bash
+make demo-brief PROFILE='--position "Tech Startup Founder" --interest "Artificial intelligence" --interest "Venture capital" --location "UK"'
+```
+
 Ctrl-C stops the app. `make demo-clean` removes the demo's databases and briefings.
 
 ## Index more days
