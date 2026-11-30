@@ -15,6 +15,7 @@ from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field, SecretStr
 
 from rag.models import Source
+from rag.openai import refused_key_stops_the_run
 
 SUMMARY_CHARS = 200
 
@@ -156,7 +157,8 @@ class OpenAIEnricher:
     def enrich(self, source: Source, *, needs_date: bool, as_of: date) -> Enrichment:
         llm = self._read_with_date if needs_date else self._read
         prompt = PROMPT + DATE_PROMPT if needs_date else PROMPT
-        read = llm.invoke([("system", prompt), ("human", _material(source, as_of))])
+        with refused_key_stops_the_run():
+            read = llm.invoke([("system", prompt), ("human", _material(source, as_of))])
         assert isinstance(read, _Read)
         dated = read if isinstance(read, _ReadWithDate) else None
         return Enrichment(

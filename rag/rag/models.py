@@ -38,6 +38,7 @@ class Status:
 
 INDEXED = Status("indexed")
 SKIPPED = Status("skipped")
+DEAD = Status("dead")
 
 Verdict = Literal["pass", "reject", "flag", "fail", "skip"]
 """What one check says: `skip` means it could not run and has no opinion (ADR 0003)."""

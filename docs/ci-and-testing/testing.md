@@ -39,6 +39,7 @@ cd frontend && npm test && npm run build      # build also type-checks
 | Whole sample | `rag/tests/index/test_sample.py` | Duplicate URLs, a second run, and the hardest PDFs. Skipped where `sample-data/` is missing |
 | Source checks | `rag/tests/index/checks/` | Each check on its own, how results become a status, and that `checks.toml` matches the checks |
 | Shared records | `rag/tests/test_models.py` | A status is written with its reason, and a check result says why unless it passed |
+| Failures and retries | `rag/tests/index/test_failing_sources.py`, `rag/tests/index/test_retries.py`, `rag/tests/index/test_window.py`, `rag/tests/test_failures.py` | A component that breaks at any stage fails one source, and a refused key stops the run. A failed source is tried again, dies, is re-queued and expires, and every store of failed sources (in memory and Postgres) behaves the same |
 | Embedder contract | `rag/tests/test_embed.py` | One unit-length vector per text, the same every time, from the fake and from OpenAI's against a made-up server |
 | Generate steps | `rag/tests/generate/` | Nothing excluded or outside the window is retrieved, every writer passes one contract, and the Markdown holds no unknown citation or made-up link |
 | App DB contract | `rag/tests/brief/test_app_db.py`, `backend/tests/test_store.py` | What `brief` writes is the example in `fixtures/app-db/`, and the backend reads it |

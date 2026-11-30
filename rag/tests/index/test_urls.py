@@ -86,3 +86,7 @@ def test_the_domain_is_the_site_the_url_opens(url: str, domain: str) -> None:
 )
 def test_a_url_whose_site_is_not_certain_has_no_domain(url: str) -> None:
     assert domain_of(url) == ""
+
+
+def test_a_url_that_is_not_valid_unicode_names_no_page() -> None:
+    assert normalise_url("https://example.com/\ud800") == ""

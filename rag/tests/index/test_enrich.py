@@ -13,6 +13,7 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
+from rag.failures import RunFatal
 from rag.index.enrich import (
     MAX_SOURCE_CHARS,
     Enricher,
@@ -92,6 +93,17 @@ def test_sources_can_be_read_from_several_threads_at_once(enricher: Enricher) ->
             lambda _: enricher.enrich(STORY, needs_date=True, as_of=AS_OF), range(8)
         )
         assert len(set(read)) == 1
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_a_key_openai_refuses_stops_the_run(status: int) -> None:
+    error = {"message": "Incorrect API key provided: made-up-key", "type": "x"}
+    enricher = openai_enricher(lambda _: httpx.Response(status, json={"error": error}))
+
+    with pytest.raises(RunFatal) as raised:
+        enricher.enrich(STORY, needs_date=True, as_of=AS_OF)
+
+    assert "made-up-key" not in str(raised.value)
 
 
 # The offline enricher

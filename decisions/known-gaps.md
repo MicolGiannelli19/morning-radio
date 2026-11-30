@@ -8,15 +8,15 @@ What I know is missing or wrong, as of 24 November 2026. Each requirement and wh
 
 ## Missing from `main`, but in an open PR
 
-Three drafts, parked so that the whole flow could run first. Their CI tests passed when they were last pushed, none has been run against OpenAI, and all three now conflict with `main`.
+Three drafts, parked so that the whole flow could run first. Their CI tests passed when they were last pushed, none has been run against OpenAI, and #19 and #16 now conflict with `main`.
 
 | PR | Adds | Before it can be merged |
 | --- | --- | --- |
 | [#19](https://github.com/MicolGiannelli19/morning-brief/pull/19) (MIC-41) | Chunks split on headings and paragraphs, with overlap and the title. Undated sources rejected before they are embedded. Embedding token counts | Conflicts. CI's design review failed and needs re-running. A source it rejects as undated is skipped in later runs, so it can't be dated without indexing again |
-| [#15](https://github.com/MicolGiannelli19/morning-brief/pull/15) (MIC-35) | A failed source is kept, retried after 1 and then 2 days, and given up on after 3 attempts. One bad source never stops a run | Conflicts. It needs a `failed_source` table and a Postgres store, as nothing is kept between runs without them. A refused OpenAI key must still stop the run (#16) |
+| [#15](https://github.com/MicolGiannelli19/morning-brief/pull/15) (MIC-35) | A failed source is kept, retried after 1 and then 2 days, and given up on after 3 attempts. One bad source never stops a run | Merged with `main`: failed sources are kept in a `failed_source` table, and a refused OpenAI key stops the run instead of failing every source (#16 relies on it). Postgres and Qdrant errors still count as `unexpected_error` |
 | [#16](https://github.com/MicolGiannelli19/morning-brief/pull/16) (MIC-38) | Moderation of every source, to reject or flag it | Conflicts. The thresholds are guesses, and calls aren't paced, so a low OpenAI rate limit would fail many sources |
 
-#15 and #16 also call the checks without the `as_of` date that `main` now needs. Git may merge that cleanly, and the tests then fail.
+#16 also calls the checks without the `as_of` date that `main` now needs. Git may merge that cleanly, and the tests then fail.
 
 ## Wrong in the output
 

@@ -183,7 +183,16 @@ What I did, in order, and why. The detail is in the linked documents. I had neve
 - For the demo I wanted to try a profile live without adding a user. `brief generate --position ... --interest ... --location ...` (or `make demo-brief`) prints that briefing and saves nothing.
 - It reuses the same Generate pipeline as `--all` and `--user`, so what's shown is what a user with that profile would get.
 
+## 23. Failures, retries and dead sources (MIC-35)
+
+- An error in any stage fails one source and the run goes on. It is tried again after 1 and then 2 more days, and is `dead` after three attempts. `brief index --retry-dead` gives it the attempts back.
+- Changed the design half-way. The first version put the failure on the Source record and relied on the loader giving the page again. That works for a file, but not for a daily feed, where it would never come back. Failed sources now have a store of their own that keeps the version that failed, and each run ends with the ones that are due.
+- Keeping them apart from the Source records also means a failure doesn't change the status of what is indexed.
+- Broke one component at a time, at every stage, to check that the rest of the run completes. That found a URL with half a Unicode character and a source that isn't an object, which each stopped the run.
+- Reviewing it found problems the first tests didn't: a dead page wasn't taken out when its link became unsafe, an empty copy of a page ended the retries of a good one, and an attempt that broke while saving left vectors that nothing repaired. Each has a test now.
+- Merged after the real stores and enrichment: failed sources got their own Postgres table. A refused OpenAI key now stops the run, rather than failing every source in turn and using up their attempts.
+
 ## Next
 
-- The rest of enrichment. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
+- The rest of enrichment. Then grouping, the checks after Clean and Enrich, and the nightly jobs.
 - The rest of Generate, the App DB and the evaluation dashboard.

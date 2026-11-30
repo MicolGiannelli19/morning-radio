@@ -3,13 +3,14 @@ import re
 import threading
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, get_args
 
 import pytest
 
 from rag.embed import Embedder, FakeEmbedder
+from rag.failures import RunFatal
 from rag.index import IndexPipeline
 from rag.index.checks import (
     Check,
@@ -34,6 +35,7 @@ from rag.index.enrich import Enricher, Enrichment, FakeEnricher
 from rag.index.loaders import InMemoryLoader, JsonFileLoader
 from rag.index.models import RawSource, Run
 from rag.index.pipeline import ENRICH_AT_ONCE
+from rag.index.retries import InMemoryFailedSourceStore, RetryPolicy
 from rag.models import INDEXED, CheckResult, Source, Status
 from rag.stores import InMemorySourceRecordStore, InMemoryVectorStore
 
@@ -81,6 +83,8 @@ def pipeline_with(
         embedder=embedder or FakeEmbedder(dimensions=8),
         records=records,
         vectors=vectors,
+        failed=InMemoryFailedSourceStore(),
+        retries=RetryPolicy(),
     )
 
 
@@ -461,6 +465,7 @@ def test_the_run_records_the_components_and_versions_it_used(
         "embedder": "FakeEmbedder",
         "embedding_model": "fake-embedding-8",
         "record_store": "InMemorySourceRecordStore",
+        "failed_source_store": "InMemoryFailedSourceStore",
         "vector_store": "InMemoryVectorStore",
     }
     assert run.duration_seconds >= 0
@@ -570,14 +575,16 @@ def test_a_flagged_source_is_indexed_and_its_vectors_say_it_is_held_back(
 
 
 @pytest.mark.parametrize("hook", HOOKS)
-def test_a_failed_source_is_tried_again_by_the_next_run(
+def test_a_source_a_check_failed_is_tried_again_by_a_later_run(
     checked: IndexPipeline, records: InMemorySourceRecordStore, hook: str
 ) -> None:
     failed = checked.run(InMemoryLoader([titled(f"fail {hook}")]), as_of=AS_OF)
     assert failed.counts.statuses == {"failed:down": 1}
     assert records.get_by_url(URL) is None
 
-    retried = checked.run(InMemoryLoader([titled("fine")]), as_of=AS_OF)
+    retried = checked.run(
+        InMemoryLoader([titled("fine")]), as_of=AS_OF + timedelta(days=1)
+    )
     assert retried.counts.statuses == {"indexed": 1}
 
 
@@ -922,10 +929,10 @@ def test_a_source_that_could_not_be_enriched_fails_and_the_others_are_indexed(
     )
 
     assert run.counts.loaded == 20
-    assert run.counts.statuses == {"failed:enrichment_failed": 1, "indexed": 19}
-    assert run.counts.dated_by == {"undated": 20}
+    assert run.counts.statuses == {"failed:timeout": 1, "indexed": 19}
+    assert run.counts.dated_by == {"undated": 19}
     assert records.get_by_url(bad) is None
-    assert f"{bad} was not enriched: TimeoutError" in caplog.text
+    assert f"{bad} failed: timeout" in caplog.text
     assert BODY not in caplog.text
 
     again = pipeline_with(checks, records, vectors).run(
@@ -1009,14 +1016,16 @@ def test_a_run_that_stops_logs_where_and_why_but_not_the_message(
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # Only an error that would fail every source stops the run (MIC-35).
     def broken(_texts: object) -> list[list[float]]:
-        raise ConnectionError("a private detail")
+        raise RunFatal("a private detail")
 
     monkeypatch.setattr(pipeline.embedder, "embed", broken)
 
-    with pytest.raises(ConnectionError):
+    with pytest.raises(RunFatal):
         pipeline.run(JsonFileLoader(FIXTURE), as_of=date(2025, 5, 6))
 
-    assert "stopped at source 2 after" in caplog.text
-    assert "ConnectionError" in caplog.text
+    # Sources are counted as they are read, a batch at a time: all 4 are read.
+    assert "stopped at source 4 after" in caplog.text
+    assert "RunFatal" in caplog.text
     assert "a private detail" not in caplog.text

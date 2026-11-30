@@ -13,6 +13,7 @@ from pydantic import SecretStr
 
 from notebooks.generate.scenarios import WordCountEmbedder
 from rag.embed import Embedder, FakeEmbedder
+from rag.failures import RunFatal
 from rag.openai import OpenAIEmbedder
 
 
@@ -100,3 +101,36 @@ def test_openai_is_sent_the_texts_the_model_and_the_dimensions(
     assert asked["input"] == ["a", "b"]
     assert asked["model"] == "text-embedding-3-small"
     assert asked["dimensions"] == 1536
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_a_key_openai_refuses_stops_the_run_without_quoting_it(status: int) -> None:
+    def refuses(_: httpx.Request) -> httpx.Response:
+        error = {"message": "Incorrect API key provided: made-up-key", "type": "x"}
+        return httpx.Response(status, json={"error": error})
+
+    embedder = OpenAIEmbedder(
+        api_key=SecretStr("made-up-key"),
+        http_client=httpx.Client(transport=httpx.MockTransport(refuses)),
+    )
+
+    with pytest.raises(RunFatal) as raised:
+        embedder.embed(["A chunk."])
+
+    assert "made-up-key" not in str(raised.value)
+    assert raised.value.__cause__ is None and raised.value.__suppress_context__
+
+
+def test_any_other_error_from_openai_is_left_to_fail_one_source() -> None:
+    def broken(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"error": {"message": "bad", "type": "x"}})
+
+    embedder = OpenAIEmbedder(
+        api_key=SecretStr("made-up-key"),
+        http_client=httpx.Client(transport=httpx.MockTransport(broken)),
+    )
+
+    with pytest.raises(Exception) as raised:
+        embedder.embed(["A chunk."])
+
+    assert not isinstance(raised.value, RunFatal)

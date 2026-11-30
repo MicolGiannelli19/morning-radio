@@ -2,6 +2,8 @@
 
     brief index --source sample-data/sources_06-05-25.json
                 [--as-of DATE | --offset-days N | --demo-start DATE]
+                [--retry-dead]
+    brief index --retry-dead
     brief index migrate
     brief generate (--all | --user ID |
                     --position TEXT --interest TEXT [--interest TEXT ...] --location TEXT)
@@ -37,6 +39,7 @@ from brief.config import settings
 from brief.logs import show_logs
 from rag import postgres
 from rag.embed import Embedder, FakeEmbedder
+from rag.failures import RunFatal
 from rag.generate import GeneratePipeline
 from rag.generate.models import Profile
 from rag.generate.render import MarkdownRenderer
@@ -50,6 +53,12 @@ from rag.index.dates import RuleDater
 from rag.index.enrich import Enricher, FakeEnricher, OpenAIEnricher
 from rag.index.loaders import JsonFileLoader
 from rag.index.models import Run
+from rag.index.retries import (
+    FailedSourceStore,
+    InMemoryFailedSourceStore,
+    PostgresFailedSourceStore,
+    RetryPolicy,
+)
 from rag.index.runs import InMemoryRunStore, PostgresRunStore, RunStore
 from rag.openai import OpenAIEmbedder
 from rag.postgres import PostgresSourceRecordStore
@@ -107,6 +116,7 @@ def stand_in_index_pipeline(
     vectors: VectorStore | None = None,
     embedder: Embedder | None = None,
     enricher: Enricher | None = None,
+    failed: FailedSourceStore | None = None,
 ) -> IndexPipeline:
     """The real checks, cleaner and dater, with stand-ins for the rest, fully offline.
 
@@ -124,6 +134,8 @@ def stand_in_index_pipeline(
         embedder=embedder or FakeEmbedder(),
         records=records or InMemorySourceRecordStore(),
         vectors=vectors or InMemoryVectorStore(),
+        failed=failed or InMemoryFailedSourceStore(),
+        retries=RetryPolicy(),
     )
 
 
@@ -172,6 +184,12 @@ def _parser() -> argparse.ArgumentParser:
     )
     index.add_argument("--source", type=Path, help="A sources JSON file.")
     _add_clock_options(index)
+    index.add_argument(
+        "--retry-dead",
+        action="store_true",
+        help="Re-queue every dead source, once whatever made them fail is fixed. They are "
+        "tried in this run, or in the next one if there is no --source.",
+    )
     index.add_argument(
         "--runs-dir",
         type=Path,
@@ -262,10 +280,22 @@ def _summary(run: Run) -> str:
     counts = run.counts
     width = max([9, *(len(status) for status in counts.statuses)])
     # Numbers right-aligned, so their digits line up.
-    digits = len(str(max([counts.loaded, counts.chunks, *counts.statuses.values()])))
+    digits = len(
+        str(
+            max(
+                [
+                    counts.loaded,
+                    counts.retried,
+                    counts.chunks,
+                    *counts.statuses.values(),
+                ]
+            )
+        )
+    )
     lines = [
         f"Index run {run.id} as of {run.as_of.isoformat()} ({run.duration_seconds:.2f}s)",
         f"  {'loaded':<{width}} {counts.loaded:>{digits}}",
+        f"  {'retried':<{width}} {counts.retried:>{digits}}",
         *(
             f"  {status:<{width}} {n:>{digits}}"
             f"{_top_domains(counts.domains.get(status, {}))}"
@@ -299,10 +329,18 @@ def _migrate(connection: postgres.Connection, vectors: QdrantVectorStore) -> int
 
 
 def _index(args: argparse.Namespace, pipeline: IndexPipeline, runs: RunStore) -> int:
-    run = pipeline.run(JsonFileLoader(args.source), as_of=_clock(args).as_of())
-    saved = _save(run, args.runs_dir)
-    runs.save(run)
-    sys.stdout.write(f"{_summary(run)}\nRun record saved to {saved}\n")
+    if args.retry_dead:
+        sys.stdout.write(f"Dead sources re-queued: {pipeline.retry_dead()}\n")
+    if args.source is not None:
+        try:
+            run = pipeline.run(JsonFileLoader(args.source), as_of=_clock(args).as_of())
+        except RunFatal as error:
+            # Its message names the cause, never a key or a source's text.
+            sys.stderr.write(f"Index run stopped: {error}\n")
+            return 1
+        saved = _save(run, args.runs_dir)
+        runs.save(run)
+        sys.stdout.write(f"{_summary(run)}\nRun record saved to {saved}\n")
     if isinstance(pipeline.records, InMemorySourceRecordStore):
         sys.stdout.write(
             "Note: in-memory stores: nothing is kept after this run, so the next "
@@ -427,8 +465,8 @@ def main(
     if generating and pipeline_for_generate is not None:
         return run_generate(pipeline_for_generate)
     migrating = not generating and args.action == "migrate"
-    if not generating and not migrating and args.source is None:
-        parser.error("brief index needs --source")
+    if not generating and not migrating and args.source is None and not args.retry_dead:
+        parser.error("brief index needs --source or --retry-dead")
     if index_pipeline is not None:
         return _index(args, index_pipeline, InMemoryRunStore())
 
@@ -447,7 +485,11 @@ def main(
         if generating:
             return run_generate(generate_pipeline(records, vectors))
         pipeline = stand_in_index_pipeline(
-            records, vectors, pick_embedder(), pick_enricher()
+            records,
+            vectors,
+            pick_embedder(),
+            pick_enricher(),
+            PostgresFailedSourceStore(connection),
         )
         return _index(args, pipeline, PostgresRunStore(connection))
 

@@ -22,6 +22,7 @@ from rag.index.dates import RuleDater
 from rag.index.enrich import FakeEnricher
 from rag.index.loaders import InMemoryLoader
 from rag.index.models import RawSource
+from rag.index.retries import InMemoryFailedSourceStore, RetryPolicy
 from rag.models import INDEXED, CheckResult, Source, VectorRecord
 from rag.stores import SourceRecordStore, VectorStore
 
@@ -31,8 +32,8 @@ OLD, NEW = "The old text of the story. " * 10, "The new text of the story. " * 1
 REJECTED = "Nothing an article would say."
 
 
-class Interrupted(Exception):
-    pass
+class Interrupted(BaseException):
+    """The process is lost, so nothing in the run can catch it as a source's failure."""
 
 
 class CutOffBeforeTheStatus:
@@ -120,6 +121,8 @@ def index(
         embedder=FakeEmbedder(dimensions=2),
         records=records,
         vectors=vectors,
+        failed=InMemoryFailedSourceStore(),
+        retries=RetryPolicy(),
     )
     page = RawSource(ref_id="a", url=URL, title="T", description="", text=text)
     return pipeline.run(InMemoryLoader([page]), as_of=as_of).counts.statuses

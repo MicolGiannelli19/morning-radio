@@ -39,9 +39,11 @@ class JsonFileLoader:
             yield _raw_source(ref_id, item)
 
 
-def _raw_source(ref_id: str, item: dict[str, Any]) -> RawSource:
+def _raw_source(ref_id: str, item: Any) -> RawSource:
+    """An entry that isn't an object loads as a source with nothing in it."""
+
     def text(field: str) -> str:
-        value = item.get(field)
+        value = item.get(field) if isinstance(item, dict) else None
         return value if isinstance(value, str) else ""
 
     return RawSource(

@@ -17,7 +17,12 @@ import pytest
 PROJECT = Path(__file__).parents[1]
 WEB = {"app", "fastapi", "starlette"}
 DATABASE_CLIENTS = {"psycopg", "qdrant_client"}
-STORE_IMPLEMENTATIONS = {"rag/postgres.py", "rag/qdrant.py", "rag/index/runs.py"}
+STORE_IMPLEMENTATIONS = {
+    "rag/postgres.py",
+    "rag/qdrant.py",
+    "rag/index/runs.py",
+    "rag/index/retries.py",
+}
 LANGCHAIN = {"langchain_core", "langchain_openai", "langsmith"}
 LANGCHAIN_IMPLEMENTATIONS = {
     "rag/openai.py",

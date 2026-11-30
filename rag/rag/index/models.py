@@ -35,15 +35,18 @@ class RawSource:
 class RunCounts:
     """What happened to the sources of one run.
 
-    `statuses` counts each loaded source once, by the status it ended with, such
-    as `rejected:unsafe_url`. `domains` splits the rejected and flagged ones by
-    site, so a site that starts failing stands out (decision 28).
+    `loaded` is what the loader gave, and `retried` is the failed sources this
+    run tried again without the loader giving them. `statuses` counts each of
+    them once, by the status it ended with, such as `rejected:unsafe_url`.
+    `domains` splits the rejected and flagged ones by site, so a site that starts
+    failing stands out (decision 28).
     `dated_by` counts the sources that reached dating, by how their date was
     found, with `undated` for those no method dated. `chunks` is how many chunks
     were embedded.
     """
 
     loaded: int = 0
+    retried: int = 0
     statuses: dict[str, int] = field(default_factory=dict)
     domains: dict[str, dict[str, int]] = field(default_factory=dict)
     dated_by: dict[str, int] = field(default_factory=dict)

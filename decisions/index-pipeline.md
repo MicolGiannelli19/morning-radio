@@ -57,7 +57,7 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 - **I6 Incremental and repeatable.** Running the same source through again changes nothing and costs nothing. Only new or changed sources are processed.
 - **I7 Once per source.** All work that doesn't depend on the user (checking, cleaning, dating, summarising, tagging, embedding, grouping) happens here, once per source. Generate never repeats it for each user.
 - **I8 Near-duplicates.** The same story published on many sites is detected and grouped, so it can't fill a briefing on its own.
-- **I9 One bad source doesn't stop the run.** A source that fails is marked with a reason, and temporary failures are retried later.
+- **I9 One bad source doesn't stop the run.** A source that fails is marked with a reason, and temporary failures are retried in later runs.
 - **I10 Swappable and tested offline.** Each component has the real implementation and a test fake. Cleaning, dating and the checks are tested against a set of real and synthetic sources with expected results.
 - **I11 Logged.** Each run records its config (models, versions) and its counts: loaded, skipped, rejected and flagged by reason and by domain, dated by each method, failed, dead, chunks, tokens, cost and time. The evaluation dashboard reads these.
 - **I12 Cost per source.** Well under one cent per source, including the LLM read. The research estimates about $0.0016.
@@ -131,7 +131,7 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 ### Checks and statuses ([ADR 0003](../docs/adr/0003-checks-package.md))
 
 24. **Checks are their own package.** Each check declares its name, the hook it runs at (`on_load`, `after_clean`, `after_date` or `after_enrich`), its cost tier, and its result (`pass`, `reject:<reason>`, `flag:<reason>`, `fail:<reason>`, or `skip:<reason>` when it can't run). Thresholds, the domain blocklist and which checks are on live in one config file. The pipeline only calls `checks.run(hook, source, as_of)` at four fixed points, so adding or changing a check never touches pipeline code.
-25. **Every source ends with exactly one status:**
+25. **Every source ends a run with exactly one status:**
 
 | Status | Meaning | What happens |
 |---|---|---|
@@ -141,6 +141,15 @@ The stores must answer three kinds of query: "chunks most similar to this text, 
 | `flagged:<reason>` | Indexed, but held back from briefings | Kept for review. Never shown to users. Its vectors are marked `flagged`, and searches leave them out |
 | `failed:<reason>` | A temporary error: timeout, rate limit, server error, malformed LLM output | Retried in later runs with growing delays |
 | `dead` | Failed 3 times | Shown on the dashboard. `brief index --retry-dead` re-queues it after a fix |
+
+- **What fails.** An error in any stage fails that source and nothing else, and so does a check that can't answer. An implementation says why by raising `StageFailure` with a reason from a fixed list, so no provider's exception types reach the pipeline. Any other error is counted as `unexpected_error` and logged with its traceback, because it is probably a bug. An error that isn't about one source still stops the run, such as a loader that can't read its file.
+- **Retries are part of each run,** after the sources the loader gave, not a separate job. The loader gives a run only what is new, so a failed source is kept, text included, and tried again whether or not it is loaded again.
+- **Failed sources have a store of their own,** `FailedSourceStore`, apart from the Source records. A failure decides nothing about the page, so the record keeps the status of the version that is indexed, while a newer version waits. A dead page can therefore still be found in its older version.
+- **An attempt that breaks while saving** can leave vectors that don't match the record. The next attempt repairs that: after a failure, a page is never skipped as unchanged. Until then, or if the source dies, it is left to reconcile (decision 6).
+- **Delays.** The second attempt waits 1 day and the third waits 2 more, measured in as-of dates. Until then nothing after cleaning runs for the source, and repeating a run on one day can't use up its attempts. The load checks still run whenever the page is loaded, as for any source.
+- **Newer versions.** A newer version of a waiting or dead page replaces the one kept, because the latest wins (decision 11), but doesn't end the wait. A load check that rejects the page takes effect at once, even if the page is dead: its link may now be unsafe.
+- **Several copies in one run.** If none is usable, one that failed stands for the page before one that was rejected, so an empty copy can't end the retries of a good one.
+- **Expiry.** A failed or dead source is removed a month after the version kept was loaded, at the start of a run. Its published date isn't known, because dating may not have run. Trying it again doesn't start the month again, and a newer version does.
 
 26. **The checks.** The reason for a rejection or a flag is the check's name, unless the table gives another:
 
@@ -189,7 +198,8 @@ The free checks come first, then the cheap ones, then the paid steps.
 6. Group           near-duplicates → cluster_id, is_primary
 7. Store           save the record with no status → upsert into Qdrant → mark the source indexed in Postgres
 
-Separate nightly jobs: expiry (as_of − 1 month), reconcile Postgres ↔ Qdrant, retry failed sources
+Separate nightly jobs: expiry (as_of − 1 month), reconcile Postgres ↔ Qdrant
+Each run ends with the failed sources that are due. They go through the same steps
 ```
 
 ## Testing

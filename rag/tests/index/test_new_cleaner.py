@@ -15,6 +15,7 @@ from rag.index.dates import RuleDater
 from rag.index.enrich import FakeEnricher
 from rag.index.loaders import InMemoryLoader
 from rag.index.models import RawSource
+from rag.index.retries import InMemoryFailedSourceStore, RetryPolicy
 from rag.stores import SourceRecordStore, VectorStore
 
 AS_OF = date(2025, 5, 6)
@@ -38,6 +39,8 @@ def index(
         embedder=FakeEmbedder(dimensions=2),
         records=records,
         vectors=vectors,
+        failed=InMemoryFailedSourceStore(),
+        retries=RetryPolicy(),
     )
     page = RawSource(ref_id="a", url=URL, title="T", description="", text=text)
     return pipeline.run(InMemoryLoader([page]), as_of=AS_OF).counts.statuses

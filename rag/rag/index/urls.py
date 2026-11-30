@@ -28,10 +28,12 @@ def normalise_url(url: str) -> str:
     """Lowercase scheme and host, no tracking parameters, no fragment, no trailing slash.
 
     The path and the remaining query keep their case and order, because servers
-    may treat them as case-sensitive. Text that can't be parsed as a URL names
-    no page, so it has no normalised form and gives an empty string.
+    may treat them as case-sensitive. Text that can't be parsed as a URL, or that
+    isn't valid Unicode, names no page, so it has no normalised form and gives an
+    empty string.
     """
     try:
+        url.encode()  # Half of a UTF-16 pair, which JSON can hold, can't be encoded.
         parts = urlsplit(url.strip())
     except ValueError:
         return ""

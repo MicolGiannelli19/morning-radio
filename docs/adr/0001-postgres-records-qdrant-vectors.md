@@ -19,6 +19,7 @@ Options considered:
 - Writes to Qdrant are idempotent upserts keyed by chunk id. A source is marked `indexed` only after its upsert succeeds. A nightly reconcile job repairs drift.
 - A nightly expiry job deletes vectors older than `as_of − 1 month` and drops the matching weekly Postgres partitions.
 - Both stores sit behind interfaces (`VectorStore`, `SourceRecordStore`) with one shared set of contract tests that every implementation must pass.
+- Postgres also keeps the failed and dead sources, each with the version to try again, in a table of their own behind `FailedSourceStore`. A failure decides nothing about the version that is indexed, so it isn't part of the Source record ([decision 25](../../decisions/index-pipeline.md#checks-and-statuses-adr-0003)).
 
 ## Consequences
 

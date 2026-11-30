@@ -1,10 +1,30 @@
-"""The OpenAI embedder (decision 22), through LangChain (ADR 0007)."""
+"""The OpenAI embedder (decision 22), through LangChain (ADR 0007).
 
-from collections.abc import Sequence
+Also how every OpenAI component reports a refused key: it stops the run (I9).
+"""
+
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 
 import httpx
+import openai
 from langchain_openai import OpenAIEmbeddings
 from pydantic import SecretStr
+
+from rag.failures import RunFatal
+
+
+@contextmanager
+def refused_key_stops_the_run() -> Iterator[None]:
+    """A key OpenAI refuses fails every call the same way, so it is `RunFatal`.
+
+    Every other error is left to fail the one source it happened on.
+    """
+    try:
+        yield
+    except (openai.AuthenticationError, openai.PermissionDeniedError) as error:
+        # Not chained: OpenAI's message quotes part of the key.
+        raise RunFatal(f"OpenAI refused the API key ({type(error).__name__})") from None
 
 
 class OpenAIEmbedder:
@@ -29,4 +49,7 @@ class OpenAIEmbedder:
         )
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
-        return self._embeddings.embed_documents(list(texts)) if texts else []
+        if not texts:
+            return []
+        with refused_key_stops_the_run():
+            return self._embeddings.embed_documents(list(texts))
