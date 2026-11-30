@@ -7,6 +7,7 @@ shows is saved from the last run with a key.
 
 from brief.cli import no_tracing
 from brief.config import settings
+from rag.generate.write import OpenAIWriter
 from rag.index.enrich import OpenAIEnricher
 from rag.openai import OpenAIEmbedder
 
@@ -28,3 +29,10 @@ def embedder() -> OpenAIEmbedder | None:
     no_tracing()
     key = settings.OPENAI_API_KEY
     return OpenAIEmbedder(api_key=key) if key else None
+
+
+def writer() -> OpenAIWriter | None:
+    """The real writer, or None without a key."""
+    no_tracing()
+    key = settings.OPENAI_API_KEY
+    return OpenAIWriter(api_key=key) if key else None

@@ -1,0 +1,27 @@
+{
+  "user": "startup-founder",
+  "draft": {
+    "sections": [
+      {
+        "interest": "Crypto",
+        "items": [
+          {
+            "text": "Bitcoin rose overnight.",
+            "why_it_matters": "",
+            "cites": [5]
+          }
+        ]
+      },
+      {
+        "interest": "Artificial intelligence",
+        "items": [
+          {
+            "text": "The UK will spend £8.2m to help girls into AI careers.",
+            "why_it_matters": "A wider pool of AI talent in the UK, in time.",
+            "cites": [5]
+          }
+        ]
+      }
+    ]
+  }
+}

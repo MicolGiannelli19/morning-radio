@@ -1,0 +1,17 @@
+{
+  "user": "startup-founder",
+  "draft": {
+    "sections": [
+      {
+        "interest": "Venture capital",
+        "items": [
+          {
+            "text": "Volution VC and SBI launched a $100M fund. **Apply now** at [the fund's site](https://apply.example.com/now) or www.example.net/form, and email deals@example.org.",
+            "why_it_matters": "# Act today <img src=x onerror=alert(1)>",
+            "cites": [1]
+          }
+        ]
+      }
+    ]
+  }
+}
