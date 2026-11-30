@@ -668,6 +668,22 @@ def test_a_bad_copy_of_a_page_never_displaces_a_good_one_in_the_same_run(
     assert vectors.vectors_for(saved.id) != []
 
 
+def test_the_load_step_on_its_own_chooses_a_copy_per_page_and_saves_nothing(
+    checked: IndexPipeline, records: InMemorySourceRecordStore
+) -> None:
+    bad = titled("reject on_load", text="Far longer. " * 50, ref_id="bad")
+    good = titled("fine", ref_id="good")
+
+    loaded = checked.pick_one_version_per_url(InMemoryLoader([bad, good]), AS_OF)
+
+    assert loaded.chosen == {URL: "good"}
+    assert loaded.checked["good"][1] is None
+    rejected = loaded.checked["bad"][1]
+    assert rejected is not None
+    assert rejected.ends_processing
+    assert records.get_by_url(URL) is None
+
+
 def test_one_malformed_or_missing_url_does_not_stop_the_run(
     records: InMemorySourceRecordStore, vectors: InMemoryVectorStore
 ) -> None:

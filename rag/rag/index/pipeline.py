@@ -50,7 +50,7 @@ ENRICH_AT_ONCE = 8
 
 
 @dataclass(frozen=True, slots=True)
-class _Loaded:
+class Loaded:
     """What the first pass over the sources leaves for the second, without their text.
 
     `checked` is what the `on_load` checks said by `ref_id`, and `chosen` is
@@ -91,7 +91,7 @@ class IndexPipeline:
         """
         started = time.perf_counter()
         counts = RunCounts()
-        loaded = self._pick_one_version_per_url(loader, as_of)
+        loaded = self.pick_one_version_per_url(loader, as_of)
         with ThreadPoolExecutor(max_workers=ENRICH_AT_ONCE) as threads:
             for group in batched(loader.load(), ENRICH_AT_ONCE, strict=False):
                 ready = [self._prepare(raw, loaded, as_of, counts) for raw in group]
@@ -126,10 +126,11 @@ class IndexPipeline:
             "vector_store": type(self.vectors).__name__,
         }
 
-    def _pick_one_version_per_url(self, loader: SourceLoader, as_of: date) -> _Loaded:
-        """Run the `on_load` checks, then choose one version of each page.
+    def pick_one_version_per_url(self, loader: SourceLoader, as_of: date) -> Loaded:
+        """Stage 1, Load: run the `on_load` checks, then choose one version of each page.
 
-        When one URL arrives more than once in a run, the version with the
+        `run` calls this as its first pass over the loader. It is public so the
+        Load step can be run, and shown, on its own. When one URL arrives more than once in a run, the version with the
         longest cleaned text wins (ADR 0002). A version that was stopped can't
         win, so a bad copy never displaces a good one, and it isn't cleaned.
         Only results, ids and lengths are kept, so this pass stays small however
@@ -145,7 +146,7 @@ class IndexPipeline:
             length = len(self.cleaner.clean(raw.text, url=source.url))
             if source.url not in best or length > best[source.url][0]:
                 best[source.url] = (length, raw.ref_id)
-        return _Loaded(
+        return Loaded(
             checked=checked, chosen={url: ref_id for url, (_, ref_id) in best.items()}
         )
 
@@ -189,7 +190,7 @@ class IndexPipeline:
         self.records.upsert(replace(source, status=status))
 
     def _prepare(
-        self, raw: RawSource, loaded: _Loaded, as_of: date, counts: RunCounts
+        self, raw: RawSource, loaded: Loaded, as_of: date, counts: RunCounts
     ) -> Source | Status:
         """Stages 1 to 3: the source to enrich, or the status that ends it here."""
         # 1. Load: the checks already ran, while choosing versions.

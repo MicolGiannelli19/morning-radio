@@ -31,6 +31,7 @@ rag/                          its own uv project, venv and image
 │   └── config.py             Settings, from the env and the repo-root .env
 ├── notebooks/index/          one notebook per Index step, with pictures
 │   ├── figures.py            draws the pictures
+│   ├── show.py               shows a scenario's input and output as Markdown
 │   └── mock_data/            the made-up source files the notebooks read
 ├── tests/                    mirrors the packages; fixtures/ holds the fixture sources
 └── pyproject.toml            dependencies (uv), ruff, mypy, pytest and coverage settings
@@ -51,7 +52,7 @@ rag/                          its own uv project, venv and image
 - **One `Settings` object** (`brief/config.py`) reads the environment. The tests read their own variables, in `tests/conftest.py`. Secrets such as `OPENAI_API_KEY` come only from the environment or the git-ignored `.env`.
 - **Notebooks change with the code.** A change to a pipeline step updates its notebook in the same commit. `pytest` fails on stale outputs, but these are checked by hand:
   - the text, headings and links still describe the step
-  - source files come from `mock_data/`, never from `tests/fixtures/` or the sample, so a notebook and a test can change without each other. Everything in it is made up
+  - source files come from `mock_data/`, never read from `tests/fixtures/` or `sample-data/`, so a notebook, a test and the sample can change without each other. A scenario is a cut-down copy of a real source from the sample, under its own `ref_id`, wherever the sample has the case. A case the sample lacks is made up, and its section says so
   - the **Today** notes and the stand-ins named in `overview.ipynb` match what is built: replacing a stand-in removes its note
   - the pictures still show what the step does (`figures.py`)
   - a new step or check hook has a notebook or section, and is listed in `overview.ipynb`, in `figures.py` (`STEPS`, `CHECKED`) and in [ingestion.md](ingestion.md)

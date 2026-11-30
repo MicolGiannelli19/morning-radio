@@ -74,6 +74,7 @@ What I did, in order, and why. The detail is in the linked documents. I had neve
 ## 10. Pipeline notebooks
 
 - One notebook per Index step, each with pictures made by running the real code on made-up sources ([overview.ipynb](../rag/notebooks/index/overview.ipynb)). Stand-ins are labelled.
+- Then each step got scenarios: a small source file in, through the real pipeline, what came out shown and asserted against what the run saved. They're cut-down copies of real sample sources wherever the sample has the case, so the notebooks show real pages, and made-up files are labelled as such.
 - `pytest` runs them and compares the saved values, so they can't drift from the code. Pictures aren't compared, because their pixels differ between machines.
 - Updating the text and the stand-in labels with the code is a written rule ([rag.md](../docs/rag/rag.md#rules)), because a test can't check them. `rag/CLAUDE.md` points agents working in that folder to it.
 
