@@ -32,6 +32,7 @@ rag/                          its own uv project, venv and image
 ├── notebooks/index/          one notebook per Index step, with pictures
 │   ├── figures.py            draws the pictures
 │   ├── show.py               shows a scenario's input and output as Markdown
+│   ├── live.py               the real models, for the cells tagged `live` (paid)
 │   └── mock_data/            the made-up source files the notebooks read
 ├── tests/                    mirrors the packages; fixtures/ holds the fixture sources
 └── pyproject.toml            dependencies (uv), ruff, mypy, pytest and coverage settings
@@ -54,6 +55,7 @@ rag/                          its own uv project, venv and image
   - the text, headings and links still describe the step
   - source files come from `mock_data/`, never read from `tests/fixtures/` or `sample-data/`, so a notebook, a test and the sample can change without each other. A scenario is a cut-down copy of a real source from the sample, under its own `ref_id`, wherever the sample has the case. A case the sample lacks is made up, and its section says so
   - the **Today** notes and the stand-ins named in `overview.ipynb` match what is built: replacing a stand-in removes its note
+  - a cell that calls a real model, for the demo, is tagged `live`, gets its model from `notebooks/index/live.py`, and shows `live.NO_KEY` without a key. `pytest` leaves `live` cells out, so the tests stay offline and free, and their saved outputs are from the last run with a key
   - the pictures still show what the step does (`figures.py`)
   - a new step or check hook has a notebook or section, and is listed in `overview.ipynb`, in `figures.py` (`STEPS`, `CHECKED`) and in [ingestion.md](ingestion.md)
 
@@ -92,6 +94,8 @@ To see each step in pictures, start from [overview.ipynb](../../rag/notebooks/in
 ```bash
 uv run jupyter execute --inplace notebooks/*/*.ipynb
 ```
+
+With `OPENAI_API_KEY` set, this also runs the `live` cells at the end of `4_enrich.ipynb` and `5b_embed.ipynb`, which call the real models and are paid for (a few cents). Without it, those cells save `live.NO_KEY` over their last real outputs, so refresh them with the key, or leave them out of the commit.
 
 ## Testing
 

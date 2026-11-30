@@ -70,7 +70,7 @@ FAKE_MIN_SCORE = -1.0
 """Every chunk: the stand-in's vectors carry no meaning."""
 
 
-def _no_tracing() -> None:
+def no_tracing() -> None:
     """Keep prompts and profiles out of LangSmith, whatever the environment says (ADR 0007)."""
     for prefix in ("LANGSMITH", "LANGCHAIN"):
         for name in ("TRACING", "TRACING_V2"):
@@ -328,7 +328,7 @@ def main(
     index_pipeline: IndexPipeline | None = None,
     pipeline_for_generate: GeneratePipeline | None = None,
 ) -> int:
-    _no_tracing()
+    no_tracing()
     parser = _parser()
     args = parser.parse_args(argv)
     generating = args.command == "generate"
