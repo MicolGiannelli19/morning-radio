@@ -51,7 +51,7 @@ ENRICH_AT_ONCE = 8
 
 
 @dataclass(frozen=True, slots=True)
-class _Loaded:
+class Loaded:
     """What the first pass over the sources leaves for the second, without their text.
 
     `checked` is what the `on_load` checks said by `ref_id`, and `chosen` is
@@ -135,7 +135,7 @@ class IndexPipeline:
     ) -> None:
         """Both passes over the sources, logging progress about every tenth of them."""
         with steps.timed("load"):
-            loaded = self._pick_one_version_per_url(loader, as_of)
+            loaded = self.pick_one_version_per_url(loader, as_of)
         total = len(loaded.checked)
         steps.add("load", taken=total, passed=len(loaded.chosen))
         started = time.perf_counter()
@@ -182,8 +182,11 @@ class IndexPipeline:
             "vector_store": type(self.vectors).__name__,
         }
 
-    def _pick_one_version_per_url(self, loader: SourceLoader, as_of: date) -> _Loaded:
-        """Run the `on_load` checks, then choose one version of each page.
+    def pick_one_version_per_url(self, loader: SourceLoader, as_of: date) -> Loaded:
+        """Stage 1, Load: run the `on_load` checks, then choose one version of each page.
+
+        `run` calls this as its first pass over the loader. It is public so the
+        Load step can be run, and shown, on its own.
 
         When one URL arrives more than once in a run, the version with the
         longest cleaned text wins (ADR 0002). A version that was stopped can't
@@ -201,7 +204,7 @@ class IndexPipeline:
             length = len(self.cleaner.clean(raw.text, url=source.url))
             if source.url not in best or length > best[source.url][0]:
                 best[source.url] = (length, raw.ref_id)
-        return _Loaded(
+        return Loaded(
             checked=checked, chosen={url: ref_id for url, (_, ref_id) in best.items()}
         )
 
@@ -247,7 +250,7 @@ class IndexPipeline:
     def _prepare(
         self,
         raw: RawSource,
-        loaded: _Loaded,
+        loaded: Loaded,
         as_of: date,
         counts: RunCounts,
         steps: StepTallies,

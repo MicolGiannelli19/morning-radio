@@ -1,0 +1,40 @@
+{
+  "reference_by_id": {
+    "k1": {
+      "source_type": "web_results",
+      "url": "https://news.example.com/local/bus-plan",
+      "title": "Council approves bus plan",
+      "description": "",
+      "text": "# Council approves bus plan\n\nPosted on the second of May, 2025, by the city desk.\n\nThe council approved the plan on Monday evening, after a long debate about how to pay for it and who would run it.\n\nIt will link the hospital, the university and the new housing estates to the east of the city, which have no direct service today.\n\nThe council will review the plan after a year to see how many people use it, and change it if it needs to.\n\nPeople who live nearby were asked what they thought of it, and most of them said they would use it every week.",
+      "llm_says": {
+        "summary": "The council approved a plan for new links to the hospital and the university.",
+        "published_at": "2025-05-02",
+        "date_quote": "Posted on the second of May, 2025"
+      }
+    },
+    "k2": {
+      "source_type": "web_results",
+      "url": "https://news.example.com/local/tram-plan",
+      "title": "Council approves tram plan",
+      "description": "",
+      "text": "# Council approves tram plan\n\nThe council approved the plan on Monday evening, after a long debate about how to pay for it and who would run it.\n\nIt will link the hospital, the university and the new housing estates to the east of the city, which have no direct service today.\n\nThe council will review the plan after a year to see how many people use it, and change it if it needs to.\n\nPeople who live nearby were asked what they thought of it, and most of them said they would use it every week.",
+      "llm_says": {
+        "summary": "The council approved a plan for new links to the hospital and the university.",
+        "published_at": "2025-05-02",
+        "date_quote": "Published on 2 May 2025"
+      }
+    },
+    "k3": {
+      "source_type": "web_results",
+      "url": "https://news.example.com/local/ferry-plan",
+      "title": "Council approves ferry plan",
+      "description": "",
+      "text": "# Council approves ferry plan\n\nPosted on the ninth of May, 2025, by the city desk.\n\nThe council approved the plan on Monday evening, after a long debate about how to pay for it and who would run it.\n\nIt will link the hospital, the university and the new housing estates to the east of the city, which have no direct service today.\n\nThe council will review the plan after a year to see how many people use it, and change it if it needs to.\n\nPeople who live nearby were asked what they thought of it, and most of them said they would use it every week.",
+      "llm_says": {
+        "summary": "The council approved a plan for new links to the hospital and the university.",
+        "published_at": "2025-05-09",
+        "date_quote": "Posted on the ninth of May, 2025"
+      }
+    }
+  }
+}

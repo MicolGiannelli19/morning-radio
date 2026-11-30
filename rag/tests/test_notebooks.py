@@ -1,4 +1,8 @@
-"""The notebooks run, and the outputs saved in them are what the code gives now."""
+"""The notebooks run, and the outputs saved in them are what the code gives now.
+
+Cells tagged `live` call the real models, which are paid for and don't answer the same
+way twice, so they are left out: the tests stay offline and free.
+"""
 
 from copy import deepcopy
 from pathlib import Path
@@ -32,13 +36,22 @@ def outputs(notebook: nbformat.NotebookNode) -> list[Any]:
     ]
 
 
+def offline(notebook: nbformat.NotebookNode) -> nbformat.NotebookNode:
+    """The notebook without its `live` cells."""
+    kept = deepcopy(notebook)
+    kept.cells = [
+        cell for cell in kept.cells if "live" not in cell.metadata.get("tags", [])
+    ]
+    return kept
+
+
 def test_there_are_notebooks_to_check() -> None:
     assert NOTEBOOKS
 
 
 @pytest.mark.parametrize("path", NOTEBOOKS, ids=lambda path: path.name)
 def test_a_notebook_shows_what_its_code_gives(path: Path) -> None:
-    saved = nbformat.read(path, as_version=4)  # type: ignore[no-untyped-call]
+    saved = offline(nbformat.read(path, as_version=4))  # type: ignore[no-untyped-call]
     fresh = deepcopy(saved)
 
     NotebookClient(

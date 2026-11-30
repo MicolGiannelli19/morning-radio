@@ -112,7 +112,7 @@ class OpenAIWriter:
         self, profile: Profile, sources: Sequence[RetrievedSource], *, as_of: date
     ) -> Draft:
         written = self._llm.invoke(
-            [("system", PROMPT), ("human", _material(profile, sources, as_of))]
+            [("system", PROMPT), ("human", material(profile, sources, as_of))]
         )
         assert isinstance(written, _Briefing)
         return Draft(
@@ -133,7 +133,8 @@ class OpenAIWriter:
         )
 
 
-def _material(profile: Profile, sources: Sequence[RetrievedSource], as_of: date) -> str:
+def material(profile: Profile, sources: Sequence[RetrievedSource], as_of: date) -> str:
+    """What the writer reads: the profile and the sources, numbered from 1, as JSON."""
     return json.dumps(
         {
             "today": as_of.isoformat(),

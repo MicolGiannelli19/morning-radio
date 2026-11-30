@@ -11,7 +11,7 @@ import pytest
 from pydantic import SecretStr
 
 from rag.generate.models import Draft, DraftItem, DraftSection
-from rag.generate.write import FakeWriter, OpenAIWriter, Writer
+from rag.generate.write import FakeWriter, OpenAIWriter, Writer, material
 from tests.generate.made_up import AS_OF, PROFILE, retrieved
 from tests.made_up_openai import answer, said
 
@@ -110,11 +110,13 @@ def test_openai_is_shown_the_profile_and_the_sources_it_may_cite() -> None:
 
     openai_writer(handle).write(PROFILE, SOURCES, as_of=AS_OF)
 
-    material = json.loads(shown[0])
-    assert material["today"] == "2025-05-06"
-    assert material["position"] == "Analyst"
-    assert material["interests"] == [TELEMEDICINE, PRICING]
-    assert material["sources"][1] == {
+    # What `material` gives, which the notebooks show, is what is sent.
+    assert shown == [material(PROFILE, SOURCES, AS_OF)]
+    sent = json.loads(shown[0])
+    assert sent["today"] == "2025-05-06"
+    assert sent["position"] == "Analyst"
+    assert sent["interests"] == [TELEMEDICINE, PRICING]
+    assert sent["sources"][1] == {
         "number": 2,
         "title": "Title b",
         "site": "example.com",
