@@ -89,6 +89,24 @@ Briefings are plain files, whether `brief generate` writes them or you do. Users
 | `the stores aren't set up` | Run `make migrate` |
 | Vite says the Node.js version is unsupported | Upgrade Node.js to 20.19+ or 22.12+ |
 
+## Logs
+
+`brief` logs its progress to stderr, apart from the results it prints to stdout. Each line starts with the time (`HH:MM:SS`), and the level is shown only for a warning or an error. Libraries only log warnings and errors.
+
+| Command | What is logged |
+| --- | --- |
+| `brief index` | The run's start, a progress line about every 10% of the sources (so a big run logs the same few lines), a table of the sources in and out and the time taken for each step (load, clean, date, enrich, embed, store), and the run's end. A run that stops says at which source and with which type of error |
+| `brief generate` | The run's start and end, each user's start and end, and for retrieve, write and render what went in, what came out and the time taken |
+
+```text
+07:24:39 Index progress  218 of 218 sources (100%), 191 indexed, 1.4s so far
+07:24:39 Index steps           in  out   time
+07:24:39 Index steps  load    218  214  1.11s
+07:24:39 Index steps  clean   214  213  1.33s
+```
+
+Logs show the first 8 characters of the run id, and the Run record has it in full. `enrich` counts the sources that also passed the checks after it, and `load` is timed over the whole first pass, which also cleans each source to choose one version per URL. Logs hold no profile, prompt or briefing text. They aren't saved: to keep them, add `2> run.log` to the command.
+
 ## Tests
 
 ```bash

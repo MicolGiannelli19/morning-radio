@@ -72,6 +72,8 @@ The Qdrant dashboard's point count goes up too. Day 3's sources are all new: pag
 
 There are two pipelines. **Index** runs once over the sources: load → clean → date → enrich → chunk and embed → group → store. **Generate** runs once per person: retrieve → write → render.
 
+While they run, each step logs its counts and time ([Logs](docs/development.md#logs)).
+
 | Output | What it holds | Where to see it, after `make demo` |
 | --- | --- | --- |
 | **Run summary** | How many sources were loaded, indexed and rejected, why, and how they were dated | Printed by `make demo`, and kept in `demo-data/runs/` |

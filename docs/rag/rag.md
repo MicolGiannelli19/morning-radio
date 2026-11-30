@@ -22,12 +22,14 @@ rag/                          its own uv project, venv and image
 │       ├── pipeline.py       IndexPipeline: the stage order and each source's status
 │       ├── models.py         RawSource, Run, RunCounts (Index only)
 │       ├── runs.py           RunStore: in memory and in Postgres
+│       ├── progress.py       each step's counts and time, and when progress is due, for the run's logs
 │       ├── loaders.py  clean.py  dates.py  enrich.py  chunk.py  urls.py
 │       └── checks/           source checks (ADR 0003) and their settings, checks.toml
 ├── brief/                    the `brief` command: picks components, runs a pipeline, saves results
 │   ├── cli.py                `brief index`, `brief index migrate` and `brief generate`
 │   ├── app_db.py             reads profiles and saves briefings, in the files `backend` reads
 │   ├── clock.py              what "today" is for a run: real, fixed, offset or the demo clock
+│   ├── logs.py               how progress is shown on stderr: the time, then the message
 │   └── config.py             Settings, from the env and the repo-root .env
 ├── notebooks/index/          one notebook per Index step, with pictures
 │   ├── figures.py            draws the pictures

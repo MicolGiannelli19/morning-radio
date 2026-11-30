@@ -17,6 +17,7 @@ import json
 import logging
 import os
 import sys
+import time
 import traceback
 from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
@@ -32,6 +33,7 @@ from brief.clock import (
     one_month_before,
 )
 from brief.config import settings
+from brief.logs import show_logs
 from rag import postgres
 from rag.embed import Embedder, FakeEmbedder
 from rag.generate import GeneratePipeline
@@ -237,14 +239,17 @@ def _top_domains(domains: dict[str, int]) -> str:
 def _summary(run: Run) -> str:
     counts = run.counts
     width = max([9, *(len(status) for status in counts.statuses)])
+    # Numbers right-aligned, so their digits line up.
+    digits = len(str(max([counts.loaded, counts.chunks, *counts.statuses.values()])))
     lines = [
         f"Index run {run.id} as of {run.as_of.isoformat()} ({run.duration_seconds:.2f}s)",
-        f"  {'loaded':<{width}} {counts.loaded}",
+        f"  {'loaded':<{width}} {counts.loaded:>{digits}}",
         *(
-            f"  {status:<{width}} {n}{_top_domains(counts.domains.get(status, {}))}"
+            f"  {status:<{width}} {n:>{digits}}"
+            f"{_top_domains(counts.domains.get(status, {}))}"
             for status, n in sorted(counts.statuses.items())
         ),
-        f"  {'chunks':<{width}} {counts.chunks}",
+        f"  {'chunks':<{width}} {counts.chunks:>{digits}}",
     ]
     if counts.dated_by:
         # Each method in turn, then the sources no method could date.
@@ -300,7 +305,11 @@ def _generate(args: argparse.Namespace, pipeline: GeneratePipeline) -> int:
             "Note: OPENAI_API_KEY is not set, so these are stand-in briefings.\n"
         )
     written = failed = 0
+    started = time.perf_counter()
+    log.info("Generate run started, as of %s", as_of)
     for user in users:
+        user_started = time.perf_counter()
+        log.info("Briefing for user %s started", user.id)
         try:
             briefing = pipeline.run(
                 user.profile, window_start=one_month_before(as_of), as_of=as_of
@@ -317,7 +326,18 @@ def _generate(args: argparse.Namespace, pipeline: GeneratePipeline) -> int:
             failed += 1
             continue
         written += 1
+        log.info(
+            "Briefing for user %s finished in %.2fs",
+            user.id,
+            time.perf_counter() - user_started,
+        )
         sys.stdout.write(f"{saved}: {len(briefing.citations)} sources cited\n")
+    log.info(
+        "Generate run finished: %d users in, %d briefings out, %.2fs",
+        written + failed,
+        written,
+        time.perf_counter() - started,
+    )
     sys.stdout.write(f"Briefings as of {as_of}: {written} written, {failed} failed\n")
     return 0 if written and not failed else 1
 
@@ -328,6 +348,7 @@ def main(
     index_pipeline: IndexPipeline | None = None,
     pipeline_for_generate: GeneratePipeline | None = None,
 ) -> int:
+    show_logs()
     _no_tracing()
     parser = _parser()
     args = parser.parse_args(argv)

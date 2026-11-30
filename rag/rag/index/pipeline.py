@@ -31,6 +31,7 @@ from rag.index.dates import Dater
 from rag.index.enrich import Enricher, accepted_date
 from rag.index.loaders import SourceLoader
 from rag.index.models import RawSource, Run, RunCounts
+from rag.index.progress import ProgressReports, StepTallies
 from rag.index.urls import domain_of, normalise_url, source_id_for
 from rag.models import (
     INDEXED,
@@ -90,23 +91,78 @@ class IndexPipeline:
         version per URL, then to index the chosen versions.
         """
         started = time.perf_counter()
+        run_id = str(uuid.uuid4())
         counts = RunCounts()
-        loaded = self._pick_one_version_per_url(loader, as_of)
-        with ThreadPoolExecutor(max_workers=ENRICH_AT_ONCE) as threads:
-            for group in batched(loader.load(), ENRICH_AT_ONCE, strict=False):
-                ready = [self._prepare(raw, loaded, as_of, counts) for raw in group]
-                enriched = threads.map(partial(self._enrich, as_of=as_of), ready)
-                for raw, source in zip(group, enriched, strict=True):
-                    counts.loaded += 1
-                    status = self._finish(source, as_of, counts)
-                    counts.count_status(status, domain=domain_of(raw.url))
+        steps = StepTallies("load", "clean", "date", "enrich", "embed", "store")
+        short_id = run_id[:8]  # Enough to tell runs apart. The Run record has it whole.
+        log.info("Index run %s started, as of %s", short_id, as_of)
+        try:
+            self._index(loader, as_of, counts, steps)
+        except BaseException as error:
+            # Not its message, which may quote a source or a request.
+            log.error(
+                "Index run %s stopped at source %d after %.2fs: %s",
+                short_id,
+                counts.loaded,
+                time.perf_counter() - started,
+                type(error).__name__,
+            )
+            raise
+        duration = time.perf_counter() - started
+        for line in steps.table():
+            log.info("Index steps  %s", line)
+        log.info(
+            "Index run %s finished: %d sources in, %d indexed, %.2fs",
+            short_id,
+            counts.loaded,
+            counts.statuses.get(str(INDEXED), 0),
+            duration,
+        )
         return Run(
-            id=str(uuid.uuid4()),
+            id=run_id,
             as_of=as_of,
             config=self._config(loader),
             counts=counts,
-            duration_seconds=time.perf_counter() - started,
+            duration_seconds=duration,
         )
+
+    def _index(
+        self,
+        loader: SourceLoader,
+        as_of: date,
+        counts: RunCounts,
+        steps: StepTallies,
+    ) -> None:
+        """Both passes over the sources, logging progress about every tenth of them."""
+        with steps.timed("load"):
+            loaded = self._pick_one_version_per_url(loader, as_of)
+        total = len(loaded.checked)
+        steps.add("load", taken=total, passed=len(loaded.chosen))
+        started = time.perf_counter()
+        reports = ProgressReports(total)
+        with ThreadPoolExecutor(max_workers=ENRICH_AT_ONCE) as threads:
+            for group in batched(loader.load(), ENRICH_AT_ONCE, strict=False):
+                ready = [
+                    self._prepare(raw, loaded, as_of, counts, steps) for raw in group
+                ]
+                with steps.timed("enrich"):
+                    enriched = list(
+                        threads.map(partial(self._enrich, as_of=as_of), ready)
+                    )
+                for raw, source in zip(group, enriched, strict=True):
+                    counts.loaded += 1
+                    status = self._finish(source, as_of, counts, steps)
+                    counts.count_status(status, domain=domain_of(raw.url))
+                if reports.due(counts.loaded):
+                    log.info(
+                        "Index progress  %*d of %d sources (%3d%%), %d indexed, %.1fs so far",
+                        len(str(total)),
+                        counts.loaded,
+                        total,
+                        100 * counts.loaded // max(total, 1),
+                        counts.statuses.get(str(INDEXED), 0),
+                        time.perf_counter() - started,
+                    )
 
     def _config(self, loader: SourceLoader) -> dict[str, str]:
         """Which component and version did each step, so runs can be compared."""
@@ -189,7 +245,12 @@ class IndexPipeline:
         self.records.upsert(replace(source, status=status))
 
     def _prepare(
-        self, raw: RawSource, loaded: _Loaded, as_of: date, counts: RunCounts
+        self,
+        raw: RawSource,
+        loaded: _Loaded,
+        as_of: date,
+        counts: RunCounts,
+        steps: StepTallies,
     ) -> Source | Status:
         """Stages 1 to 3: the source to enrich, or the status that ends it here."""
         # 1. Load: the checks already ran, while choosing versions.
@@ -209,6 +270,22 @@ class IndexPipeline:
             return SKIPPED  # A longer version of this page is in the same run.
 
         # 2. Clean
+        with steps.timed("clean"):
+            source, stopped = self._clean(source, raw, as_of)
+        steps.count("clean", passed=stopped is None)
+        if stopped:
+            return stopped
+
+        # 3. Date by rules. A source they can't date carries on, for the LLM to try.
+        with steps.timed("date"):
+            source, stopped = self._date(source, raw, as_of, counts)
+        steps.count("date", passed=stopped is None)
+        return stopped or source
+
+    def _clean(
+        self, source: Source, raw: RawSource, as_of: date
+    ) -> tuple[Source, Status | None]:
+        """The cleaned source, and the status that ends it here, or None."""
         cleaned = self.cleaner.clean(raw.text, url=source.url)
         source = replace(
             source,
@@ -220,13 +297,20 @@ class IndexPipeline:
         if stored is not None and self._comparable_hash(stored) != source.content_hash:
             log.info("%s changed: hash %s replaced", source.url, stored.content_hash)
         elif stored is not None and stored.status is not None:
-            return SKIPPED  # Unchanged since the last run, so nothing is paid for.
+            # Unchanged since the last run, so nothing is paid for.
+            return source, SKIPPED
         source = self.checks.run("after_clean", source, as_of=as_of)
         if stopped := _stopped(source):
-            return self._stop(source, stopped)
+            return source, self._stop(source, stopped)
+        return source, None
 
-        # 3. Date by rules. A source they can't date carries on, for the LLM to try.
-        finding = self.dater.find_date(raw, cleaned_text=cleaned, as_of=as_of)
+    def _date(
+        self, source: Source, raw: RawSource, as_of: date, counts: RunCounts
+    ) -> tuple[Source, Status | None]:
+        """The dated source, and the status that ends it here, or None."""
+        finding = self.dater.find_date(
+            raw, cleaned_text=source.cleaned_text, as_of=as_of
+        )
         if finding is not None:
             source = replace(
                 source, published_at=finding.published_at, date_method=finding.method
@@ -234,9 +318,8 @@ class IndexPipeline:
         source = self.checks.run("after_date", source, as_of=as_of)
         if stopped := _stopped(source):
             counts.count_date_method(source.date_method)
-            return self._stop(source, stopped)
-
-        return source
+            return source, self._stop(source, stopped)
+        return source, None
 
     def _enrich(self, source: Source | Status, as_of: date) -> Source | Status:
         """Stage 4, the slow paid call. It runs in a thread, so it uses no store.
@@ -273,24 +356,33 @@ class IndexPipeline:
         )
 
     def _finish(
-        self, source: Source | Status, as_of: date, counts: RunCounts
+        self,
+        source: Source | Status,
+        as_of: date,
+        counts: RunCounts,
+        steps: StepTallies,
     ) -> Status:
         """The checks after Enrich, then stages 5 to 7."""
         if isinstance(source, Status):
             return source
         counts.count_date_method(source.date_method)
         if stopped := _stopped(source):
+            steps.count("enrich", passed=False)
             return self._stop(source, stopped)
         source = self.checks.run("after_enrich", source, as_of=as_of)
-        if stopped := _stopped(source):
+        stopped = _stopped(source)
+        steps.count("enrich", passed=stopped is None)
+        if stopped:
             return self._stop(source, stopped)
 
         # 5. Chunk + embed: the chunks, plus one title-and-summary text for grouping.
-        chunks = self.chunker.chunk(source.cleaned_text)
-        title_and_summary = f"{source.title}\n\n{source.summary}"
-        *chunk_vectors, source_vector = self.embedder.embed(
-            [*chunks, title_and_summary]
-        )
+        with steps.timed("embed"):
+            chunks = self.chunker.chunk(source.cleaned_text)
+            title_and_summary = f"{source.title}\n\n{source.summary}"
+            *chunk_vectors, source_vector = self.embedder.embed(
+                [*chunks, title_and_summary]
+            )
+        steps.count("embed", passed=True)
         source = replace(source, embedding_model=self.embedder.model)
         counts.chunks += len(chunks)
 
@@ -299,19 +391,23 @@ class IndexPipeline:
 
         # 7. Store. Only a flag can have set the status by now: held back, but still indexed.
         final = source.status or INDEXED
-        self._save(
-            source,
-            [
-                *(
-                    _vector_record(source, "chunk", i, text, vector)
-                    for i, (text, vector) in enumerate(
-                        zip(chunks, chunk_vectors, strict=True)
-                    )
-                ),
-                _vector_record(source, "source", 0, title_and_summary, source_vector),
-            ],
-            final,
-        )
+        with steps.timed("store"):
+            self._save(
+                source,
+                [
+                    *(
+                        _vector_record(source, "chunk", i, text, vector)
+                        for i, (text, vector) in enumerate(
+                            zip(chunks, chunk_vectors, strict=True)
+                        )
+                    ),
+                    _vector_record(
+                        source, "source", 0, title_and_summary, source_vector
+                    ),
+                ],
+                final,
+            )
+        steps.count("store", passed=True)
         return final
 
 

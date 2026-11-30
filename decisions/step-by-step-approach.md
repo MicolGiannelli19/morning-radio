@@ -169,6 +169,12 @@ What I did, in order, and why. The detail is in the linked documents. I had neve
 - In production the same step reads a day's files from a bucket or a staging table through another `SourceLoader`. Not built yet.
 - Grilled the next step with Claude Code: 51 real pages from about 7 May 2025, from business, tech, health, football and research sources (the first try, general news, was mostly politics and was replaced), made once into a file in the sample's format and indexed as day 3 with the same `make demo-index`. No scraper in the repo yet. All the source files are committed, so the demo runs from a clone ([fresh-sources-plan.md](fresh-sources-plan.md)).
 
+## 21. Run and step logs
+
+- While running the demo I couldn't tell where a run was. Added INFO logs: each run's start and end, progress per batch, and each step's counts in and out and time.
+- Counts and times only, never a profile or any text. Logs aren't saved or structured yet, and there are no metrics or alerts.
+- The first version logged a line per batch of 8, so a real day would print thousands. It now logs about every 10%, puts the step counts in one aligned table, and drops the log level and most of the run id from each line.
+
 ## Next
 
 - The rest of enrichment. Then grouping, the checks after Clean and Enrich, retries (MIC-35) and the nightly jobs.
