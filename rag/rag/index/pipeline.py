@@ -31,7 +31,7 @@ from rag.index.dates import Dater
 from rag.index.enrich import Enricher, accepted_date
 from rag.index.loaders import SourceLoader
 from rag.index.models import RawSource, Run, RunCounts
-from rag.index.progress import StepTallies
+from rag.index.progress import ProgressReports, StepTallies
 from rag.index.urls import domain_of, normalise_url, source_id_for
 from rag.models import (
     INDEXED,
@@ -93,26 +93,27 @@ class IndexPipeline:
         started = time.perf_counter()
         run_id = str(uuid.uuid4())
         counts = RunCounts()
-        steps = StepTallies("clean", "date", "enrich", "embed", "store")
-        log.info("Index run %s started, as of %s", run_id, as_of)
+        steps = StepTallies("load", "clean", "date", "enrich", "embed", "store")
+        short_id = run_id[:8]  # Enough to tell runs apart. The Run record has it whole.
+        log.info("Index run %s started, as of %s", short_id, as_of)
         try:
             self._index(loader, as_of, counts, steps)
         except BaseException as error:
             # Not its message, which may quote a source or a request.
             log.error(
                 "Index run %s stopped at source %d after %.2fs: %s",
-                run_id,
+                short_id,
                 counts.loaded,
                 time.perf_counter() - started,
                 type(error).__name__,
             )
             raise
         duration = time.perf_counter() - started
-        for line in steps.lines():
-            log.info("Index step %s", line)
+        for line in steps.table():
+            log.info("Index steps  %s", line)
         log.info(
             "Index run %s finished: %d sources in, %d indexed, %.2fs",
-            run_id,
+            short_id,
             counts.loaded,
             counts.statuses.get(str(INDEXED), 0),
             duration,
@@ -132,19 +133,15 @@ class IndexPipeline:
         counts: RunCounts,
         steps: StepTallies,
     ) -> None:
-        """Both passes over the sources, logging each batch as it is done."""
-        started = time.perf_counter()
-        loaded = self._pick_one_version_per_url(loader, as_of)
+        """Both passes over the sources, logging progress about every tenth of them."""
+        with steps.timed("load"):
+            loaded = self._pick_one_version_per_url(loader, as_of)
         total = len(loaded.checked)
-        log.info(
-            "Index step load: %d in, %d out, %.2fs",
-            total,
-            len(loaded.chosen),
-            time.perf_counter() - started,
-        )
+        steps.add("load", taken=total, passed=len(loaded.chosen))
+        started = time.perf_counter()
+        reports = ProgressReports(total)
         with ThreadPoolExecutor(max_workers=ENRICH_AT_ONCE) as threads:
             for group in batched(loader.load(), ENRICH_AT_ONCE, strict=False):
-                batch_started = time.perf_counter()
                 ready = [
                     self._prepare(raw, loaded, as_of, counts, steps) for raw in group
                 ]
@@ -156,13 +153,16 @@ class IndexPipeline:
                     counts.loaded += 1
                     status = self._finish(source, as_of, counts, steps)
                     counts.count_status(status, domain=domain_of(raw.url))
-                log.info(
-                    "Index progress: %d of %d sources, %d indexed, batch took %.2fs",
-                    counts.loaded,
-                    total,
-                    counts.statuses.get(str(INDEXED), 0),
-                    time.perf_counter() - batch_started,
-                )
+                if reports.due(counts.loaded):
+                    log.info(
+                        "Index progress  %*d of %d sources (%3d%%), %d indexed, %.1fs so far",
+                        len(str(total)),
+                        counts.loaded,
+                        total,
+                        100 * counts.loaded // max(total, 1),
+                        counts.statuses.get(str(INDEXED), 0),
+                        time.perf_counter() - started,
+                    )
 
     def _config(self, loader: SourceLoader) -> dict[str, str]:
         """Which component and version did each step, so runs can be compared."""

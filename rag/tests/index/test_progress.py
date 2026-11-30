@@ -1,17 +1,17 @@
 import pytest
 
-from rag.index.progress import StepTallies
+from rag.index.progress import ProgressReports, StepTallies
 
 
-def test_each_step_says_what_went_in_and_what_came_out_in_the_order_given() -> None:
-    steps = StepTallies("clean", "date")
+def test_the_table_lines_up_each_step_in_the_order_given() -> None:
+    steps = StepTallies("load", "date")
     steps.count("date", passed=True)
-    steps.count("clean", passed=True)
-    steps.count("clean", passed=False)
+    steps.add("load", taken=1200, passed=1150)
 
-    assert list(steps.lines()) == [
-        "clean: 2 in, 1 out, 0.00s",
-        "date: 1 in, 1 out, 0.00s",
+    assert list(steps.table()) == [
+        "        in   out   time",
+        "load  1200  1150  0.00s",
+        "date     1     1  0.00s",
     ]
 
 
@@ -27,4 +27,21 @@ def test_time_adds_up_over_blocks_and_counts_one_that_raises(
     with pytest.raises(RuntimeError), steps.timed("embed"):
         raise RuntimeError
 
-    assert list(steps.lines()) == ["embed: 0 in, 0 out, 3.50s"]
+    assert list(steps.table())[1] == "embed    0    0  3.50s"
+
+
+@pytest.mark.parametrize(
+    ("total", "done", "reported"),
+    [
+        (100, [*range(8, 97, 8), 100], [16, 24, 32, 40, 56, 64, 72, 80, 96, 100]),
+        (100_000, range(8, 100_001, 8), [n * 10_000 for n in range(1, 11)]),
+        (3, [3], [3]),  # Smaller than a tenth: only the end.
+        (0, [], []),
+    ],
+)
+def test_progress_is_due_about_once_per_tenth_and_at_the_end(
+    total: int, done: list[int] | range, reported: list[int]
+) -> None:
+    reports = ProgressReports(total)
+
+    assert [n for n in done if reports.due(n)] == reported

@@ -1,4 +1,5 @@
 import logging
+import re
 import threading
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
@@ -977,12 +978,13 @@ def test_a_run_logs_its_start_its_progress_each_step_and_its_end(
         run = pipeline.run(JsonFileLoader(FIXTURE), as_of=date(2025, 5, 6))
 
     logged = caplog.text
-    assert f"Index run {run.id} started, as of 2025-05-06" in logged
-    assert "Index step load: 4 in, 3 out" in logged
-    assert "Index progress: 4 of 4 sources, 3 indexed" in logged
+    short_id = run.id[:8]
+    assert f"Index run {short_id} started, as of 2025-05-06" in logged
+    assert "Index progress  4 of 4 sources (100%), 3 indexed" in logged
+    assert re.search(r"Index steps  load\s+4\s+3\s+\d+\.\d\ds", logged)
     for step in ("clean", "date", "enrich", "embed", "store"):
-        assert f"Index step {step}: 3 in, 3 out" in logged
-    assert f"Index run {run.id} finished: 4 sources in, 3 indexed" in logged
+        assert re.search(rf"Index steps  {step}\s+3\s+3\s+\d+\.\d\ds", logged)
+    assert f"Index run {short_id} finished: 4 sources in, 3 indexed" in logged
     assert BODY not in logged
 
 

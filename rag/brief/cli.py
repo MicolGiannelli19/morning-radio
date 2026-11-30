@@ -33,6 +33,7 @@ from brief.clock import (
     one_month_before,
 )
 from brief.config import settings
+from brief.logs import show_logs
 from rag import postgres
 from rag.embed import Embedder, FakeEmbedder
 from rag.generate import GeneratePipeline
@@ -69,13 +70,6 @@ OPENAI_MIN_SCORE = 0.3
 
 FAKE_MIN_SCORE = -1.0
 """Every chunk: the stand-in's vectors carry no meaning."""
-
-
-def _show_logs() -> None:
-    """Show this project's progress on stderr, and only warnings from the libraries."""
-    logging.basicConfig(format="%(asctime)s %(levelname)s %(message)s")
-    for package in ("brief", "rag"):
-        logging.getLogger(package).setLevel(logging.INFO)
 
 
 def _no_tracing() -> None:
@@ -245,14 +239,17 @@ def _top_domains(domains: dict[str, int]) -> str:
 def _summary(run: Run) -> str:
     counts = run.counts
     width = max([9, *(len(status) for status in counts.statuses)])
+    # Numbers right-aligned, so their digits line up.
+    digits = len(str(max([counts.loaded, counts.chunks, *counts.statuses.values()])))
     lines = [
         f"Index run {run.id} as of {run.as_of.isoformat()} ({run.duration_seconds:.2f}s)",
-        f"  {'loaded':<{width}} {counts.loaded}",
+        f"  {'loaded':<{width}} {counts.loaded:>{digits}}",
         *(
-            f"  {status:<{width}} {n}{_top_domains(counts.domains.get(status, {}))}"
+            f"  {status:<{width}} {n:>{digits}}"
+            f"{_top_domains(counts.domains.get(status, {}))}"
             for status, n in sorted(counts.statuses.items())
         ),
-        f"  {'chunks':<{width}} {counts.chunks}",
+        f"  {'chunks':<{width}} {counts.chunks:>{digits}}",
     ]
     if counts.dated_by:
         # Each method in turn, then the sources no method could date.
@@ -351,7 +348,7 @@ def main(
     index_pipeline: IndexPipeline | None = None,
     pipeline_for_generate: GeneratePipeline | None = None,
 ) -> int:
-    _show_logs()
+    show_logs()
     _no_tracing()
     parser = _parser()
     args = parser.parse_args(argv)
