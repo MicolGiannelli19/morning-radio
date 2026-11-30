@@ -64,6 +64,7 @@ The wrong date matters most: it could let an old source through the one-month li
 ## Not measured
 
 - **Quality:** no scores for relevance, freshness, grounding or cost. The evaluation dashboard (Requirement 9) isn't built. The briefings have been read through, not scored.
+- **Logs are for watching a run.** Each step's counts and times are logged, but not saved, structured or alerted on, and Generate has no run record.
 - **LLM calls aren't recorded.** Prompts, answers, token counts and cost aren't saved, and OpenAI is told not to store them (`store=False`). I11 asks for token counts in the run record.
 - **Scale:** designed for 1,000,000 users and 100,000 sources a day, but only run on 273 sources and two users.
 

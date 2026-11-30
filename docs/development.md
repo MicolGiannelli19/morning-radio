@@ -37,6 +37,7 @@ Run `make help` to list them.
 | `make dev` | Run backend and frontend together, on placeholder briefings |
 | `make demo` | Index day 1, write both briefings and run the app on them. Makes paid OpenAI calls |
 | `make demo-generate`, `make demo-clean` | Write the demo's briefings again (paid), and delete the demo |
+| `make demo-brief PROFILE='...' [AS_OF=...]` | Print one briefing for a profile you type, from the demo's index, and save nothing (paid). See [Trying a profile](#trying-a-profile) |
 | `make demo-index SOURCE=... AS_OF=...` | Index a sources file into the demo's stores as of a date, and write that day's briefings (paid) |
 | `make backend` | Run only the backend, reloading on code changes |
 | `make frontend` | Run only the frontend. It forwards `/api` to `BACKEND_PORT` |
@@ -75,6 +76,16 @@ Copy [.env.example](../.env.example) to `.env` in the repo root. Put one `KEY=va
 
 Briefings are plain files, whether `brief generate` writes them or you do. Users and profiles are in `backend/data/users.json`. To add a briefing, create `backend/data/briefings/<user_id>/<YYYY-MM-DD>.md`: the file name is the id and date, and the first `# ` heading is the headline. The backend reads the files on every request, so new briefings appear without a restart.
 
+## Trying a profile
+
+To see the briefing a profile would get without adding a user, give the profile as flags. Repeat `--interest` for each interest. The briefing is printed and nothing is saved:
+
+```bash
+make demo-brief PROFILE='--position "Tech Startup Founder" --interest "Artificial intelligence" --interest "Venture capital" --location "UK"' AS_OF=2025-05-07
+```
+
+This is `brief generate --position ... --interest ... --location ...` against the demo's stores. `AS_OF` defaults to 2025-05-06.
+
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -88,6 +99,24 @@ Briefings are plain files, whether `brief generate` writes them or you do. Users
 | `make stores` says a port is already allocated | Run `make stores INDEX_DB_PORT=5434 QDRANT_PORT=6335`, and pass the same to `make test` |
 | `the stores aren't set up` | Run `make migrate` |
 | Vite says the Node.js version is unsupported | Upgrade Node.js to 20.19+ or 22.12+ |
+
+## Logs
+
+`brief` logs its progress to stderr, apart from the results it prints to stdout. Each line starts with the time (`HH:MM:SS`), and the level is shown only for a warning or an error. Libraries only log warnings and errors.
+
+| Command | What is logged |
+| --- | --- |
+| `brief index` | The run's start, a progress line about every 10% of the sources (so a big run logs the same few lines), a table of the sources in and out and the time taken for each step (load, clean, date, enrich, embed, store), and the run's end. A run that stops says at which source and with which type of error |
+| `brief generate` | The run's start and end, each user's start and end, and for retrieve, write and render what went in, what came out and the time taken |
+
+```text
+07:24:39 Index progress  218 of 218 sources (100%), 191 indexed, 1.4s so far
+07:24:39 Index steps           in  out   time
+07:24:39 Index steps  load    218  214  1.11s
+07:24:39 Index steps  clean   214  213  1.33s
+```
+
+Logs show the first 8 characters of the run id, and the Run record has it in full. `enrich` counts the sources that also passed the checks after it, and `load` is timed over the whole first pass, which also cleans each source to choose one version per URL. Logs hold no profile, prompt or briefing text. They aren't saved: to keep them, add `2> run.log` to the command.
 
 ## Tests
 

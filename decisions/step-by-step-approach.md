@@ -169,7 +169,18 @@ What I did, in order, and why. The detail is in the linked documents. I had neve
 - In production the same step reads a day's files from a bucket or a staging table through another `SourceLoader`. Not built yet.
 - Grilled the next step with Claude Code: 51 real pages from about 7 May 2025, from business, tech, health, football and research sources (the first try, general news, was mostly politics and was replaced), made once into a file in the sample's format and indexed as day 3 with the same `make demo-index`. No scraper in the repo yet. All the source files are committed, so the demo runs from a clone ([fresh-sources-plan.md](fresh-sources-plan.md)).
 
-## 21. Failures, retries and dead sources (MIC-35)
+## 21. Run and step logs
+
+- While running the demo I couldn't tell where a run was. Added INFO logs: each run's start and end, progress per batch, and each step's counts in and out and time.
+- Counts and times only, never a profile or any text. Logs aren't saved or structured yet, and there are no metrics or alerts.
+- The first version logged a line per batch of 8, so a real day would print thousands. It now logs about every 10%, puts the step counts in one aligned table, and drops the log level and most of the run id from each line.
+
+## 22. A briefing for a typed profile
+
+- For the demo I wanted to try a profile live without adding a user. `brief generate --position ... --interest ... --location ...` (or `make demo-brief`) prints that briefing and saves nothing.
+- It reuses the same Generate pipeline as `--all` and `--user`, so what's shown is what a user with that profile would get.
+
+## 23. Failures, retries and dead sources (MIC-35)
 
 - An error in any stage fails one source and the run goes on. It is tried again after 1 and then 2 more days, and is `dead` after three attempts. `brief index --retry-dead` gives it the attempts back.
 - Changed the design half-way. The first version put the failure on the Source record and relied on the loader giving the page again. That works for a file, but not for a daily feed, where it would never come back. Failed sources now have a store of their own that keeps the version that failed, and each run ends with the ones that are due.
