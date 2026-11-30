@@ -1,0 +1,16 @@
+{
+  "reference_by_id": {
+    "c1": {
+      "url": "https://shop.example.com/blog/opening-hours",
+      "text": "The shop opens an hour earlier from June.",
+      "author": "A. Writer",
+      "likes": 12
+    },
+    "c2": {
+      "source_type": "web_results",
+      "url": 5,
+      "title": "A link that is a number",
+      "text": "Some text."
+    }
+  }
+}

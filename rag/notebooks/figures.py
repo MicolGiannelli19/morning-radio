@@ -1,4 +1,4 @@
-"""The pictures the Index notebooks draw. They show values they are given and compute none."""
+"""The pictures the notebooks draw. They show values they are given and compute none."""
 
 from collections.abc import Mapping, Sequence
 from datetime import date
@@ -13,6 +13,7 @@ BLUE, PALE_BLUE = "#2a78d6", "#cde2fb"
 DIVERGING = LinearSegmentedColormap.from_list("", ["#d03b3b", "#f0efec", BLUE])
 
 STEPS = ("Load", "Clean", "Date", "Enrich", "Chunk", "Embed", "Group", "Store")
+GENERATE_STEPS = ("Retrieve", "Write", "Render")
 CHECKED = ("Load", "Clean", "Date", "Enrich")
 VERDICTS = {
     "pass": "#d5efd5",
@@ -46,10 +47,15 @@ def _box(axes: Axes, x: float, y: float, w: float, text: str, fill: str) -> None
     axes.text(x + w / 2, y, text, ha="center", va="center", color=ink, fontsize=size)
 
 
-def steps(current: str = "") -> None:
-    """Every step in order, with the current one filled in."""
-    axes = _axes(10, 1.3)
-    for i, step in enumerate(STEPS):
+def steps(current: str = "", names: Sequence[str] = STEPS) -> None:
+    """Every step of a pipeline in order, with the current one filled in.
+
+    Index's steps by default. Only those in `CHECKED` have checks after them.
+    """
+    axes = _axes(
+        10 * len(names) / len(STEPS), 1.3 if set(names) & set(CHECKED) else 0.8
+    )
+    for i, step in enumerate(names):
         _box(axes, i, 0, 0.8, step, BLUE if step == current else GREY)
         if i:
             axes.annotate(
@@ -60,7 +66,8 @@ def steps(current: str = "") -> None:
             )
         if step in CHECKED:
             _box(axes, i, -0.8, 0.8, "checks", BLUE if current == "checks" else GREY)
-    axes.set(xlim=(-0.1, 8), ylim=(-1.2, 0.4))
+    checked = bool(set(names) & set(CHECKED))
+    axes.set(xlim=(-0.1, len(names)), ylim=(-1.2 if checked else -0.4, 0.4))
     axes.axis("off")
     plt.show()
 

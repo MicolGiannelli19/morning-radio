@@ -1,0 +1,37 @@
+{
+  "user": "startup-founder",
+  "draft": {
+    "sections": [
+      {
+        "interest": "Artificial intelligence",
+        "items": [
+          {
+            "text": "Alibaba's Qwen3 models match or beat leading US models on several benchmarks.",
+            "why_it_matters": "Cheaper capable models change what a small team can build on.",
+            "cites": [2]
+          }
+        ]
+      },
+      {
+        "interest": "Startup funding",
+        "items": [
+          {
+            "text": "Volution VC and SBI launched a $100M fund for UK companies stuck between Series A and B.",
+            "why_it_matters": "It targets the funding gap London start-ups hit after their first round.",
+            "cites": [1]
+          }
+        ]
+      },
+      {
+        "interest": "SaaS trends",
+        "items": [
+          {
+            "text": "More software companies are moving from subscriptions to usage-based pricing.",
+            "why_it_matters": "",
+            "cites": [3, 2]
+          }
+        ]
+      }
+    ]
+  }
+}

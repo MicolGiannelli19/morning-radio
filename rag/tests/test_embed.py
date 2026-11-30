@@ -11,6 +11,7 @@ import httpx
 import pytest
 from pydantic import SecretStr
 
+from notebooks.generate.scenarios import WordCountEmbedder
 from rag.embed import Embedder, FakeEmbedder
 from rag.failures import RunFatal
 from rag.openai import OpenAIEmbedder
@@ -44,10 +45,12 @@ def server() -> EmbeddingServer:
     return EmbeddingServer()
 
 
-@pytest.fixture(params=["fake", "openai"])
+@pytest.fixture(params=["fake", "openai", "word-counts"])
 def embedder(request: pytest.FixtureRequest, server: EmbeddingServer) -> Embedder:
     if request.param == "fake":
         return FakeEmbedder(dimensions=16)
+    if request.param == "word-counts":
+        return WordCountEmbedder()  # The Generate notebooks' made-up embedder.
     return openai_embedder(server)
 
 

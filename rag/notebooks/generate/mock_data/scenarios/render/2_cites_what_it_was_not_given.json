@@ -1,0 +1,32 @@
+{
+  "user": "startup-founder",
+  "draft": {
+    "sections": [
+      {
+        "interest": "Artificial intelligence",
+        "items": [
+          {
+            "text": "Alibaba's Qwen3 models match or beat leading US models on several benchmarks.",
+            "why_it_matters": "Cheaper capable models change what a small team can build on.",
+            "cites": [2]
+          },
+          {
+            "text": "A rival lab released a model that beats them all.",
+            "why_it_matters": "It may matter.",
+            "cites": [9]
+          },
+          {
+            "text": "Analysts expect AI spending to double next year.",
+            "why_it_matters": "Budgets follow.",
+            "cites": []
+          },
+          {
+            "text": "Forbes published its 2025 AI 50 list, and a new list is coming.",
+            "why_it_matters": "",
+            "cites": [4, 7]
+          }
+        ]
+      }
+    ]
+  }
+}

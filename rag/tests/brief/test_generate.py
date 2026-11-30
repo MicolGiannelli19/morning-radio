@@ -2,7 +2,7 @@
 
 import json
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date
 from pathlib import Path
 
@@ -19,7 +19,7 @@ from rag.generate.models import Draft, Profile, RetrievedSource
 from rag.generate.render import MarkdownRenderer
 from rag.generate.retrieve import InterestRetriever
 from rag.generate.write import FakeWriter, OpenAIWriter, Writer
-from rag.index.enrich import FakeEnricher
+from rag.index.enrich import FakeEnricher, OpenAIEnricher
 from rag.openai import OpenAIEmbedder
 from rag.stores import InMemorySourceRecordStore, InMemoryVectorStore
 from tests.generate.made_up import AS_OF, Index, InterestEmbedder
@@ -260,6 +260,27 @@ def test_with_an_openai_key_generate_uses_openai(
     assert isinstance(picked.retriever.embedder, OpenAIEmbedder)
     assert picked.retriever.min_score == 0.3
     assert isinstance(picked.writer, OpenAIWriter)
+
+
+@pytest.mark.parametrize(
+    ("pick", "stand_in", "real"),
+    [
+        (cli.pick_embedder, FakeEmbedder, OpenAIEmbedder),
+        (cli.pick_enricher, FakeEnricher, OpenAIEnricher),
+        (cli.pick_writer, FakeWriter, OpenAIWriter),
+    ],
+)
+def test_each_model_is_openai_only_with_a_key(
+    monkeypatch: pytest.MonkeyPatch,
+    pick: Callable[[], object],
+    stand_in: type,
+    real: type,
+) -> None:
+    monkeypatch.setattr(settings, "OPENAI_API_KEY", None)
+    assert isinstance(pick(), stand_in)
+
+    monkeypatch.setattr(settings, "OPENAI_API_KEY", MADE_UP_KEY)
+    assert isinstance(pick(), real)
 
 
 def test_with_in_memory_stores_brief_index_never_uses_openai(

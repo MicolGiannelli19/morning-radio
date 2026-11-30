@@ -74,7 +74,10 @@ What I did, in order, and why. The detail is in the linked documents. I had neve
 ## 10. Pipeline notebooks
 
 - One notebook per Index step, each with pictures made by running the real code on made-up sources ([overview.ipynb](../rag/notebooks/index/overview.ipynb)). Stand-ins are labelled.
+- Then each step got scenarios: a small source file in, through the real pipeline, what came out shown and asserted against what the run saved. They're cut-down copies of real sample sources wherever the sample has the case, so the notebooks show real pages, and made-up files are labelled as such.
 - `pytest` runs them and compares the saved values, so they can't drift from the code. Pictures aren't compared, because their pixels differ between machines.
+- For the demo, Enrich and Embed end with `live` cells that call the real models: three Enrich scenarios read by `gpt-5.6-luna`, next to what the file guessed, and the similarity picture redrawn with real embeddings. The tests leave them out, so they stay offline and free. The real LLM differed from the files three times, each time rightly: it wouldn't use a quote that wasn't in the text or a date in the future, and it called the made-up listing page, which holds a whole article, an article.
+- Then Generate got the same: a notebook each for Retrieve, Write and Render, on ten cut-down sample sources and the task's two profiles, with an overview that writes both users' briefings. The offline stand-in's vectors are hashes, so the scenarios search with a made-up keyword embedder, and the `live` cells search with real embeddings and write with the real LLM. Render's scenarios are made-up drafts that break the rules (citing sources it wasn't given, links and Markdown in the text, a section for an interest the user doesn't have) to show what is dropped. The notebook helpers moved up a folder, as both pipelines use them.
 - Updating the text and the stand-in labels with the code is a written rule ([rag.md](../docs/rag/rag.md#rules)), because a test can't check them. `rag/CLAUDE.md` points agents working in that folder to it.
 
 ## 11. LangChain (ADR 0007)

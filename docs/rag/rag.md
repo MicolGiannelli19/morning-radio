@@ -1,6 +1,6 @@
 # RAG pipeline
 
-How the RAG project (`rag/`) is organised, the rules every change follows, and how it is tested. The RAG pipeline sorts the data, and the app serves it. The RAG pipeline is made of two pipelines, Index and Generate. The app and the RAG pipeline are separate projects that share no code and meet only in the App DB ([ADR 0006](../adr/0006-pipeline-is-its-own-project.md)). A high-level walk-through of the steps is in [ingestion.md](ingestion.md) and [retrieval.md](retrieval.md), and [the notebooks](../../rag/notebooks/index/overview.ipynb) show each Index step in pictures. The stages and their reasoning are in [index-pipeline.md](../../decisions/index-pipeline.md) and [generate-pipeline.md](../../decisions/generate-pipeline.md). For the app, see [backend.md](../backend.md).
+How the RAG project (`rag/`) is organised, the rules every change follows, and how it is tested. The RAG pipeline sorts the data, and the app serves it. The RAG pipeline is made of two pipelines, Index and Generate. The app and the RAG pipeline are separate projects that share no code and meet only in the App DB ([ADR 0006](../adr/0006-pipeline-is-its-own-project.md)). A high-level walk-through of the steps is in [ingestion.md](ingestion.md) and [retrieval.md](retrieval.md), and the notebooks show each step in pictures, for [Index](../../rag/notebooks/index/overview.ipynb) and for [Generate](../../rag/notebooks/generate/overview.ipynb). The stages and their reasoning are in [index-pipeline.md](../../decisions/index-pipeline.md) and [generate-pipeline.md](../../decisions/generate-pipeline.md). For the app, see [backend.md](../backend.md).
 
 ## Layout
 
@@ -33,9 +33,12 @@ rag/                          its own uv project, venv and image
 │   ├── clock.py              what "today" is for a run: real, fixed, offset or the demo clock
 │   ├── logs.py               how progress is shown on stderr: the time, then the message
 │   └── config.py             Settings, from the env and the repo-root .env
-├── notebooks/index/          one notebook per Index step, with pictures
+├── notebooks/                one notebook per step, with pictures
 │   ├── figures.py            draws the pictures
-│   └── mock_data/            the made-up source files the notebooks read
+│   ├── show.py               shows a scenario's input and output as Markdown
+│   ├── live.py               the real models, for the cells tagged `live` (paid)
+│   ├── index/                Index's notebooks, and the source files they read in mock_data/
+│   └── generate/             Generate's, with scenarios.py, the index and profiles they share
 ├── tests/                    mirrors the packages; fixtures/ holds the fixture sources
 └── pyproject.toml            dependencies (uv), ruff, mypy, pytest and coverage settings
 ```
@@ -56,10 +59,12 @@ rag/                          its own uv project, venv and image
 - **One `Settings` object** (`brief/config.py`) reads the environment. The tests read their own variables, in `tests/conftest.py`. Secrets such as `OPENAI_API_KEY` come only from the environment or the git-ignored `.env`.
 - **Notebooks change with the code.** A change to a pipeline step updates its notebook in the same commit. `pytest` fails on stale outputs, but these are checked by hand:
   - the text, headings and links still describe the step
-  - source files come from `mock_data/`, never from `tests/fixtures/` or the sample, so a notebook and a test can change without each other. Everything in it is made up
+  - source files come from the notebook's own `mock_data/`, never read from `tests/fixtures/` or `sample-data/`, so a notebook, a test and the sample can change without each other. A scenario is a cut-down copy of a real source from the sample, under its own `ref_id`, wherever the sample has the case. A case the sample lacks is made up, and its section says so
   - the **Today** notes and the stand-ins named in `overview.ipynb` match what is built: replacing a stand-in removes its note
+  - a cell that calls a real model, for the demo, is tagged `live`, gets its model from `notebooks/live.py`, and shows `live.NO_KEY` without a key. `pytest` leaves `live` cells out, so the tests stay offline and free, and their saved outputs are from the last run with a key
   - the pictures still show what the step does (`figures.py`)
-  - a new step or check hook has a notebook or section, and is listed in `overview.ipynb`, in `figures.py` (`STEPS`, `CHECKED`) and in [ingestion.md](ingestion.md)
+  - a new step or check hook has a notebook or section, and is listed in its pipeline's `overview.ipynb`, in `figures.py` (`STEPS`, `CHECKED` or `GENERATE_STEPS`) and in [ingestion.md](ingestion.md) or [retrieval.md](retrieval.md)
+  - the Generate notebooks search with `WordCountEmbedder`, made up for them in `scenarios.py`, because the offline stand-in's vectors carry no meaning. Its word lists are only for the scenarios: a new scenario may need a word added
 
 ## Run
 
@@ -91,11 +96,13 @@ They go to `briefings/` in `APP_DATA_DIR`, and replace any for the same day. A u
 
 **With `OPENAI_API_KEY` set, these are paid for:** `brief index` enriches and embeds with OpenAI, if it is using the real stores, and `brief generate` embeds its queries and writes with it. Without a key both use offline stand-ins. An index made without a key can't be searched with one, and `brief index` skips its unchanged sources, so start again with an empty database and a new collection. The same goes for sources indexed before the real enricher: they keep the stand-in's summary. For the stores in Compose, `docker compose down --volumes` empties both. The least similarity an interest needs is set per embedding model (`OPENAI_MIN_SCORE` in `brief/cli.py`).
 
-To see each step in pictures, start from [overview.ipynb](../../rag/notebooks/index/overview.ipynb). To refresh the saved outputs:
+To see each step in pictures, start from [Index's overview](../../rag/notebooks/index/overview.ipynb) or [Generate's](../../rag/notebooks/generate/overview.ipynb). To refresh the saved outputs:
 
 ```bash
 uv run jupyter execute --inplace notebooks/*/*.ipynb
 ```
+
+With `OPENAI_API_KEY` set, this also runs the `live` cells at the end of Index's `4_enrich.ipynb` and `5b_embed.ipynb` and of Generate's `overview.ipynb`, `1_retrieve.ipynb` and `2_write.ipynb`, which call the real models and are paid for (a few cents in all). Without it, those cells save `live.NO_KEY` over their last real outputs, so refresh them with the key, or leave them out of the commit.
 
 ## Testing
 

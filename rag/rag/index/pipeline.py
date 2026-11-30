@@ -77,7 +77,7 @@ class _CheckFailed(Exception):
 
 
 @dataclass(frozen=True, slots=True)
-class _Loaded:
+class Loaded:
     """What the first pass over the sources leaves for the second, without their text.
 
     `checked` is what the `on_load` checks said by `ref_id`, and `chosen` is
@@ -181,7 +181,7 @@ class IndexPipeline:
         return self.failed.requeue_dead()
 
     def _attempts(
-        self, loader: SourceLoader, loaded: _Loaded, as_of: date, counts: RunCounts
+        self, loader: SourceLoader, loaded: Loaded, as_of: date, counts: RunCounts
     ) -> Iterator[_Attempt]:
         """Every loaded source, then the failed sources that are due."""
         for raw in loader.load():
@@ -233,7 +233,7 @@ class IndexPipeline:
         """Both passes over the sources, then the failed ones that are due, logging
         progress about every tenth of the loaded sources."""
         with steps.timed("load"):
-            loaded = self._pick_one_version_per_url(loader, as_of)
+            loaded = self.pick_one_version_per_url(loader, as_of)
         total = len(loaded.checked)
         steps.add("load", taken=total, passed=len(loaded.chosen))
         started = time.perf_counter()
@@ -288,8 +288,11 @@ class IndexPipeline:
             "vector_store": type(self.vectors).__name__,
         }
 
-    def _pick_one_version_per_url(self, loader: SourceLoader, as_of: date) -> _Loaded:
-        """Run the `on_load` checks, then choose one version of each page.
+    def pick_one_version_per_url(self, loader: SourceLoader, as_of: date) -> Loaded:
+        """Stage 1, Load: run the `on_load` checks, then choose one version of each page.
+
+        `run` calls this as its first pass over the loader. It is public so the
+        Load step can be run, and shown, on its own.
 
         When one URL arrives more than once in a run, the version with the
         longest cleaned text wins (ADR 0002). A version that was stopped only wins
@@ -305,7 +308,7 @@ class IndexPipeline:
             checked[raw.ref_id] = (source.check_results, source.status)
             if source.url not in best or rank > best[source.url][0]:
                 best[source.url] = (rank, raw.ref_id)
-        return _Loaded(
+        return Loaded(
             checked=checked, chosen={url: ref_id for url, (_, ref_id) in best.items()}
         )
 

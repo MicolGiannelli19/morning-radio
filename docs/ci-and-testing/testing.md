@@ -47,7 +47,7 @@ cd frontend && npm test && npm run build      # build also type-checks
 | Index DB schema | `rag/tests/test_postgres.py` | Migrations apply once, all or nothing, and sources are filed by published week |
 | Cut-off runs | `rag/tests/index/test_interrupted.py` | A source cut off between the two stores isn't indexed, and the next run settles it |
 | `brief` command | `rag/tests/brief/` | Printed counts, the saved run record and briefings, the clock options, one user failing, settings, and runs against the real stores |
-| Notebooks | `rag/tests/test_notebooks.py` | Each notebook runs, and its saved values match the code |
+| Notebooks | `rag/tests/test_notebooks.py` | Each notebook runs, and its saved values match the code. Cells tagged `live` call the real models, so they are left out |
 | Boundaries | `rag/tests/test_boundaries.py` | The `rag` package never imports `brief`, nothing in `rag/` imports the app, only the store implementations import a database client, and LangChain stays inside implementations |
 | Frontend API client | `frontend/src/api.test.ts` | Headers, path encoding, errors |
 | Frontend components | `frontend/src/components.test.tsx` | Markdown rendering (citations, links, no raw HTML), profile editing |

@@ -83,26 +83,29 @@ FAKE_MIN_SCORE = -1.0
 """Every chunk: the stand-in's vectors carry no meaning."""
 
 
-def _no_tracing() -> None:
+def no_tracing() -> None:
     """Keep prompts and profiles out of LangSmith, whatever the environment says (ADR 0007)."""
     for prefix in ("LANGSMITH", "LANGCHAIN"):
         for name in ("TRACING", "TRACING_V2"):
             os.environ[f"{prefix}_{name}"] = "false"
 
 
-def _embedder() -> Embedder:
+def pick_embedder() -> Embedder:
+    """The OpenAI embedder with `OPENAI_API_KEY`, otherwise the offline stand-in."""
     if (api_key := settings.OPENAI_API_KEY) is None:
         return FakeEmbedder()
     return OpenAIEmbedder(api_key=api_key)
 
 
-def _enricher() -> Enricher:
+def pick_enricher() -> Enricher:
+    """The OpenAI enricher with `OPENAI_API_KEY`, otherwise the offline stand-in."""
     if (api_key := settings.OPENAI_API_KEY) is None:
         return FakeEnricher()
     return OpenAIEnricher(api_key=api_key)
 
 
-def _writer() -> Writer:
+def pick_writer() -> Writer:
+    """The OpenAI writer with `OPENAI_API_KEY`, otherwise the offline stand-in."""
     if (api_key := settings.OPENAI_API_KEY) is None:
         return FakeWriter()
     return OpenAIWriter(api_key=api_key)
@@ -143,12 +146,12 @@ def generate_pipeline(
     fake = settings.OPENAI_API_KEY is None
     return GeneratePipeline(
         retriever=InterestRetriever(
-            embedder=_embedder(),
+            embedder=pick_embedder(),
             records=records,
             vectors=vectors,
             min_score=FAKE_MIN_SCORE if fake else OPENAI_MIN_SCORE,
         ),
-        writer=_writer(),
+        writer=pick_writer(),
         renderer=MarkdownRenderer(),
     )
 
@@ -163,7 +166,7 @@ def _real_stores() -> Iterator[tuple[postgres.Connection, QdrantVectorStore]]:
             settings.QDRANT_URL,
             api_key=api_key.get_secret_value() if api_key else None,
             collection=settings.QDRANT_COLLECTION,
-            dimensions=_embedder().dimensions,
+            dimensions=pick_embedder().dimensions,
         )
         try:
             yield connection, vectors
@@ -448,7 +451,7 @@ def main(
     pipeline_for_generate: GeneratePipeline | None = None,
 ) -> int:
     show_logs()
-    _no_tracing()
+    no_tracing()
     parser = _parser()
     args = parser.parse_args(argv)
     generating = args.command == "generate"
@@ -484,8 +487,8 @@ def main(
         pipeline = stand_in_index_pipeline(
             records,
             vectors,
-            _embedder(),
-            _enricher(),
+            pick_embedder(),
+            pick_enricher(),
             PostgresFailedSourceStore(connection),
         )
         return _index(args, pipeline, PostgresRunStore(connection))
