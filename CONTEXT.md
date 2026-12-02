@@ -1,15 +1,15 @@
-# morning-brief
+# morning-radio
 
-Personalised briefings, delivered on each user's cadence, for people with a professional role and a set of interests, built from a collection of public web sources.
+A personalised morning show for each listener, built from facts on their interests, in the format and freshness they choose. The code grew out of morning-brief, a news-briefing pipeline, so some terms below still describe briefings: they are kept because the code uses them, and the [morning-radio](#morning-radio) section says how the new terms relate to them.
 
 ## People
 
 **User**:
-Someone who logs in to read their own briefings and manage their own profile.
+Someone who logs in to read their own shows and manage their own profile. In the show's own language they are a listener.
 _Avoid_: person, reader, member, account
 
 **Profile**:
-What a user's briefings are personalised from: their position, interests and location. Each user has exactly one, and only they can edit it.
+What a user's shows are personalised from: their position, interests and location, plus their format and freshness. Each user has exactly one, and only they can edit it.
 _Avoid_: preferences, settings, persona
 
 **Interest**:
@@ -23,7 +23,7 @@ _Avoid_: frequency, schedule, interval
 ## Briefings
 
 **Briefing**:
-A Markdown document written for one user, summarising the sources most relevant to them and citing each one. It keeps a copy of the profile it was built from, so past briefings still make sense after the profile changes. It contains only what is new since the user's previous briefing.
+The written-briefing format of a show: a Markdown document written for one user, summarising the sources most relevant to them and citing each one. It keeps a copy of the profile it was built from, so past briefings still make sense after the profile changes. It contains only what is new since the user's previous briefing.
 _Avoid_: brief, report, digest, summary
 
 **Briefing history**:
@@ -33,7 +33,7 @@ _Avoid_: seen list, read history, impressions
 ## Sources
 
 **Source**:
-One public web page that briefings can draw on, known by its web address. A newer copy of the same page replaces the older one.
+One thing shows can draw facts from, such as a web page or a Wikipedia article, known by a stable id from its source connector (for web pages, the web address). A newer copy of the same source replaces the older one.
 _Avoid_: document, article, page, reference
 
 **Chunk**:
@@ -57,7 +57,7 @@ The earliest as-of date of the runs that loaded a source. It is not a published 
 _Avoid_: created date, scraped date
 
 **Undated source**:
-A source whose published date can't be found. It is never used in a briefing.
+A source whose published date can't be found. It is never used in a recent show. Timeless shows may use it.
 _Avoid_: unknown-date source, missing date
 
 **Region**:
@@ -67,7 +67,7 @@ _Avoid_: location (for sources), geography, market
 ## Indexing
 
 **Index**:
-Every source and chunk that briefings can currently draw on. It only holds the last month.
+Every source and chunk that shows can currently draw on. Sources for recent shows are kept for the last month only.
 _Avoid_: database, corpus, store, library
 
 **As-of date**:
@@ -75,7 +75,7 @@ The date a run treats as today. Every freshness rule is measured from it.
 _Avoid_: now, today, run date, current date
 
 **Window**:
-The period a briefing may draw sources from, ending on the as-of date and never more than one month long.
+The period a recent show may draw sources from, ending on the as-of date and never more than one month long. Timeless shows have no window.
 _Avoid_: range, lookback, period
 
 **Check**:
@@ -109,3 +109,41 @@ _Avoid_: abandoned, dead letter
 **Run**:
 One execution of indexing or briefing generation, with its settings, counts, cost and time.
 _Avoid_: job, batch, execution
+
+## morning-radio
+
+**Listener**:
+The user a show is for. Use it in show-facing code and text. Code that is not renamed yet still says user.
+_Avoid_: subscriber, audience
+
+**Show**:
+What one user gets one morning, in their format, with the sources behind each segment. A briefing is one format of a show.
+_Avoid_: episode, broadcast
+
+**Format**:
+How a show is written: `radio_script` (spoken, the default) or `written_briefing` (Markdown with citations).
+_Avoid_: style, output type
+
+**Freshness**:
+Which sources a show may use: `recent` (published inside the window) or `timeless` (any age, undated allowed).
+_Avoid_: mode, recency
+
+**Source connector**:
+The component that fetches sources of one kind and turns them into source documents. The only code that knows a kind of source's API, markup or licence. Today the loaders are the connectors, and Wikipedia is the first new one.
+_Avoid_: scraper, crawler
+
+**Source document**:
+What a connector hands to Index: stable id, connector name, title, URL, text, licence and attribution, retrieved time, and published date when there is one.
+_Avoid_: raw source, payload
+
+**Fact**:
+One self-contained statement taken from a source, short enough to say in a sentence or two, with the source it came from. The unit a show is built from and the unit the no-repeat rule tracks.
+_Avoid_: snippet, tidbit, claim
+
+**Segment**:
+One part of a show: a fact or a few related facts, with the host's lines around them.
+_Avoid_: section, item
+
+**Script**:
+The text of a radio-script show, written to be read aloud: intro, segments, transitions and sign-off.
+_Avoid_: transcript, copy

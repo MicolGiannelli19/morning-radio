@@ -96,7 +96,7 @@ def _matches(word: str, stem: str) -> bool:
 
 
 def profiles() -> dict[str, Profile]:
-    """The task's two profiles (`task.md`), by user id."""
+    """The first two profiles, by user id."""
     raw = json.loads((MOCK_DATA / "profiles.json").read_text(encoding="utf-8"))
     return {
         user: Profile(

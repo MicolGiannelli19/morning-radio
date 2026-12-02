@@ -1,4 +1,4 @@
-"""The Markdown a draft becomes. What the writer wrote is never trusted (G4, G6)."""
+"""The Markdown a draft becomes. What the writer wrote is never trusted."""
 
 from dataclasses import replace
 from datetime import date

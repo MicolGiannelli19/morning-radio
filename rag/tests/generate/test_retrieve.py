@@ -1,4 +1,4 @@
-"""Which sources a briefing is written from (G1-G3, G13)."""
+"""Which sources a briefing is written from."""
 
 from collections.abc import Collection
 from datetime import date, timedelta

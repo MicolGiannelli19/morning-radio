@@ -1,6 +1,6 @@
 """A run that is cut off between the two stores, over every pair of stores.
 
-The vectors are saved before the record says the source is indexed (decision 6),
+The vectors are saved before the record says the source is indexed,
 so a source that was cut off is never recorded as indexed, and the next run
 redoes it.
 """

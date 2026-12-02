@@ -1,28 +1,30 @@
-# morning-brief
+# morning-radio
 
-Personalised Markdown briefings for many users, built from a continuous feed of web sources and served by a FastAPI backend. The task's two profiles and `sources_06-05-25.json` are the first users and a sample of the source format.
+A personalised morning show for many listeners, built by a RAG pipeline from facts in indexed sources, served by a FastAPI backend. Each listener chooses a format (radio script by default, or written briefing) and a freshness (recent or timeless). Wikipedia is the first source, but nothing outside its source connector may assume that.
 
-- The brief from the assessors: `task.md`
-- The requirements (epics) in build order: `decisions/requirements.md`
-- The step-by-step approach and the reasoning behind decisions, written for the assessors: `decisions/step-by-step-approach.md`
-- Options considered, proposals and open decisions (working documents): the rest of `decisions/`
-- Final, settled architecture: `docs/` (starting with `docs/architecture.md`). It documents the system and its design. Progress (what is built so far, ticket numbers) goes in `decisions/step-by-step-approach.md` and Linear
+- The domain language: `CONTEXT.md`. Use its terms, and never the words it lists under _Avoid_
+- What the product is, the epics in build order, constraints and open decisions: `decisions/requirements.md`
+- The step-by-step approach: `decisions/step-by-step-approach.md`. Keep it slim and in bullet points, so I can report on how I did this project later. Add a bullet when something is decided or built
+- Options considered and proposals (working documents): the rest of `decisions/`
+- Final, settled design: `docs/` (starting with `docs/architecture.md`), with ADRs in `docs/adr/`. Until an epic changes it, `docs/` describes the code as it is (the morning-brief news pipeline). Progress goes in `decisions/step-by-step-approach.md` and Linear, not in `docs/`
 - Backend conventions, testing and core decisions: `docs/backend.md`. Data model: `docs/data-model.md`, whose model reference is generated (`cd backend && uv run python -m scripts.gen_data_model_doc`); `pytest` fails if it is stale
 - RAG pipeline layout, rules and tests: `docs/rag/rag.md`. The RAG pipeline (`rag/`) and the app (`backend/`) are separate uv projects with their own venvs: run `uv` commands in the right folder
 - How the project is tested and what each test covers: `docs/ci-and-testing/testing.md`
-- Engineering preferences: every module is tested, and each pipeline component (embedding model, store, LLM, source loader) can be swapped for another
-- Design rules every change is checked against: in the skill, `.claude/skills/design-review/SKILL.md`. Run `/design-review` before opening a PR; CI runs the same check (`.github/workflows/design-review.yml`)
-- This system should be thought out to be scalable to thousands of users and be able to support thousands of concepts
-- **Design for scale, not for the sample.** `sources_06-05-25.json` (273 sources) shows what raw sources look like, not how many there will be. Two users is not the target either. Size every design choice for many users and a constant stream of sources, and keep the sample only for tests and the demo.
-- Repo is currently private but never work based on the assumption the repo is private make sure information such as secrets and user details is never leaked
+- Design rules every change is checked against: `.claude/skills/design-review/SKILL.md`. Run `/design-review` before opening a PR. CI runs the same check (`.github/workflows/design-review.yml`)
+- The code started as morning-brief, a news-briefing pipeline (its state before the restart is in the git tag `morning-brief-v1`). Keep its structure (Index: load → clean → date → enrich → chunk and embed → group → store; Generate: retrieve → write → render; the FastAPI app and React UI) and reshape it one epic at a time
 
-- I want to keep track of how I approach this project in `decisions/step-by-step-approach.md` we should keep this slim and in bullet points so I can go back and report on how I did this task
+## Engineering rules
+
+- Every module is tested, and every pipeline component (source connector, cleaner, chunker, embedding model, vector store, record store, LLM) can be swapped for another
+- **Not built for Wikipedia.** Source-specific code lives only in its connector. Everything after it works on source documents
+- **Design for scale, not for the sample.** Thousands of listeners, thousands of interests, a constant stream of sources. Work per source happens once and is shared. Work per listener is proportional to that listener. Sample data is only for tests and the demo
+- The repo is private, but never rely on that: no secrets or listener details are ever committed
 
 ## Agent skills
 
 ### Issue tracker
 
-Issues, specs and wayfinder maps live in Linear (the morning-brief project), managed through the Linear MCP server. Code and PRs stay on GitHub. See `docs/agents/issue-tracker.md`.
+Issues, specs and wayfinder maps live in Linear, managed through the Linear MCP server. Code and PRs stay on GitHub. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

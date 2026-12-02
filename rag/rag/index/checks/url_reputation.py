@@ -1,4 +1,4 @@
-"""Whether a URL is known to be dangerous (decision 26).
+"""Whether a URL is known to be dangerous.
 
 Google Web Risk will be the real implementation. It needs a paid key, so until
 one is set up the check that uses this records itself as skipped. Before a real

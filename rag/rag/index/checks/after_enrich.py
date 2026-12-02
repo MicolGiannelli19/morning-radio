@@ -1,4 +1,4 @@
-"""Checks on what the LLM said about a source (decision 26)."""
+"""Checks on what the LLM said about a source."""
 
 from rag.index.checks.after_date import StaleOnArrival
 from rag.index.checks.base import Check, CheckSettings, registry

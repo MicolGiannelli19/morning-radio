@@ -1,6 +1,6 @@
-"""The OpenAI embedder (decision 22), through LangChain (ADR 0007).
+"""The OpenAI embedder, through LangChain (ADR 0007).
 
-Also how every OpenAI component reports a refused key: it stops the run (I9).
+Also how every OpenAI component reports a refused key: it stops the run.
 """
 
 from collections.abc import Iterator, Sequence

@@ -1,4 +1,4 @@
-"""Render (G4, G6): turn a draft into Markdown that can only cite the sources it was given.
+"""Render: turn a draft into Markdown that can only cite the sources it was given.
 
 The draft comes from an LLM that has read untrusted pages, so nothing in it is
 trusted: an item that cites nothing, or a source the writer wasn't given, is

@@ -1,4 +1,4 @@
-"""The Index pipeline: every stage, in the order of `decisions/index-pipeline.md`.
+"""The Index pipeline: every stage, in the order of `docs/rag/ingestion.md`.
 
     1. Load      SourceLoader → normalise URL          checks: on_load
     2. Clean     cleaned text → content hash           checks: after_clean
@@ -13,9 +13,9 @@ behind an interface, so this module only decides the order of the stages and wha
 becomes of a source that can't finish them. Which sources go no further is decided
 by the checks (ADR 0003), never here.
 
-One bad source never stops a run (I9): an error in any stage ends that source as
+One bad source never stops a run: an error in any stage ends that source as
 `failed:<reason>`, and a later run tries it again until it is `dead`
-(decision 25, `retries.py`). Only `RunFatal`, an error every source would hit
+(`retries.py`). Only `RunFatal`, an error every source would hit
 the same way, stops the run.
 """
 
@@ -316,7 +316,7 @@ class IndexPipeline:
         """One source's `on_load` results, and its rank among the copies of its page.
 
         A source that was stopped isn't cleaned. An error here is this source's
-        alone (I9), and becomes its failure in the second pass.
+        alone, and becomes its failure in the second pass.
         """
         source = _source_from(raw)
         try:
@@ -375,7 +375,7 @@ class IndexPipeline:
                 previous, source_id=source.id, raw=raw, reason=reason, as_of=as_of
             )
             self.failed.upsert(failed)
-        except Exception as error:  # noqa: BLE001 - still one source's failure (I9)
+        except Exception as error:  # noqa: BLE001 - still one source's failure
             # It is only tried again if the loader gives it again.
             log.error(
                 "%s failed: %s, and that was not recorded",
@@ -437,7 +437,7 @@ class IndexPipeline:
 
         A new cleaner version changes hashes, so only hashes from the same version
         say whether a page changed (ADR 0002). Applying the new version to unchanged
-        pages is left to a backfill (decision 23). A source rejected on load has no
+        pages is left to a backfill. A source rejected on load has no
         raw text and no hash, so nothing matches it.
         """
         if stored.cleaner_version == self.cleaner.version or not stored.raw_text:
@@ -449,7 +449,7 @@ class IndexPipeline:
     ) -> None:
         """Save a source in both stores, so that being cut off part-way can't go unnoticed.
 
-        The record has no status until its vectors are in (decision 6), and a
+        The record has no status until its vectors are in, and a
         record with no status is never skipped as unchanged. So a run that is cut
         off leaves the source not indexed, and the next one redoes it.
         """

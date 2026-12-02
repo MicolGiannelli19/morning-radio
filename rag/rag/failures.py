@@ -1,8 +1,8 @@
-"""When a stage fails (I9): the reason the failure is counted under.
+"""When a stage fails: the reason the failure is counted under.
 
 A stage that can't finish raises. The pipeline turns that into
-`failed:<reason>` for one source and carries on with the rest of the run
-(decision 25). The reasons are a fixed, small set, because every run counts
+`failed:<reason>` for one source and carries on with the rest of the run.
+The reasons are a fixed, small set, because every run counts
 sources by reason and the dashboard groups on it.
 
 An implementation translates its library's errors into one of them, so no

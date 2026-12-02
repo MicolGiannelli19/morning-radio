@@ -392,7 +392,7 @@ def _generate_for_profile(
 
 
 def _generate(args: argparse.Namespace, pipeline: GeneratePipeline) -> int:
-    """Write each user's briefing. One user failing never stops the others (G10)."""
+    """Write each user's briefing. One user failing never stops the others."""
     app_db = FileAppDb(args.app_data_dir)
     as_of = _clock(args).as_of()
     users: Iterable[User] = app_db.users()

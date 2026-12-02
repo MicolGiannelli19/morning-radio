@@ -1,4 +1,4 @@
-"""Where raw sources come from (I1).
+"""Where raw sources come from.
 
 The JSON file is the first `SourceLoader`. The Collect pipeline (the scraper)
 becomes another one later, with nothing else in Index changing.

@@ -1,5 +1,7 @@
 # Briefing storage options
 
+> The labels I*n*, G*n*, Gen #*n* and "decision *n*" refer to the Index and Generate plans, removed when the project restarted as morning-radio. They are in the git tag `morning-brief-v1`.
+
 Where generated briefings are stored, and in what format. **Proposal: rendered Markdown in a Postgres `text` column, in tables partitioned by day on `as_of`. No object storage for now.** The reasoning, the numbers and what would change it are below. Nothing here is built yet; [data-model.md](../docs/data-model.md) has the planned schema this refines.
 
 Every fact about Postgres or S3 links to its official page. Numbers about our own data come from a local test against the `postgres:18` Docker image (PostgreSQL 18.7), described in [The test](#the-test). Anything else that is my own estimate is marked **(estimate)**.
@@ -13,8 +15,8 @@ Every fact about Postgres or S3 links to its official page. Numbers about our ow
 
 | Fact | Value | Source |
 |---|---|---|
-| Users | 1,000,000 | [requirements.md](requirements.md) |
-| Briefings a day | up to 1,000,000, written in a morning batch | [generate-pipeline.md](generate-pipeline.md) G10 |
+| Users | 1,000,000 | [morning-brief-requirements.md](morning-brief-requirements.md) |
+| Briefings a day | up to 1,000,000, written in a morning batch | the Generate plan G10 |
 | Size | about 5 KB of Markdown (600–900 words, 10–12 sources) | Gen #13 |
 | Changes after saving | never: immutable | G7, G8 |
 | Reads | mostly once, the morning it is written. Sometimes again from the history list | product assumption |
@@ -89,7 +91,7 @@ The writer returns JSON that matches a schema, and code renders it to Markdown w
 | What the user saw (audit, G7) | Exact. It is the bytes that were served | Only if the renderer never changes. A template change silently alters old briefings | Exact |
 | Re-rendering after a template change | Not possible. Old briefings keep the old look | Automatic, which can be good or bad | Possible when wanted |
 | API contract (clients get Markdown) | Served as stored | Renders on every read and must render every past schema version forever | Served as stored |
-| G8 checks (fresh, cited, length) | The pipeline checks before saving, so this doesn't depend on what is stored. The testing skill checks the API's Markdown | Same | Same |
+| G8 checks (fresh, cited, length) | The pipeline checks before saving, so this doesn't depend on what is stored. | Same | Same |
 | Citations for history and the dashboard (G13) | Already rows in `briefing_citation` | Same | Same |
 | Requirement 13 (what retrieval found) | Not covered by either: candidates and scores belong to the run log (G12), not the briefing | Same | Same |
 | Size per row on disk (measured) | 4.7 KB | about 5 KB | 8.8 KB, nearly double |
@@ -200,7 +202,7 @@ Postgres storage on AWS RDS gp3 costs $0.115 per GB-month (Single-AZ) or $0.23 (
 
 **Break-even (estimate).** Each month of retention puts about 117 GB of bodies in Postgres: $26.90 a month on Multi-AZ, $13.50 on Single-AZ. In S3 the same month costs about $1.45, plus a fixed $165 a month in requests. So per-object S3 only pays off when briefings are kept longer than about **6.5 months (Multi-AZ)** or **14 months (Single-AZ)**. Each read replica adds its own copy of Postgres storage, which moves the break-even earlier. Batched archiving (option C) removes most of the request cost, so it pays off from about the first month of archived data, at the price of one more nightly job.
 
-Either way, these sums are small next to generation itself, at about $20,000 a day ([generate-pipeline.md](generate-pipeline.md)). Storage cost shouldn't drive this decision. Simplicity and correctness should.
+Either way, these sums are small next to generation itself, at about $20,000 a day (the Generate plan). Storage cost shouldn't drive this decision. Simplicity and correctness should.
 
 ## 6. What established systems do
 
