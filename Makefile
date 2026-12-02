@@ -6,7 +6,7 @@ BACKEND_PORT ?= 8000
 FRONTEND_PORT ?= 5173
 
 .DEFAULT_GOAL := help
-# Day 1 is the task's sample less the sources held back for day 2. Day 3 is 51 business, tech, health, football and research pages from 7 May
+# Day 1 is the sample less the sources held back for day 2. Day 3 is 51 business, tech, health, football and research pages from 7 May
 DEMO_SOURCES ?= $(CURDIR)/sample-data/day1_06-05-25.json
 DEMO_STORES := INDEX_DB_PORT=5443 QDRANT_PORT=6343 docker compose --project-name morning-brief-demo
 DEMO_ENV := INDEX_DATABASE_URL=postgresql://index@127.0.0.1:5443/index QDRANT_URL=http://127.0.0.1:6343 \

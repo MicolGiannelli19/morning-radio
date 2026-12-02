@@ -60,6 +60,6 @@ class Citation:
 class Briefing:
     as_of: date
     profile: Profile
-    """The profile it was built from (G7)."""
+    """The profile it was built from."""
     markdown: str
     citations: tuple[Citation, ...]

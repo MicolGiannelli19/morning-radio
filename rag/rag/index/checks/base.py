@@ -1,4 +1,4 @@
-"""What a check is, and the registry they are listed in (ADR 0003, decision 24)."""
+"""What a check is, and the registry they are listed in (ADR 0003)."""
 
 from abc import ABC, abstractmethod
 from collections.abc import Iterator

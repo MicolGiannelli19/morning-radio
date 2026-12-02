@@ -15,7 +15,7 @@ _KINDS_WITH_A_REASON: frozenset[StatusKind] = frozenset(
 
 @dataclass(frozen=True, slots=True)
 class Status:
-    """Where a source ended up (decision 25). Written as `indexed` or `rejected:unsafe_url`.
+    """Where a source ended up. Written as `indexed` or `rejected:unsafe_url`.
 
     Rejected, flagged and failed always say why, and the other kinds never do.
     """

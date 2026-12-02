@@ -1,4 +1,4 @@
-"""Write (G5): draft a briefing from the retrieved sources, and from nothing else.
+"""Write: draft a briefing from the retrieved sources, and from nothing else.
 
 The real writer asks `gpt-5.6-luna` for structured output through LangChain
 (ADR 0007).

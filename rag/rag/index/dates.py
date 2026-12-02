@@ -1,4 +1,4 @@
-"""Date by rules (I3, decision 15): give a source its published date, never a guessed one.
+"""Date by rules: give a source its published date, never a guessed one.
 
 The LLM reads what the rules leave undated, so a rule that isn't sure finds
 nothing. A month with no day is not a published date: the day would be made up.

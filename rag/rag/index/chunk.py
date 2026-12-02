@@ -1,7 +1,7 @@
-"""Chunk (I4): split cleaned text into chunks that are searched on their own.
+"""Chunk: split cleaned text into chunks that are searched on their own.
 
 The real chunker splits on headings and paragraphs into about 800 tokens with
-some overlap and the title at the start of each chunk (decision 14).
+some overlap and the title at the start of each chunk.
 """
 
 from typing import Protocol

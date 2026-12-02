@@ -1,4 +1,4 @@
-"""Clean (I2): strip page clutter so mostly the article body is left (decision 13).
+"""Clean: strip page clutter so mostly the article body is left.
 
 The content hash is taken from the cleaned text, so a change of cleaner can
 change hashes. That is why every record keeps the `version` that cleaned it.

@@ -1,4 +1,4 @@
-"""How a failing source is tried again across runs (I9, decision 25).
+"""How a failing source is tried again across runs.
 
 A temporary failure (a timeout, a rate limit, a server error, an LLM answer that
 didn't parse) is not the source's fault, so a later run tries again, waiting

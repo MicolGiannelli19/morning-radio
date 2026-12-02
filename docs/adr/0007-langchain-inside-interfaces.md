@@ -42,12 +42,12 @@ Options considered:
 Checked on 23 Nov 2026 with `langchain-core` 1.8.4, `langchain-openai` 1.8.5 and `langchain-text-splitters` 1.1.3 on Python 3.14, against a local fake OpenAI server. No real API call was made.
 
 - **API:** `use_responses_api=True` is set. Without it the test call went to Chat Completions.
-- **LLM output and tokens:** structured output uses a strict schema. `include_raw=True` returns the parsed result and the token counts that I11 logs.
+- **LLM output and tokens:** structured output uses a strict schema. `include_raw=True` returns the parsed result and the token counts the run record logs.
 - **Embedding tokens** are counted with `tiktoken`, because `OpenAIEmbeddings` discards the usage the API returns. If billed counts are needed, the SDK replaces it behind `Embedder`.
 - **Retries:** LangChain's default retries happen within a run, and MIC-35's across runs. A failing call sends 3 requests, so a source that fails 3 runs may send 9 at that stage.
 - **Offline tests:** `tiktoken` downloads its encoding on first use. The chunker takes its token counter as an argument and tests pass a fake. Production images need the encoding cached.
 - **Headings:** the Markdown splitter drops headings from the chunk text unless `strip_headers=False`.
-- **Providers:** OpenAI only for now, as the brief requires.
+- **Providers:** OpenAI only for now.
 
 Real model quality, real cost, and the full test suite with LangChain installed are not checked yet.
 

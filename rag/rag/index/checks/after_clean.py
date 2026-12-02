@@ -1,4 +1,4 @@
-"""Checks on the cleaned text, before anything is paid for (decision 26)."""
+"""Checks on the cleaned text, before anything is paid for."""
 
 from pydantic import PositiveInt
 

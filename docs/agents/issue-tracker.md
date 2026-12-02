@@ -5,8 +5,8 @@ Issues, specs and wayfinder maps for this repo live in Linear, managed through t
 ## Where
 
 - **Workspace / team:** workspace `Jobs-micla`, team `Micla-taskflow` (key `MIC`, so issues are `MIC-n`)
-- **Project:** `Morning Briefing` (`P-MIC-3`). Every issue a skill creates goes into this project. Never create issues outside it: the team also holds unrelated work.
-- **Link:** https://linear.app/micla-taskflow/project/morning-briefing-7c7b707e0eee
+- **Project:** `Morning Radio` (`P-MIC-4`). Every issue a skill creates goes into this project. Never create issues outside it: the team also holds unrelated work. The earlier `Morning Briefing` project (`P-MIC-3`) holds the morning-brief issues.
+- **Link:** https://linear.app/micla-taskflow/project/morning-radio-97ef5572f1f1
 - **Statuses:** Backlog → Todo → In Progress → In Review → Done; Canceled and Duplicate for closing without doing.
 
 ## Conventions

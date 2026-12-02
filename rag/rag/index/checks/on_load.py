@@ -1,4 +1,4 @@
-"""Checks on the raw source, before any text is read (decision 26)."""
+"""Checks on the raw source, before any text is read."""
 
 from typing import Annotated
 from urllib.parse import urlsplit

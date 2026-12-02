@@ -1,6 +1,6 @@
 # Which source checks are on, and their thresholds (ADR 0003).
 # Every registered check has an entry here, whether it is on or off.
-# Each check is described in decisions/index-pipeline.md, decision 26.
+# Each check is described in its class's docstring.
 
 [invalid_input]
 enabled = true

@@ -1,4 +1,4 @@
-"""The window (I14): how far back anything is kept, or drawn on by a briefing."""
+"""The window: how far back anything is kept, or drawn on by a briefing."""
 
 import calendar
 from datetime import date

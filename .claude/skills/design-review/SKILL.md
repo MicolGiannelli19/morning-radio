@@ -18,7 +18,7 @@ Read what the diff makes relevant: `CONTEXT.md` when new public names appear (R6
 
 ## 3. Apply every rule to every changed file
 
-Walk the rules R1 to R8 against each changed file, then the preferences. Read surrounding code when a hunk alone cannot settle a rule: for R3, look for the matching test file; for R1, check whether a constructed class is a concrete adapter.
+Walk the rules R1 to R9 against each changed file, then the preferences. Read surrounding code when a hunk alone cannot settle a rule: for R3, look for the matching test file; for R1, check whether a constructed class is a concrete adapter.
 
 - A **rule** finding needs a file, a line, the rule id, and the quoted code. If you cannot quote the line that breaks the rule, it is not a rule finding.
 - A **preference** finding is phrased as a judgement ("possible pass-through: ...") and never affects the verdict.
@@ -100,6 +100,12 @@ The app (`backend/`) and the RAG pipeline (`rag/`) are separate projects that sh
 
 In the frontend, `api.ts` is the only module that talks to the backend; components get data through it.
 
+### R9. Source-specific code stays in its connector
+
+Only a source connector (today the loaders in `rag/rag/index/loaders.py`) may know about one kind of source: its API, URL shapes, markup, licence or how its sources are picked. Every stage after it works only on the source's fields. A violation is new source-specific code outside its connector: a `wikipedia` import, a Wikipedia URL or markup pattern, or a branch on the kind of source in a later stage.
+
+_Why_: Wikipedia is the first source of morning-radio, not the only one. A new kind of source must be one new connector and nothing else ([requirements.md](../../../decisions/requirements.md)).
+
 ## Preferences
 
 Preferences are judgement calls. Comment on them; they never fail the check.
@@ -107,7 +113,7 @@ Preferences are judgement calls. Comment on them; they never fail the check.
 - **Deep modules.** A small interface over a lot of behaviour. Apply the deletion test: if deleting a module just moves its complexity into its callers unchanged, it was a pass-through. Vocabulary: the `codebase-design` skill.
 - **Seams where something varies.** R1 makes every pipeline component swappable. Outside the pipeline components, add a Protocol only when a second adapter exists or is planned in `decisions/`.
 - **Return results.** Functions return values over mutating their arguments. Side effects (stores, network, clock) sit behind the injected adapters, as `clock.py` does for time.
-- **Docstrings say why.** A module docstring names the decision or ADR it implements (`"""Embed (I4) ... (decision 22)"""`) and says what it promises, not how it works.
+- **Docstrings say why.** A module docstring names the ADR it implements, if any, and says what it promises, not how it works.
 - **One reason to change.** A module changes for one reason. A diff that edits one file for several unrelated reasons, or makes one logical change across many scattered files, signals a misplaced seam.
 - **Typed data, not loose dicts.** Domain data crosses module boundaries as the dataclasses and Pydantic models in `models.py`, not `dict[str, Any]` or bare strings standing in for a concept.
 

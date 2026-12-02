@@ -1,10 +1,10 @@
 # 0002: A Source is its normalised URL, and changes are detected on cleaned text
 
-**Status:** Accepted, 18 Nov 2026
+**Status:** Accepted, 18 Nov 2026. Identity for sources that aren't plain web pages is superseded by [ADR 0008](0008-connector-gives-the-source-id.md); change detection still holds.
 
 ## Context
 
-Sources arrive repeatedly: the same page is scraped again, sometimes with different page clutter, sometimes with real edits. Re-processing a source costs an LLM call and embeddings, so the pipeline must know when a source is new, unchanged or changed (requirement I6). In the sample, 5 URLs appear twice. Each pair is the same article scraped with different amounts of navigation, not a real revision.
+Sources arrive repeatedly: the same page is scraped again, sometimes with different page clutter, sometimes with real edits. Re-processing a source costs an LLM call and embeddings, so the pipeline must know when a source is new, unchanged or changed. In the sample, 5 URLs appear twice. Each pair is the same article scraped with different amounts of navigation, not a real revision.
 
 ## Decision
 

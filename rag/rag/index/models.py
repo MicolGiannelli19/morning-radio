@@ -39,7 +39,7 @@ class RunCounts:
     run tried again without the loader giving them. `statuses` counts each of
     them once, by the status it ended with, such as `rejected:unsafe_url`.
     `domains` splits the rejected and flagged ones by site, so a site that starts
-    failing stands out (decision 28).
+    failing stands out.
     `dated_by` counts the sources that reached dating, by how their date was
     found, with `undated` for those no method dated. `chunks` is how many chunks
     were embedded.

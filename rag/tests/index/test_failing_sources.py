@@ -1,4 +1,4 @@
-"""One bad source never stops a run, and it is tried again until it is dead (I9).
+"""One bad source never stops a run, and it is tried again until it is dead.
 
 Every attempt here is made by a whole run of the pipeline, with one component
 that breaks.

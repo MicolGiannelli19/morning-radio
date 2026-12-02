@@ -1,8 +1,8 @@
-"""Enrich: one structured LLM read per source (decision 18).
+"""Enrich: one structured LLM read per source.
 
 Only sources that passed every earlier check reach this paid step. The real
 enricher asks `gpt-5.6-luna` through LangChain (ADR 0007). The Batch API
-(decision 21) will be one more implementation of `Enricher`.
+will be one more implementation of `Enricher`.
 """
 
 import json

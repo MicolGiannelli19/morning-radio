@@ -1,6 +1,6 @@
 # RAG pipeline options
 
-How the pipeline turns `sources_06-05-25.json` into one cited Markdown briefing per profile: where sources are stored, how they are cleaned, dated, searched and ranked, and how the briefing is written. The process layout (commands, not a worker) is already settled in [process-layout-options.md](process-layout-options.md#decision). "Requirement N" below means the numbered requirements in [requirements.md](requirements.md); "R1, R2…" are the pipeline requirements in the next section.
+How the pipeline turns `sources_06-05-25.json` into one cited Markdown briefing per profile: where sources are stored, how they are cleaned, dated, searched and ranked, and how the briefing is written. The process layout (commands, not a worker) is already settled in [process-layout-options.md](process-layout-options.md#decision). "Requirement N" below means the numbered requirements in [morning-brief-requirements.md](morning-brief-requirements.md); "R1, R2…" are the pipeline requirements in the next section.
 
 Every fact about a tool, model, price or limit links to the page it comes from. Numbers about our data come from small local scripts run on the sources file. Anything I could not confirm from a primary source is marked **(not verified)**.
 
@@ -250,7 +250,7 @@ GPT-5.6 luna facts, from its [model page](https://developers.openai.com/api/docs
 | Reasoning effort | `none`, `low`, `medium` (default), `high`, `xhigh`, `max` |
 | Positioning | "for efficient, high-volume workloads" ([latest-model guide](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.6)) |
 
-The [models overview](https://developers.openai.com/api/docs/models) now lists GPT-6 Luna as the current Luna model. GPT-5.6 luna still has its own model page, and the brief asks for it. I could not confirm from the docs whether GPT-5.6 accepts `temperature` or `seed` (not verified), so reproducibility (R9) means logging every input and output, not expecting identical regenerations.
+The [models overview](https://developers.openai.com/api/docs/models) now lists GPT-6 Luna as the current Luna model. GPT-5.6 luna still has its own model page, and it is the model used. I could not confirm from the docs whether GPT-5.6 accepts `temperature` or `seed` (not verified), so reproducibility (R9) means logging every input and output, not expecting identical regenerations.
 
 Options:
 
@@ -280,7 +280,7 @@ Briefing {
 
 Code then renders Markdown: numbered citations (`[1]`, `[2]`) in the order sources first appear, and a **Sources** list with title, site, published date and URL.
 
-A validator runs before saving, and the testing skill (Requirement 8) and the dashboard reuse it:
+A validator runs before saving, and the dashboard reuses it:
 
 - every item cites at least one source;
 - every cited source exists in the store and lies inside the R1 window;
@@ -379,7 +379,7 @@ Estimated cost on this file: about $0.45 to index everything once, and about $0.
 
 ## 4. Open questions
 
-1. **`as_of`:** fix it to 6 May 2025, as the brief and filename say, or compute it as the newest extracted date (which a mis-dated source could push forward)?
+1. **`as_of`:** fix it to 6 May 2025, as the filename says, or compute it as the newest extracted date (which a mis-dated source could push forward)?
 2. **Undated sources:** exclude them from briefings (proposed), or include them marked "date unknown"?
 3. **Duplicate URLs:** 5 URLs appear twice with different text. Keep the longer text, the later one, or both as separate versions?
 4. **Schema ownership:** should the app's Alembic migrate the pipeline's `source` / `chunk` / `run` tables, or should the `rag` package own its own migrations?

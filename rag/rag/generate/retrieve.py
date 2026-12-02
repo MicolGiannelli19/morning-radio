@@ -1,4 +1,4 @@
-"""Retrieve (G1-G3, G13): the short list of sources one user's briefing is written from.
+"""Retrieve: the short list of sources one user's briefing is written from.
 
 One search per interest inside the window, then the results become one list.
 The steps are in `docs/rag/retrieval.md`. Reranking, the location boost and

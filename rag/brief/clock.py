@@ -1,7 +1,7 @@
 """Where a run's as-of date comes from.
 
 A run asks its `Clock` once and passes the as-of date through every stage, so
-no stage reads the system date on its own (decision 2).
+no stage reads the system date on its own.
 """
 
 from calendar import monthrange
