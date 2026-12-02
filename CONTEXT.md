@@ -17,7 +17,7 @@ A short topic a user types into their profile, such as "telemedicine" or "startu
 _Avoid_: tag, topic, keyword
 
 **Cadence**:
-How often a user receives a briefing, such as daily, on weekdays or weekly, in their own timezone. It decides how far back each briefing looks.
+How often shows are made, such as daily or weekly. For now it is one setting for every user, read from the environment (weekly by default). It decides how far back a recent show looks.
 _Avoid_: frequency, schedule, interval
 
 ## Briefings
@@ -75,7 +75,7 @@ The date a run treats as today. Every freshness rule is measured from it.
 _Avoid_: now, today, run date, current date
 
 **Window**:
-The period a recent show may draw sources from, ending on the as-of date and never more than one month long. Timeless shows have no window.
+The period a recent show may draw sources from, ending on the as-of date, as long as the cadence and never more than one month long. Timeless shows have no window.
 _Avoid_: range, lookback, period
 
 **Check**:
