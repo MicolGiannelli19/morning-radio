@@ -32,6 +32,7 @@ The starting point is the morning-brief pipeline, which already runs end to end:
 9. **RSS connector and recent freshness.** A small connector that fetches dated sources from the internet (RSS or similar). The existing date rules serve recent shows from it.
 10. **App and cadence.** The FastAPI backend and React UI serve shows in both formats, and let a listener set format and freshness. A scheduled run on a cadence set in environment variables (weekly for now, the same for everyone) indexes the interests and makes every listener's show, and a "make my show now" button makes one on demand.
 11. **Audio.** A text-to-speech component behind its own interface, with an offline fake and a contract test, turns a radio script into audio.
+12. **Evaluation.** Score the pipeline offline, so a change to any component is judged by numbers. Every eval lives in one place and runs through one shared harness: load a labelled set, put it through a stage's interface, score it, and store one record per eval (date, commit, component settings, scores, failing cases). Evals, most important first: retrieval (recall and precision per interest, spread across interests), grounding of the written show, fact extraction, the whole show (compared side by side), and cost and latency per stage. **Listener feedback** is a second source of evidence next to the labelled set: a listener can rate a show and its segments, with an optional reason, and that feedback is stored against the facts and sources behind each segment, so it can be scored like any other eval and fed back into the labelled set. The records are shown in Langfuse (self-hosted), and later on an eval page in the UI. Each eval lands right after the epic that builds the stage it measures; the retrieval eval is grilled on its own first. Separate from epic 6, which blocks bad shows before they are saved.
 
 ### Later
 
@@ -40,7 +41,7 @@ The starting point is the morning-brief pipeline, which already runs end to end:
 - A cloud host.
 - Languages other than English.
 - "On this day" segments, from Wikipedia's dated events.
-- Evaluation: score shows on relevance, grounding, variety and cost.
+- Use listener feedback to change what a listener gets (ranking, interests), not only to score the pipeline.
 
 ## Constraints
 
@@ -65,6 +66,8 @@ Each is settled inside the epic that needs it. The suggestion is where the grill
 | Rename user and briefing to listener and show now or as each epic touches them? | One pass at the start | 1 |
 | LLM and embedding provider? | The cheapest that passes the grounding checks; measure extraction cost | 4, 5 |
 | Text-to-speech provider? | The cheapest with a natural voice | 11 |
+| How is retrieval scored (relevance labels, k, facts or chunks, spread)? | Settle in its own grilling | 12 |
+| What can a listener rate, and how? | Thumbs up or down per segment and per show, optional reason | 12 |
 
 ## What the existing code already gives
 

@@ -20,3 +20,6 @@ backend/data/runs/
 
 # What `make demo` writes
 demo-data/
+
+# Personal notes and learning, not part of the project
+notes/
