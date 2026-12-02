@@ -26,3 +26,19 @@ What I did, in order, and why. Slim on purpose: the detail is in the linked docu
 - Framed it as a portfolio project for one household that shows a good approach to scale, run with Docker Compose on a home machine and moved to the cheapest cloud host later.
 - Decided: index only the household's interests; extract facts at index time and share them; add an RSS connector for recent shows; a weekly cadence from env plus a "make my show now" button; text to speech as the last v1 epic.
 - Kept the epic list (now 11) and moved it to a new Linear project. Smaller questions stay open in [requirements.md](requirements.md) until their epic.
+
+## 3. Planned evaluation (2 Dec 2026)
+
+- Added evaluation as epic 12: offline scores per stage (retrieval, grounding, fact extraction) and for the whole show, plus cost and latency, all run from one shared harness in one place, with one result row per run.
+- Ranked what matters most: retrieval recall per interest and grounding of the written show.
+- Added listener feedback (rating a show and its segments) as a second source of evidence next to the labelled set.
+- Chose to store results as data first, then show them in self-hosted Langfuse; a custom eval page only as portfolio polish.
+- Split the epic into Linear tickets (MIC-64 to MIC-74). The retrieval eval gets its own grilling before it is built.
+
+## 4. A walkthrough to run the pipeline step by step (2 Dec 2026)
+
+- Wanted a simple way to run each stage on its own, look at what it gave, and explain the project to someone. No CLI, saved stage outputs or annotations: those can come back with evaluation.
+- Replaced the 13 per-step notebooks with one per pipeline ([index.ipynb](../rag/notebooks/index.ipynb), [generate.ipynb](../rag/notebooks/generate.ipynb)). Each step has a short note, a call to the real component, and a table or plot of what it gave.
+- Made the input editable in the first cell (a few short sources, and a profile for Generate), in memory, with no services needed. `REAL_MODELS` picks OpenAI or the offline stand-ins.
+- Three plots only: chunk lengths, a 2-D map of the embeddings with the interests as stars, and each interest's scores against the cut-off.
+- The notebook test now only checks that both notebooks run offline, so editing the input never breaks CI.

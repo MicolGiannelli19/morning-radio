@@ -1,6 +1,6 @@
 # Retrieval
 
-How a profile becomes the short list of sources a briefing is written from: the first half of the **Generate pipeline**, run per user in `brief generate`. It only reads what [ingestion](ingestion.md) stored. The steps are shown in the [notebooks](../../rag/notebooks/generate/overview.ipynb).
+How a profile becomes the short list of sources a briefing is written from: the first half of the **Generate pipeline**, run per user in `brief generate`. It only reads what [ingestion](ingestion.md) stored. The steps are walked through in [generate.ipynb](../../rag/notebooks/generate.ipynb).
 
 ```mermaid
 flowchart LR
