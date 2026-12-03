@@ -52,3 +52,4 @@ What I did, in order, and why. Slim on purpose: the detail is in the linked docu
 - Runs by hand on the home machine and pushes to Langfuse; CI tests the metrics on fakes only. Dev and test sets split by interest.
 - The eval only measures; improving retrieval is its own issue, with a before and after from this eval.
 - Sharpened **segment** in the glossary: one part of a show that tells a short story, like a podcast.
+- Kept the shared harness (MIC-65) simple: a top-level `rag/eval/` package whose one-off run prints the scores and the stage's output, with no stored results and no failing cases. The result is returned as a value, so a results store or a push to Langfuse can be added later without changing the runner. LLM-judge metrics share one swappable judge interface. An adapter runs the whole labelled set, and a metric scores the whole set, so setup once per run and scores across interests fit the same shape.
