@@ -42,3 +42,13 @@ What I did, in order, and why. Slim on purpose: the detail is in the linked docu
 - Made the input editable in the first cell (a few short sources, and a profile for Generate), in memory, with no services needed. `REAL_MODELS` picks OpenAI or the offline stand-ins.
 - Three plots only: chunk lengths, a 2-D map of the embeddings with the interests as stars, and each interest's scores against the cut-off.
 - The notebook test now only checks that both notebooks run offline, so editing the input never breaks CI.
+
+## 5. Grilled the retrieval eval (3 Dec 2026)
+
+- Scored at two levels: recall on sources (stable labels, LLM-suggested and checked by hand; missing a few is fine), precision on facts (graded 0/1/2 plus hard negatives by an LLM judge on each run, with about 10 spot-checks).
+- Each run builds a fresh index with the components under test, then retrieves. k follows what the writer is given; source recall at 30.
+- Metrics: precision, on-target share, hard-negative leaks, source recall, coverage of interests, window violations, and size (facts per show and per interest).
+- No pass marks: the scores are a guide to read as a trend, and some noise between runs is accepted (judge at temperature 0, its version recorded).
+- Runs by hand on the home machine and pushes to Langfuse; CI tests the metrics on fakes only. Dev and test sets split by interest.
+- The eval only measures; improving retrieval is its own issue, with a before and after from this eval.
+- Sharpened **segment** in the glossary: one part of a show that tells a short story, like a podcast.

@@ -141,7 +141,7 @@ One self-contained statement taken from a source, short enough to say in a sente
 _Avoid_: snippet, tidbit, claim
 
 **Segment**:
-One part of a show: a fact or a few related facts, with the host's lines around them.
+One part of a show that tells a short story, like a podcast does, built from a few related facts, with the host's lines around it. Not a story in the news sense above.
 _Avoid_: section, item
 
 **Script**:

@@ -66,7 +66,7 @@ Each is settled inside the epic that needs it. The suggestion is where the grill
 | Rename user and briefing to listener and show now or as each epic touches them? | One pass at the start | 1 |
 | LLM and embedding provider? | The cheapest that passes the grounding checks; measure extraction cost | 4, 5 |
 | Text-to-speech provider? | The cheapest with a natural voice | 11 |
-| How is retrieval scored (relevance labels, k, facts or chunks, spread)? | Settle in its own grilling | 12 |
+| How is retrieval scored (relevance labels, k, facts or chunks, spread)? | Settled 3 Dec 2026: recall on sources, precision on facts graded by an LLM judge, scores as a guide with no pass marks (MIC-67) | 12 |
 | What can a listener rate, and how? | Thumbs up or down per segment and per show, optional reason | 12 |
 
 ## What the existing code already gives
