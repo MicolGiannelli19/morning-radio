@@ -37,7 +37,7 @@ uv run brief generate --all --as-of 2025-05-06
 
 With no settings, the stores are in memory and forget everything after the run. To keep the index, run `make stores` and `make migrate`, and set `INDEX_DATABASE_URL` and `QDRANT_URL` ([.env.example](../../.env.example)). With `OPENAI_API_KEY` set, enriching, embedding and writing are real and paid for. An index built without a key can't be searched with one, so start again with empty stores (`docker compose down --volumes`).
 
-To score a stage, run `uv run python -m eval <name>`. An eval is an adapter, which runs the stage through its interface over the whole labelled set, plus metrics that each score the whole set, and LLM-judge metrics share one `Judge`. The result, with every output, is printed and not stored yet. It is returned as a value so a store can be added later.
+To score a stage, run `uv run python -m eval <name>`. An eval is an adapter, which runs the stage through its interface over the whole labelled set, plus metrics that each score the whole set, and LLM-judge metrics share one `Judge`. The result, with every output, is printed and not stored yet. It is returned as a value so a store can be added later. The cases every RAG eval is scored on are the eval interests in `eval/sets/interests.json`: sample profiles tagged by kind of edge case (ambiguous words, messy input, an empty window and so on), each with the meaning the listener intended.
 
 Open the notebooks in VS Code with `rag/.venv` as the kernel, or refresh their saved outputs with `uv run jupyter execute --inplace notebooks/*.ipynb`. With `REAL_MODELS = True` they need `OPENAI_API_KEY`, and each run is paid for.
 
