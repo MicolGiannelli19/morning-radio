@@ -13,4 +13,8 @@ How sources are graded for an interest:
 - **0**: unrelated.
 - **Hard negative** (always 0): a wrong meaning of the word (Jaguar Cars for the animal), or drift to a different subject under the same name or place (modern Rome for Roman history).
 
+When picking sources, favour story-sized articles (one event, person, animal or invention, such as Operation Mincemeat or Wojtek the bear) over overviews. A show is told in short stories, and those are what it needs to find. Keep a few overviews too.
+
+Someone with an interest already knows its basics: a WW2 listener knows when the war happened. That is tested on facts, not sources, because one overview holds both the basics and the niche details. The retrieval eval's judge tags each fact a fan would already know as **common knowledge**, and the eval reports their share.
+
 `source-candidates.json` holds the Wikipedia articles picked for each interest and checked by hand, with these grades, ready to be fetched.

@@ -431,6 +431,48 @@
       "hard_negative": false
     },
     {
+      "title": "Data and information visualization",
+      "url": "https://en.wikipedia.org/wiki/Data_and_information_visualization",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Infographic",
+      "url": "https://en.wikipedia.org/wiki/Infographic",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Edward Tufte",
+      "url": "https://en.wikipedia.org/wiki/Edward_Tufte",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Charles Joseph Minard",
+      "url": "https://en.wikipedia.org/wiki/Charles_Joseph_Minard",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Hans Rosling",
+      "url": "https://en.wikipedia.org/wiki/Hans_Rosling",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Florence Nightingale",
+      "url": "https://en.wikipedia.org/wiki/Florence_Nightingale",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "John Snow",
+      "url": "https://en.wikipedia.org/wiki/John_Snow",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
       "title": "Pythonidae",
       "url": "https://en.wikipedia.org/wiki/Pythonidae",
       "grade": 0,
@@ -549,7 +591,7 @@
     {
       "title": "Amateur astronomy",
       "url": "https://en.wikipedia.org/wiki/Amateur_astronomy",
-      "grade": 1,
+      "grade": 2,
       "hard_negative": false
     },
     {
@@ -561,6 +603,48 @@
     {
       "title": "Lowell Observatory",
       "url": "https://en.wikipedia.org/wiki/Lowell_Observatory",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Light pollution",
+      "url": "https://en.wikipedia.org/wiki/Light_pollution",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Dark-sky preserve",
+      "url": "https://en.wikipedia.org/wiki/Dark-sky_preserve",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Messier object",
+      "url": "https://en.wikipedia.org/wiki/Messier_object",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Meteor shower",
+      "url": "https://en.wikipedia.org/wiki/Meteor_shower",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Constellation",
+      "url": "https://en.wikipedia.org/wiki/Constellation",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Planisphere",
+      "url": "https://en.wikipedia.org/wiki/Planisphere",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Telescope",
+      "url": "https://en.wikipedia.org/wiki/Telescope",
       "grade": 1,
       "hard_negative": false
     },
@@ -1049,6 +1133,858 @@
       "url": "https://en.wikipedia.org/wiki/Utah_Jazz",
       "grade": 0,
       "hard_negative": true
+    }
+  ],
+  "ww2": [
+    {
+      "title": "World War II",
+      "url": "https://en.wikipedia.org/wiki/World_War_II",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Causes of World War II",
+      "url": "https://en.wikipedia.org/wiki/Causes_of_World_War_II",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Battle of Britain",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Britain",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Dunkirk evacuation",
+      "url": "https://en.wikipedia.org/wiki/Dunkirk_evacuation",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "The Blitz",
+      "url": "https://en.wikipedia.org/wiki/The_Blitz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Clydebank Blitz",
+      "url": "https://en.wikipedia.org/wiki/Clydebank_Blitz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Normandy landings",
+      "url": "https://en.wikipedia.org/wiki/Normandy_landings",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Battle of Stalingrad",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Stalingrad",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Attack on Pearl Harbor",
+      "url": "https://en.wikipedia.org/wiki/Attack_on_Pearl_Harbor",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "The Holocaust",
+      "url": "https://en.wikipedia.org/wiki/The_Holocaust",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Atomic bombings of Hiroshima and Nagasaki",
+      "url": "https://en.wikipedia.org/wiki/Atomic_bombings_of_Hiroshima_and_Nagasaki",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Bletchley Park",
+      "url": "https://en.wikipedia.org/wiki/Bletchley_Park",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Enigma machine",
+      "url": "https://en.wikipedia.org/wiki/Enigma_machine",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Home front during World War II",
+      "url": "https://en.wikipedia.org/wiki/Home_front_during_World_War_II",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Evacuations of civilians in the United Kingdom during the Second World War",
+      "url": "https://en.wikipedia.org/wiki/Evacuations_of_civilians_in_the_United_Kingdom_during_the_Second_World_War",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Women in World War II",
+      "url": "https://en.wikipedia.org/wiki/Women_in_World_War_II",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Code talker",
+      "url": "https://en.wikipedia.org/wiki/Code_talker",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Operation Mincemeat",
+      "url": "https://en.wikipedia.org/wiki/Operation_Mincemeat",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Juan Pujol García",
+      "url": "https://en.wikipedia.org/wiki/Juan_Pujol_García",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Operation Fortitude",
+      "url": "https://en.wikipedia.org/wiki/Operation_Fortitude",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Ghost Army",
+      "url": "https://en.wikipedia.org/wiki/Ghost_Army",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Wojtek",
+      "url": "https://en.wikipedia.org/wiki/Wojtek",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Unsinkable Sam",
+      "url": "https://en.wikipedia.org/wiki/Unsinkable_Sam",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Hiroo Onoda",
+      "url": "https://en.wikipedia.org/wiki/Hiroo_Onoda",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Battle of Castle Itter",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Castle_Itter",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Stalag Luft III",
+      "url": "https://en.wikipedia.org/wiki/Stalag_Luft_III",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Bat bomb",
+      "url": "https://en.wikipedia.org/wiki/Bat_bomb",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Project Habakkuk",
+      "url": "https://en.wikipedia.org/wiki/Project_Habakkuk",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Night Witches",
+      "url": "https://en.wikipedia.org/wiki/Night_Witches",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Nancy Wake",
+      "url": "https://en.wikipedia.org/wiki/Nancy_Wake",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Witold Pilecki",
+      "url": "https://en.wikipedia.org/wiki/Witold_Pilecki",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Desmond Doss",
+      "url": "https://en.wikipedia.org/wiki/Desmond_Doss",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Monuments, Fine Arts, and Archives program",
+      "url": "https://en.wikipedia.org/wiki/Monuments,_Fine_Arts,_and_Archives_program",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Kindertransport",
+      "url": "https://en.wikipedia.org/wiki/Kindertransport",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Bevin Boys",
+      "url": "https://en.wikipedia.org/wiki/Bevin_Boys",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Victory garden",
+      "url": "https://en.wikipedia.org/wiki/Victory_garden",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Mass-Observation",
+      "url": "https://en.wikipedia.org/wiki/Mass-Observation",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Winston Churchill",
+      "url": "https://en.wikipedia.org/wiki/Winston_Churchill",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "World War I",
+      "url": "https://en.wikipedia.org/wiki/World_War_I",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Treaty of Versailles",
+      "url": "https://en.wikipedia.org/wiki/Treaty_of_Versailles",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Nuremberg trials",
+      "url": "https://en.wikipedia.org/wiki/Nuremberg_trials",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Marshall Plan",
+      "url": "https://en.wikipedia.org/wiki/Marshall_Plan",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "United Nations",
+      "url": "https://en.wikipedia.org/wiki/United_Nations",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Cold War",
+      "url": "https://en.wikipedia.org/wiki/Cold_War",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Colossus computer",
+      "url": "https://en.wikipedia.org/wiki/Colossus_computer",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Simo Häyhä",
+      "url": "https://en.wikipedia.org/wiki/Simo_Häyhä",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Christmas truce",
+      "url": "https://en.wikipedia.org/wiki/Christmas_truce",
+      "grade": 1,
+      "hard_negative": false
+    }
+  ],
+  "second-world-war": [
+    {
+      "title": "World War II",
+      "url": "https://en.wikipedia.org/wiki/World_War_II",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Causes of World War II",
+      "url": "https://en.wikipedia.org/wiki/Causes_of_World_War_II",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Battle of Britain",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Britain",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Dunkirk evacuation",
+      "url": "https://en.wikipedia.org/wiki/Dunkirk_evacuation",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "The Blitz",
+      "url": "https://en.wikipedia.org/wiki/The_Blitz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Clydebank Blitz",
+      "url": "https://en.wikipedia.org/wiki/Clydebank_Blitz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Normandy landings",
+      "url": "https://en.wikipedia.org/wiki/Normandy_landings",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Battle of Stalingrad",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Stalingrad",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Attack on Pearl Harbor",
+      "url": "https://en.wikipedia.org/wiki/Attack_on_Pearl_Harbor",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "The Holocaust",
+      "url": "https://en.wikipedia.org/wiki/The_Holocaust",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Atomic bombings of Hiroshima and Nagasaki",
+      "url": "https://en.wikipedia.org/wiki/Atomic_bombings_of_Hiroshima_and_Nagasaki",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Bletchley Park",
+      "url": "https://en.wikipedia.org/wiki/Bletchley_Park",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Enigma machine",
+      "url": "https://en.wikipedia.org/wiki/Enigma_machine",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Home front during World War II",
+      "url": "https://en.wikipedia.org/wiki/Home_front_during_World_War_II",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Evacuations of civilians in the United Kingdom during the Second World War",
+      "url": "https://en.wikipedia.org/wiki/Evacuations_of_civilians_in_the_United_Kingdom_during_the_Second_World_War",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Women in World War II",
+      "url": "https://en.wikipedia.org/wiki/Women_in_World_War_II",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Code talker",
+      "url": "https://en.wikipedia.org/wiki/Code_talker",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Operation Mincemeat",
+      "url": "https://en.wikipedia.org/wiki/Operation_Mincemeat",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Juan Pujol García",
+      "url": "https://en.wikipedia.org/wiki/Juan_Pujol_García",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Operation Fortitude",
+      "url": "https://en.wikipedia.org/wiki/Operation_Fortitude",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Ghost Army",
+      "url": "https://en.wikipedia.org/wiki/Ghost_Army",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Wojtek",
+      "url": "https://en.wikipedia.org/wiki/Wojtek",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Unsinkable Sam",
+      "url": "https://en.wikipedia.org/wiki/Unsinkable_Sam",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Hiroo Onoda",
+      "url": "https://en.wikipedia.org/wiki/Hiroo_Onoda",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Battle of Castle Itter",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Castle_Itter",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Stalag Luft III",
+      "url": "https://en.wikipedia.org/wiki/Stalag_Luft_III",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Bat bomb",
+      "url": "https://en.wikipedia.org/wiki/Bat_bomb",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Project Habakkuk",
+      "url": "https://en.wikipedia.org/wiki/Project_Habakkuk",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Night Witches",
+      "url": "https://en.wikipedia.org/wiki/Night_Witches",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Nancy Wake",
+      "url": "https://en.wikipedia.org/wiki/Nancy_Wake",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Witold Pilecki",
+      "url": "https://en.wikipedia.org/wiki/Witold_Pilecki",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Desmond Doss",
+      "url": "https://en.wikipedia.org/wiki/Desmond_Doss",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Monuments, Fine Arts, and Archives program",
+      "url": "https://en.wikipedia.org/wiki/Monuments,_Fine_Arts,_and_Archives_program",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Kindertransport",
+      "url": "https://en.wikipedia.org/wiki/Kindertransport",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Bevin Boys",
+      "url": "https://en.wikipedia.org/wiki/Bevin_Boys",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Victory garden",
+      "url": "https://en.wikipedia.org/wiki/Victory_garden",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Mass-Observation",
+      "url": "https://en.wikipedia.org/wiki/Mass-Observation",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Winston Churchill",
+      "url": "https://en.wikipedia.org/wiki/Winston_Churchill",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "World War I",
+      "url": "https://en.wikipedia.org/wiki/World_War_I",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Treaty of Versailles",
+      "url": "https://en.wikipedia.org/wiki/Treaty_of_Versailles",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Nuremberg trials",
+      "url": "https://en.wikipedia.org/wiki/Nuremberg_trials",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Marshall Plan",
+      "url": "https://en.wikipedia.org/wiki/Marshall_Plan",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "United Nations",
+      "url": "https://en.wikipedia.org/wiki/United_Nations",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Cold War",
+      "url": "https://en.wikipedia.org/wiki/Cold_War",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Colossus computer",
+      "url": "https://en.wikipedia.org/wiki/Colossus_computer",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Simo Häyhä",
+      "url": "https://en.wikipedia.org/wiki/Simo_Häyhä",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Christmas truce",
+      "url": "https://en.wikipedia.org/wiki/Christmas_truce",
+      "grade": 1,
+      "hard_negative": false
+    }
+  ],
+  "ww-2-spacing": [
+    {
+      "title": "World War II",
+      "url": "https://en.wikipedia.org/wiki/World_War_II",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Causes of World War II",
+      "url": "https://en.wikipedia.org/wiki/Causes_of_World_War_II",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Battle of Britain",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Britain",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Dunkirk evacuation",
+      "url": "https://en.wikipedia.org/wiki/Dunkirk_evacuation",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "The Blitz",
+      "url": "https://en.wikipedia.org/wiki/The_Blitz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Clydebank Blitz",
+      "url": "https://en.wikipedia.org/wiki/Clydebank_Blitz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Normandy landings",
+      "url": "https://en.wikipedia.org/wiki/Normandy_landings",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Battle of Stalingrad",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Stalingrad",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Attack on Pearl Harbor",
+      "url": "https://en.wikipedia.org/wiki/Attack_on_Pearl_Harbor",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "The Holocaust",
+      "url": "https://en.wikipedia.org/wiki/The_Holocaust",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Atomic bombings of Hiroshima and Nagasaki",
+      "url": "https://en.wikipedia.org/wiki/Atomic_bombings_of_Hiroshima_and_Nagasaki",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Bletchley Park",
+      "url": "https://en.wikipedia.org/wiki/Bletchley_Park",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Enigma machine",
+      "url": "https://en.wikipedia.org/wiki/Enigma_machine",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Home front during World War II",
+      "url": "https://en.wikipedia.org/wiki/Home_front_during_World_War_II",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Evacuations of civilians in the United Kingdom during the Second World War",
+      "url": "https://en.wikipedia.org/wiki/Evacuations_of_civilians_in_the_United_Kingdom_during_the_Second_World_War",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Women in World War II",
+      "url": "https://en.wikipedia.org/wiki/Women_in_World_War_II",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Code talker",
+      "url": "https://en.wikipedia.org/wiki/Code_talker",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Operation Mincemeat",
+      "url": "https://en.wikipedia.org/wiki/Operation_Mincemeat",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Juan Pujol García",
+      "url": "https://en.wikipedia.org/wiki/Juan_Pujol_García",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Operation Fortitude",
+      "url": "https://en.wikipedia.org/wiki/Operation_Fortitude",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Ghost Army",
+      "url": "https://en.wikipedia.org/wiki/Ghost_Army",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Wojtek",
+      "url": "https://en.wikipedia.org/wiki/Wojtek",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Unsinkable Sam",
+      "url": "https://en.wikipedia.org/wiki/Unsinkable_Sam",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Hiroo Onoda",
+      "url": "https://en.wikipedia.org/wiki/Hiroo_Onoda",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Battle of Castle Itter",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Castle_Itter",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Stalag Luft III",
+      "url": "https://en.wikipedia.org/wiki/Stalag_Luft_III",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Bat bomb",
+      "url": "https://en.wikipedia.org/wiki/Bat_bomb",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Project Habakkuk",
+      "url": "https://en.wikipedia.org/wiki/Project_Habakkuk",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Night Witches",
+      "url": "https://en.wikipedia.org/wiki/Night_Witches",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Nancy Wake",
+      "url": "https://en.wikipedia.org/wiki/Nancy_Wake",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Witold Pilecki",
+      "url": "https://en.wikipedia.org/wiki/Witold_Pilecki",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Desmond Doss",
+      "url": "https://en.wikipedia.org/wiki/Desmond_Doss",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Monuments, Fine Arts, and Archives program",
+      "url": "https://en.wikipedia.org/wiki/Monuments,_Fine_Arts,_and_Archives_program",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Kindertransport",
+      "url": "https://en.wikipedia.org/wiki/Kindertransport",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Bevin Boys",
+      "url": "https://en.wikipedia.org/wiki/Bevin_Boys",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Victory garden",
+      "url": "https://en.wikipedia.org/wiki/Victory_garden",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Mass-Observation",
+      "url": "https://en.wikipedia.org/wiki/Mass-Observation",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Winston Churchill",
+      "url": "https://en.wikipedia.org/wiki/Winston_Churchill",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "World War I",
+      "url": "https://en.wikipedia.org/wiki/World_War_I",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Treaty of Versailles",
+      "url": "https://en.wikipedia.org/wiki/Treaty_of_Versailles",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Nuremberg trials",
+      "url": "https://en.wikipedia.org/wiki/Nuremberg_trials",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Marshall Plan",
+      "url": "https://en.wikipedia.org/wiki/Marshall_Plan",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "United Nations",
+      "url": "https://en.wikipedia.org/wiki/United_Nations",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Cold War",
+      "url": "https://en.wikipedia.org/wiki/Cold_War",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Colossus computer",
+      "url": "https://en.wikipedia.org/wiki/Colossus_computer",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Simo Häyhä",
+      "url": "https://en.wikipedia.org/wiki/Simo_Häyhä",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Christmas truce",
+      "url": "https://en.wikipedia.org/wiki/Christmas_truce",
+      "grade": 1,
+      "hard_negative": false
     }
   ]
 }
