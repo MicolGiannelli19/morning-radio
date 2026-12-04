@@ -20,7 +20,6 @@ def raw_case(**changes: Any) -> dict[str, Any]:
         "kind": "ambiguous",
         "split": "dev",
         "profile": {
-            "position": "teacher",
             "location": "London, UK",
             "interests": ["football"],
             "format": "radio_script",
@@ -95,6 +94,21 @@ def test_a_case_is_read_with_its_profile_and_meanings() -> None:
     assert case.meanings["football"].not_ == ("American football",)
     assert case.as_of is None
     assert not case.expect_nothing
+
+
+def test_a_profile_is_read_without_a_job() -> None:
+    assert parse_interest_case(raw_case()).profile.position is None
+
+
+def test_a_profile_is_read_with_a_job_when_it_has_one() -> None:
+    profile = raw_case()["profile"] | {"position": "teacher"}
+
+    assert parse_interest_case(raw_case(profile=profile)).profile.position == "teacher"
+
+
+def test_no_eval_profile_relies_on_a_job() -> None:
+    # A show is a small podcast for anyone: the eval profiles leave the job out.
+    assert all(c.profile.position is None for c in load_interests(INTERESTS_PATH))
 
 
 def test_a_recent_case_is_read_with_its_as_of_date() -> None:

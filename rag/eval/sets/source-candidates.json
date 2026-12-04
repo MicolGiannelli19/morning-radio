@@ -285,7 +285,7 @@
       "hard_negative": true
     }
   ],
-  "python-analyst": [
+  "python-with-data": [
     {
       "title": "Python (programming language)",
       "url": "https://en.wikipedia.org/wiki/Python_(programming_language)",
@@ -427,7 +427,7 @@
     {
       "title": "Matplotlib",
       "url": "https://en.wikipedia.org/wiki/Matplotlib",
-      "grade": 1,
+      "grade": 2,
       "hard_negative": false
     },
     {
@@ -457,6 +457,596 @@
     {
       "title": "Monty Python and the Holy Grail",
       "url": "https://en.wikipedia.org/wiki/Monty_Python_and_the_Holy_Grail",
+      "grade": 0,
+      "hard_negative": true
+    }
+  ],
+  "mercury-with-stargazing": [
+    {
+      "title": "Mercury (planet)",
+      "url": "https://en.wikipedia.org/wiki/Mercury_(planet)",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "MESSENGER",
+      "url": "https://en.wikipedia.org/wiki/MESSENGER",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "BepiColombo",
+      "url": "https://en.wikipedia.org/wiki/BepiColombo",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Mariner 10",
+      "url": "https://en.wikipedia.org/wiki/Mariner_10",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Transit of Mercury",
+      "url": "https://en.wikipedia.org/wiki/Transit_of_Mercury",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Caloris Planitia",
+      "url": "https://en.wikipedia.org/wiki/Caloris_Planitia",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Tests of general relativity",
+      "url": "https://en.wikipedia.org/wiki/Tests_of_general_relativity",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Urbain Le Verrier",
+      "url": "https://en.wikipedia.org/wiki/Urbain_Le_Verrier",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Vulcan (hypothetical planet)",
+      "url": "https://en.wikipedia.org/wiki/Vulcan_(hypothetical_planet)",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Johannes Kepler",
+      "url": "https://en.wikipedia.org/wiki/Johannes_Kepler",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Solar System",
+      "url": "https://en.wikipedia.org/wiki/Solar_System",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Terrestrial planet",
+      "url": "https://en.wikipedia.org/wiki/Terrestrial_planet",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Venus",
+      "url": "https://en.wikipedia.org/wiki/Venus",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Planetary habitability",
+      "url": "https://en.wikipedia.org/wiki/Planetary_habitability",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Amateur astronomy",
+      "url": "https://en.wikipedia.org/wiki/Amateur_astronomy",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Kitt Peak National Observatory",
+      "url": "https://en.wikipedia.org/wiki/Kitt_Peak_National_Observatory",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Lowell Observatory",
+      "url": "https://en.wikipedia.org/wiki/Lowell_Observatory",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Mercury (element)",
+      "url": "https://en.wikipedia.org/wiki/Mercury_(element)",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Freddie Mercury",
+      "url": "https://en.wikipedia.org/wiki/Freddie_Mercury",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Mercury (mythology)",
+      "url": "https://en.wikipedia.org/wiki/Mercury_(mythology)",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Mercury Prize",
+      "url": "https://en.wikipedia.org/wiki/Mercury_Prize",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Project Mercury",
+      "url": "https://en.wikipedia.org/wiki/Project_Mercury",
+      "grade": 0,
+      "hard_negative": true
+    }
+  ],
+  "jazz": [
+    {
+      "title": "Jazz",
+      "url": "https://en.wikipedia.org/wiki/Jazz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Bebop",
+      "url": "https://en.wikipedia.org/wiki/Bebop",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Swing music",
+      "url": "https://en.wikipedia.org/wiki/Swing_music",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Cool jazz",
+      "url": "https://en.wikipedia.org/wiki/Cool_jazz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Free jazz",
+      "url": "https://en.wikipedia.org/wiki/Free_jazz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Jazz fusion",
+      "url": "https://en.wikipedia.org/wiki/Jazz_fusion",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Big band",
+      "url": "https://en.wikipedia.org/wiki/Big_band",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Louis Armstrong",
+      "url": "https://en.wikipedia.org/wiki/Louis_Armstrong",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Duke Ellington",
+      "url": "https://en.wikipedia.org/wiki/Duke_Ellington",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Miles Davis",
+      "url": "https://en.wikipedia.org/wiki/Miles_Davis",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "John Coltrane",
+      "url": "https://en.wikipedia.org/wiki/John_Coltrane",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Ella Fitzgerald",
+      "url": "https://en.wikipedia.org/wiki/Ella_Fitzgerald",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Charlie Parker",
+      "url": "https://en.wikipedia.org/wiki/Charlie_Parker",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Kind of Blue",
+      "url": "https://en.wikipedia.org/wiki/Kind_of_Blue",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "British jazz",
+      "url": "https://en.wikipedia.org/wiki/British_jazz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Jazz (word)",
+      "url": "https://en.wikipedia.org/wiki/Jazz_(word)",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Blues",
+      "url": "https://en.wikipedia.org/wiki/Blues",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Ragtime",
+      "url": "https://en.wikipedia.org/wiki/Ragtime",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "New Orleans",
+      "url": "https://en.wikipedia.org/wiki/New_Orleans",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Soul music",
+      "url": "https://en.wikipedia.org/wiki/Soul_music",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Hip-hop",
+      "url": "https://en.wikipedia.org/wiki/Hip-hop",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Improvisation",
+      "url": "https://en.wikipedia.org/wiki/Improvisation",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Ronnie Scott's Jazz Club",
+      "url": "https://en.wikipedia.org/wiki/Ronnie_Scott's_Jazz_Club",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Manchester Jazz Festival",
+      "url": "https://en.wikipedia.org/wiki/Manchester_Jazz_Festival",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Utah Jazz",
+      "url": "https://en.wikipedia.org/wiki/Utah_Jazz",
+      "grade": 0,
+      "hard_negative": true
+    }
+  ],
+  "jazz-music": [
+    {
+      "title": "Jazz",
+      "url": "https://en.wikipedia.org/wiki/Jazz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Bebop",
+      "url": "https://en.wikipedia.org/wiki/Bebop",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Swing music",
+      "url": "https://en.wikipedia.org/wiki/Swing_music",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Cool jazz",
+      "url": "https://en.wikipedia.org/wiki/Cool_jazz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Free jazz",
+      "url": "https://en.wikipedia.org/wiki/Free_jazz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Jazz fusion",
+      "url": "https://en.wikipedia.org/wiki/Jazz_fusion",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Big band",
+      "url": "https://en.wikipedia.org/wiki/Big_band",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Louis Armstrong",
+      "url": "https://en.wikipedia.org/wiki/Louis_Armstrong",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Duke Ellington",
+      "url": "https://en.wikipedia.org/wiki/Duke_Ellington",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Miles Davis",
+      "url": "https://en.wikipedia.org/wiki/Miles_Davis",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "John Coltrane",
+      "url": "https://en.wikipedia.org/wiki/John_Coltrane",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Ella Fitzgerald",
+      "url": "https://en.wikipedia.org/wiki/Ella_Fitzgerald",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Charlie Parker",
+      "url": "https://en.wikipedia.org/wiki/Charlie_Parker",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Kind of Blue",
+      "url": "https://en.wikipedia.org/wiki/Kind_of_Blue",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "British jazz",
+      "url": "https://en.wikipedia.org/wiki/British_jazz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Jazz (word)",
+      "url": "https://en.wikipedia.org/wiki/Jazz_(word)",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Blues",
+      "url": "https://en.wikipedia.org/wiki/Blues",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Ragtime",
+      "url": "https://en.wikipedia.org/wiki/Ragtime",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "New Orleans",
+      "url": "https://en.wikipedia.org/wiki/New_Orleans",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Soul music",
+      "url": "https://en.wikipedia.org/wiki/Soul_music",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Hip-hop",
+      "url": "https://en.wikipedia.org/wiki/Hip-hop",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Improvisation",
+      "url": "https://en.wikipedia.org/wiki/Improvisation",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Ronnie Scott's Jazz Club",
+      "url": "https://en.wikipedia.org/wiki/Ronnie_Scott's_Jazz_Club",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Manchester Jazz Festival",
+      "url": "https://en.wikipedia.org/wiki/Manchester_Jazz_Festival",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Utah Jazz",
+      "url": "https://en.wikipedia.org/wiki/Utah_Jazz",
+      "grade": 0,
+      "hard_negative": true
+    }
+  ],
+  "jazz-capitals": [
+    {
+      "title": "Jazz",
+      "url": "https://en.wikipedia.org/wiki/Jazz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Bebop",
+      "url": "https://en.wikipedia.org/wiki/Bebop",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Swing music",
+      "url": "https://en.wikipedia.org/wiki/Swing_music",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Cool jazz",
+      "url": "https://en.wikipedia.org/wiki/Cool_jazz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Free jazz",
+      "url": "https://en.wikipedia.org/wiki/Free_jazz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Jazz fusion",
+      "url": "https://en.wikipedia.org/wiki/Jazz_fusion",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Big band",
+      "url": "https://en.wikipedia.org/wiki/Big_band",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Louis Armstrong",
+      "url": "https://en.wikipedia.org/wiki/Louis_Armstrong",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Duke Ellington",
+      "url": "https://en.wikipedia.org/wiki/Duke_Ellington",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Miles Davis",
+      "url": "https://en.wikipedia.org/wiki/Miles_Davis",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "John Coltrane",
+      "url": "https://en.wikipedia.org/wiki/John_Coltrane",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Ella Fitzgerald",
+      "url": "https://en.wikipedia.org/wiki/Ella_Fitzgerald",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Charlie Parker",
+      "url": "https://en.wikipedia.org/wiki/Charlie_Parker",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Kind of Blue",
+      "url": "https://en.wikipedia.org/wiki/Kind_of_Blue",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "British jazz",
+      "url": "https://en.wikipedia.org/wiki/British_jazz",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Jazz (word)",
+      "url": "https://en.wikipedia.org/wiki/Jazz_(word)",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Blues",
+      "url": "https://en.wikipedia.org/wiki/Blues",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Ragtime",
+      "url": "https://en.wikipedia.org/wiki/Ragtime",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "New Orleans",
+      "url": "https://en.wikipedia.org/wiki/New_Orleans",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Soul music",
+      "url": "https://en.wikipedia.org/wiki/Soul_music",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Hip-hop",
+      "url": "https://en.wikipedia.org/wiki/Hip-hop",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Improvisation",
+      "url": "https://en.wikipedia.org/wiki/Improvisation",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Ronnie Scott's Jazz Club",
+      "url": "https://en.wikipedia.org/wiki/Ronnie_Scott's_Jazz_Club",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Manchester Jazz Festival",
+      "url": "https://en.wikipedia.org/wiki/Manchester_Jazz_Festival",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Utah Jazz",
+      "url": "https://en.wikipedia.org/wiki/Utah_Jazz",
       "grade": 0,
       "hard_negative": true
     }

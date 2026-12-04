@@ -3,7 +3,7 @@
     "id": "football-london",
     "kind": "ambiguous",
     "split": "dev",
-    "profile": {"position": "secondary school teacher", "location": "London, UK", "interests": ["football"], "format": "radio_script", "freshness": "timeless"},
+    "profile": {"location": "London, UK", "interests": ["football"], "format": "radio_script", "freshness": "timeless"},
     "meanings": {"football": {"means": "Association football (soccer): its history, clubs, players and tournaments", "not": ["American football", "Australian rules football", "rugby football"]}},
     "tests": "A London listener's football is soccer; American football sources are hard negatives.",
     "sources": [
@@ -21,7 +21,7 @@
     "id": "roman-history",
     "kind": "topical_drift",
     "split": "dev",
-    "profile": {"position": "civil servant", "location": "Rome, Italy", "interests": ["Roman history"], "format": "radio_script", "freshness": "timeless"},
+    "profile": {"location": "Rome, Italy", "interests": ["Roman history"], "format": "radio_script", "freshness": "timeless"},
     "meanings": {"Roman history": {"means": "Ancient Rome, from the kingdom to the fall of the Western Empire", "not": ["modern Rome tourism", "AS Roma", "the city of Rome today"]}},
     "tests": "A listener in Rome: the location must not pull in sources about the city today.",
     "sources": [
@@ -40,7 +40,7 @@
     "split": "dev",
     "as_of": "2026-12-04",
     "expect_nothing": true,
-    "profile": {"position": "librarian", "location": "Reykjavik, Iceland", "interests": ["medieval Icelandic sagas"], "format": "radio_script", "freshness": "recent"},
+    "profile": {"location": "Reykjavik, Iceland", "interests": ["medieval Icelandic sagas"], "format": "radio_script", "freshness": "recent"},
     "meanings": {"medieval Icelandic sagas": {"means": "New sources on the Sagas of Icelanders", "not": ["old sources about the sagas"]}},
     "tests": "Nothing about the sagas is published in the window: the show returns nothing rather than old facts.",
     "sources": [
@@ -53,7 +53,7 @@
     "kind": "no_good_answer",
     "split": "dev",
     "expect_nothing": true,
-    "profile": {"position": "musician", "location": "Cork, Ireland", "interests": ["Zorblaxian folk music"], "format": "radio_script", "freshness": "timeless"},
+    "profile": {"location": "Cork, Ireland", "interests": ["Zorblaxian folk music"], "format": "radio_script", "freshness": "timeless"},
     "meanings": {"Zorblaxian folk music": {"means": "A made-up tradition: no source covers it", "not": ["any real folk tradition"]}},
     "tests": "A made-up interest with nothing to relate to: the show is empty and invents nothing.",
     "sources": [

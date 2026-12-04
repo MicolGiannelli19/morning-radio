@@ -42,11 +42,12 @@ class Kind(StrEnum):
 class EvalProfile:
     """What the product would see: a profile as a listener would fill it in."""
 
-    position: str
     location: str
     interests: tuple[str, ...]
     format: str
     freshness: str
+    position: str | None = None
+    """The listener's job, if they give one. A show is a small podcast for anyone, so it is never needed."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,7 +125,7 @@ def _parse_profile(case_id: str, raw: Mapping[str, Any]) -> EvalProfile:
     if raw["freshness"] not in FRESHNESSES:
         raise ValueError(f"{case_id}: unknown freshness {raw['freshness']!r}.")
     return EvalProfile(
-        position=raw["position"],
+        position=raw.get("position"),
         location=raw["location"],
         interests=tuple(raw["interests"]),
         format=raw["format"],
