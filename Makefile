@@ -73,7 +73,7 @@ test: stores ## Run backend, rag and frontend tests. Starts the stores the rag t
 
 lint: ## Lint and type-check backend, rag and frontend
 	cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy app tests scripts
-	cd rag && uv run ruff check . && uv run ruff format --check . && uv run mypy rag brief tests
+	cd rag && uv run ruff check . && uv run ruff format --check . && uv run mypy rag brief eval tests
 	cd frontend && npx tsc -b
 
 check: lint test ## Everything CI would run: lint, type-check and tests

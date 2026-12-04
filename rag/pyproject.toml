@@ -1,7 +1,7 @@
 [project]
 name = "rag"
 version = "0.1.0"
-description = "morning-brief RAG: indexes sources and generates briefings, run by the `brief` command"
+description = "morning-brief RAG: indexes sources and generates briefings, run by the `brief` command, and scored by `eval`"
 requires-python = ">=3.14,<4.0"
 dependencies = [
     "langchain-core>=1.8,<2",
@@ -33,9 +33,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-# `rag` is the library and `brief` is the command that runs it. `rag` never
-# imports `brief` (tests/test_boundaries.py).
-packages = ["rag", "brief"]
+# `rag` is the library, and `brief` and `eval` are the commands that run it. `rag`
+# never imports either (tests/test_boundaries.py).
+packages = ["rag", "brief", "eval"]
 
 [tool.mypy]
 strict = true
@@ -63,7 +63,7 @@ ignore = [
 
 [tool.pytest.ini_options]
 # Coverage runs on every `uv run pytest`, and the run fails below the floor.
-addopts = "--cov=rag --cov=brief --cov-report=term-missing:skip-covered"
+addopts = "--cov=rag --cov=brief --cov=eval --cov-report=term-missing:skip-covered"
 # Expected: the contract tests also run Qdrant's offline mode, which has no indexes.
 filterwarnings = ["ignore:Payload indexes have no effect in the local Qdrant"]
 

@@ -55,7 +55,7 @@ Rules fail the check. Each one is checkable against a diff: you can point at a l
 
 Every pipeline component (source loader, cleaner, dater, enricher, chunker, embedder, LLM client, record store, vector store, and any new stage) is a `typing.Protocol`. Code that uses a component depends on the Protocol and receives the adapter as a constructor or function argument, as `IndexPipeline.__init__` does.
 
-Concrete adapters are constructed in one composition root per project: `rag/brief/cli.py` for the RAG pipeline, `backend/app/api/deps.py` for the API. A violation is a module outside a composition root that constructs or imports a concrete adapter of another component.
+Concrete adapters are constructed in one composition root per command: `rag/brief/cli.py` for the RAG pipeline, `rag/eval/cli.py` for the evals, `backend/app/api/deps.py` for the API. A violation is a module outside a composition root that constructs or imports a concrete adapter of another component.
 
 _Why_: each component can be swapped for another, and tests can run every stage offline.
 
@@ -93,7 +93,7 @@ A change that departs from an accepted ADR in `docs/adr/` or from `docs/architec
 
 The app (`backend/`) and the RAG pipeline (`rag/`) are separate projects that share no code and meet only in the App DB ([ADR 0006](../../../docs/adr/0006-pipeline-is-its-own-project.md)):
 
-- Nothing in `rag/` imports `app`, FastAPI or Starlette, and the `rag` package never imports `brief` (enforced by `rag/tests/test_boundaries.py`).
+- Nothing in `rag/` imports `app`, FastAPI or Starlette, and the `rag` package never imports `brief` or `eval` (enforced by `rag/tests/test_boundaries.py`).
 - Nothing in `backend/` imports `rag` or `brief`, or starts a pipeline run.
 - Only `brief` touches the App DB. The `rag` package takes its inputs as arguments and returns results.
 - Code used by both Index and Generate sits at the top of the `rag` package. `generate/` never imports from `index/`.
