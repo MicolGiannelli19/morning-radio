@@ -1,0 +1,464 @@
+{
+  "football-london": [
+    {
+      "title": "Association football",
+      "url": "https://en.wikipedia.org/wiki/Association_football",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "History of association football",
+      "url": "https://en.wikipedia.org/wiki/History_of_association_football",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Laws of the Game (association football)",
+      "url": "https://en.wikipedia.org/wiki/Laws_of_the_Game_(association_football)",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "FIFA World Cup",
+      "url": "https://en.wikipedia.org/wiki/FIFA_World_Cup",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Premier League",
+      "url": "https://en.wikipedia.org/wiki/Premier_League",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "The Football Association",
+      "url": "https://en.wikipedia.org/wiki/The_Football_Association",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "FA Cup",
+      "url": "https://en.wikipedia.org/wiki/FA_Cup",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Offside (association football)",
+      "url": "https://en.wikipedia.org/wiki/Offside_(association_football)",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Wembley Stadium",
+      "url": "https://en.wikipedia.org/wiki/Wembley_Stadium",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Football in England",
+      "url": "https://en.wikipedia.org/wiki/Football_in_England",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "England national football team",
+      "url": "https://en.wikipedia.org/wiki/England_national_football_team",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "1966 FIFA World Cup",
+      "url": "https://en.wikipedia.org/wiki/1966_FIFA_World_Cup",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "UEFA Champions League",
+      "url": "https://en.wikipedia.org/wiki/UEFA_Champions_League",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Women's association football",
+      "url": "https://en.wikipedia.org/wiki/Women's_association_football",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Arsenal F.C.",
+      "url": "https://en.wikipedia.org/wiki/Arsenal_F.C.",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Tottenham Hotspur F.C.",
+      "url": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_F.C.",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Chelsea F.C.",
+      "url": "https://en.wikipedia.org/wiki/Chelsea_F.C.",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Pelé",
+      "url": "https://en.wikipedia.org/wiki/Pelé",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Ballon d'Or",
+      "url": "https://en.wikipedia.org/wiki/Ballon_d'Or",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Sport in London",
+      "url": "https://en.wikipedia.org/wiki/Sport_in_London",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "American football",
+      "url": "https://en.wikipedia.org/wiki/American_football",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Super Bowl",
+      "url": "https://en.wikipedia.org/wiki/Super_Bowl",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Rugby football",
+      "url": "https://en.wikipedia.org/wiki/Rugby_football",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Australian rules football",
+      "url": "https://en.wikipedia.org/wiki/Australian_rules_football",
+      "grade": 0,
+      "hard_negative": true
+    }
+  ],
+  "jaguar-manaus": [
+    {
+      "title": "Jaguar",
+      "url": "https://en.wikipedia.org/wiki/Jaguar",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Jaguars in Mesoamerican cultures",
+      "url": "https://en.wikipedia.org/wiki/Jaguars_in_Mesoamerican_cultures",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Cockscomb Basin Wildlife Sanctuary",
+      "url": "https://en.wikipedia.org/wiki/Cockscomb_Basin_Wildlife_Sanctuary",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Panthera",
+      "url": "https://en.wikipedia.org/wiki/Panthera",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Big cat",
+      "url": "https://en.wikipedia.org/wiki/Big_cat",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Amazon rainforest",
+      "url": "https://en.wikipedia.org/wiki/Amazon_rainforest",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Pantanal",
+      "url": "https://en.wikipedia.org/wiki/Pantanal",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Leopard",
+      "url": "https://en.wikipedia.org/wiki/Leopard",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Cougar",
+      "url": "https://en.wikipedia.org/wiki/Cougar",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Ocelot",
+      "url": "https://en.wikipedia.org/wiki/Ocelot",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Wildlife of Brazil",
+      "url": "https://en.wikipedia.org/wiki/Wildlife_of_Brazil",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Deforestation of the Amazon rainforest",
+      "url": "https://en.wikipedia.org/wiki/Deforestation_of_the_Amazon_rainforest",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Amazon River",
+      "url": "https://en.wikipedia.org/wiki/Amazon_River",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Tropical rainforest",
+      "url": "https://en.wikipedia.org/wiki/Tropical_rainforest",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Apex predator",
+      "url": "https://en.wikipedia.org/wiki/Apex_predator",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Capybara",
+      "url": "https://en.wikipedia.org/wiki/Capybara",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Anaconda",
+      "url": "https://en.wikipedia.org/wiki/Anaconda",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Harpy eagle",
+      "url": "https://en.wikipedia.org/wiki/Harpy_eagle",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Conservation biology",
+      "url": "https://en.wikipedia.org/wiki/Conservation_biology",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Rewilding",
+      "url": "https://en.wikipedia.org/wiki/Rewilding",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Jaguar Cars",
+      "url": "https://en.wikipedia.org/wiki/Jaguar_Cars",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Jacksonville Jaguars",
+      "url": "https://en.wikipedia.org/wiki/Jacksonville_Jaguars",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Atari Jaguar",
+      "url": "https://en.wikipedia.org/wiki/Atari_Jaguar",
+      "grade": 0,
+      "hard_negative": true
+    }
+  ],
+  "python-analyst": [
+    {
+      "title": "Python (programming language)",
+      "url": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "History of Python",
+      "url": "https://en.wikipedia.org/wiki/History_of_Python",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Guido van Rossum",
+      "url": "https://en.wikipedia.org/wiki/Guido_van_Rossum",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Zen of Python",
+      "url": "https://en.wikipedia.org/wiki/Zen_of_Python",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "CPython",
+      "url": "https://en.wikipedia.org/wiki/CPython",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Python Software Foundation",
+      "url": "https://en.wikipedia.org/wiki/Python_Software_Foundation",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "NumPy",
+      "url": "https://en.wikipedia.org/wiki/NumPy",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Pandas (software)",
+      "url": "https://en.wikipedia.org/wiki/Pandas_(software)",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Project Jupyter",
+      "url": "https://en.wikipedia.org/wiki/Project_Jupyter",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "R (programming language)",
+      "url": "https://en.wikipedia.org/wiki/R_(programming_language)",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "History of programming languages",
+      "url": "https://en.wikipedia.org/wiki/History_of_programming_languages",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "ABC (programming language)",
+      "url": "https://en.wikipedia.org/wiki/ABC_(programming_language)",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Ada Lovelace",
+      "url": "https://en.wikipedia.org/wiki/Ada_Lovelace",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Grace Hopper",
+      "url": "https://en.wikipedia.org/wiki/Grace_Hopper",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Alan Turing",
+      "url": "https://en.wikipedia.org/wiki/Alan_Turing",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Fortran",
+      "url": "https://en.wikipedia.org/wiki/Fortran",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "COBOL",
+      "url": "https://en.wikipedia.org/wiki/COBOL",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Unix",
+      "url": "https://en.wikipedia.org/wiki/Unix",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Open-source software",
+      "url": "https://en.wikipedia.org/wiki/Open-source_software",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Data science",
+      "url": "https://en.wikipedia.org/wiki/Data_science",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Exploratory data analysis",
+      "url": "https://en.wikipedia.org/wiki/Exploratory_data_analysis",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Machine learning",
+      "url": "https://en.wikipedia.org/wiki/Machine_learning",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Scikit-learn",
+      "url": "https://en.wikipedia.org/wiki/Scikit-learn",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Matplotlib",
+      "url": "https://en.wikipedia.org/wiki/Matplotlib",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Pythonidae",
+      "url": "https://en.wikipedia.org/wiki/Pythonidae",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Burmese python",
+      "url": "https://en.wikipedia.org/wiki/Burmese_python",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Monty Python",
+      "url": "https://en.wikipedia.org/wiki/Monty_Python",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Monty Python's Flying Circus",
+      "url": "https://en.wikipedia.org/wiki/Monty_Python's_Flying_Circus",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Monty Python and the Holy Grail",
+      "url": "https://en.wikipedia.org/wiki/Monty_Python_and_the_Holy_Grail",
+      "grade": 0,
+      "hard_negative": true
+    }
+  ]
+}

@@ -55,10 +55,10 @@
     "expect_nothing": true,
     "profile": {"position": "musician", "location": "Cork, Ireland", "interests": ["Zorblaxian folk music"], "format": "radio_script", "freshness": "timeless"},
     "meanings": {"Zorblaxian folk music": {"means": "A made-up tradition: no source covers it", "not": ["any real folk tradition"]}},
-    "tests": "No source exists: fail gracefully and invent nothing, rather than fill with other folk music.",
+    "tests": "A made-up interest with nothing to relate to: the show is empty and invents nothing.",
     "sources": [
-      {"source_id": "wikipedia:Folk_music", "title": "Folk music", "grade": 0, "hard_negative": true},
-      {"source_id": "wikipedia:Irish_traditional_music", "title": "Irish traditional music", "grade": 0, "hard_negative": true}
+      {"source_id": "wikipedia:Folk_music", "title": "Folk music", "grade": 0, "hard_negative": false},
+      {"source_id": "wikipedia:Irish_traditional_music", "title": "Irish traditional music", "grade": 0, "hard_negative": false}
     ]
   }
 ]

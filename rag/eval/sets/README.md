@@ -5,3 +5,12 @@ Each eval says how to read its own cases. No listener details go in here.
 - `examples/retrieval.json`: a made-up example of the same cases once labelled, each with its graded sources (0, 1 or 2, plus a hard-negative tag). It shows what the labelling step will hand the retrieval eval (MIC-67); the source ids are invented, and no eval reads it.
 
 The version of a set is the commit it was scored at, which every result records.
+
+How sources are graded for an interest:
+
+- **2**: about the interest itself.
+- **1**: related, and welcome in the show (nature for someone into animals, R for a Python data analyst).
+- **0**: unrelated.
+- **Hard negative** (always 0): a wrong meaning of the word (Jaguar Cars for the animal), or drift to a different subject under the same name or place (modern Rome for Roman history).
+
+`source-candidates.json` holds the Wikipedia articles picked for each interest and checked by hand, with these grades, ready to be fetched.
