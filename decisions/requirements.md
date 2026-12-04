@@ -64,6 +64,7 @@ Each is settled inside the epic that needs it. The suggestion is where the grill
 | What do location and language do? | Location matches regions and sets the host's greeting; English only, language field dropped | 1 |
 | How is show length chosen? | Fixed choices: 3, 5 or 10 minutes, default 5 | 1 |
 | Rename user and briefing to listener and show now or as each epic touches them? | One pass at the start | 1 |
+| Does the index store ready-written segments (heavy work once per source, shared) or only facts (heavy writing per listener at show time)? | Ready-written segments, with the facts and sources under each kept for citations and grounding; per listener, only pick them and write the host's lines around them | 4 |
 | LLM and embedding provider? | The cheapest that passes the grounding checks; measure extraction cost | 4, 5 |
 | Text-to-speech provider? | The cheapest with a natural voice | 11 |
 | How is retrieval scored (relevance labels, k, facts or chunks, spread)? | Settled 3 Dec 2026: recall on sources, precision on facts graded by an LLM judge, scores as a guide with no pass marks (MIC-67) | 12 |

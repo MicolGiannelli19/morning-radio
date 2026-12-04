@@ -1986,5 +1986,297 @@
       "grade": 1,
       "hard_negative": false
     }
+  ],
+  "ai": [
+    {
+      "title": "Dartmouth workshop",
+      "url": "https://en.wikipedia.org/wiki/Dartmouth_workshop",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "ELIZA",
+      "url": "https://en.wikipedia.org/wiki/ELIZA",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "ELIZA effect",
+      "url": "https://en.wikipedia.org/wiki/ELIZA_effect",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Shakey the robot",
+      "url": "https://en.wikipedia.org/wiki/Shakey_the_robot",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "SHRDLU",
+      "url": "https://en.wikipedia.org/wiki/SHRDLU",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Perceptron",
+      "url": "https://en.wikipedia.org/wiki/Perceptron",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Lighthill report",
+      "url": "https://en.wikipedia.org/wiki/Lighthill_report",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "AI winter",
+      "url": "https://en.wikipedia.org/wiki/AI_winter",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Deep Blue (chess computer)",
+      "url": "https://en.wikipedia.org/wiki/Deep_Blue_(chess_computer)",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "IBM Watson",
+      "url": "https://en.wikipedia.org/wiki/IBM_Watson",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "AlphaGo",
+      "url": "https://en.wikipedia.org/wiki/AlphaGo",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "AlphaFold",
+      "url": "https://en.wikipedia.org/wiki/AlphaFold",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Chinese room",
+      "url": "https://en.wikipedia.org/wiki/Chinese_room",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Turing test",
+      "url": "https://en.wikipedia.org/wiki/Turing_test",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Marvin Minsky",
+      "url": "https://en.wikipedia.org/wiki/Marvin_Minsky",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Geoffrey Hinton",
+      "url": "https://en.wikipedia.org/wiki/Geoffrey_Hinton",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Artificial intelligence",
+      "url": "https://en.wikipedia.org/wiki/Artificial_intelligence",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "History of artificial intelligence",
+      "url": "https://en.wikipedia.org/wiki/History_of_artificial_intelligence",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Large language model",
+      "url": "https://en.wikipedia.org/wiki/Large_language_model",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Mechanical Turk",
+      "url": "https://en.wikipedia.org/wiki/Mechanical_Turk",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Cybernetics",
+      "url": "https://en.wikipedia.org/wiki/Cybernetics",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Robot",
+      "url": "https://en.wikipedia.org/wiki/Robot",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Adobe Illustrator",
+      "url": "https://en.wikipedia.org/wiki/Adobe_Illustrator",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Artificial insemination",
+      "url": "https://en.wikipedia.org/wiki/Artificial_insemination",
+      "grade": 0,
+      "hard_negative": true
+    }
+  ],
+  "artificial-intelligence": [
+    {
+      "title": "Dartmouth workshop",
+      "url": "https://en.wikipedia.org/wiki/Dartmouth_workshop",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "ELIZA",
+      "url": "https://en.wikipedia.org/wiki/ELIZA",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "ELIZA effect",
+      "url": "https://en.wikipedia.org/wiki/ELIZA_effect",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Shakey the robot",
+      "url": "https://en.wikipedia.org/wiki/Shakey_the_robot",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "SHRDLU",
+      "url": "https://en.wikipedia.org/wiki/SHRDLU",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Perceptron",
+      "url": "https://en.wikipedia.org/wiki/Perceptron",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Lighthill report",
+      "url": "https://en.wikipedia.org/wiki/Lighthill_report",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "AI winter",
+      "url": "https://en.wikipedia.org/wiki/AI_winter",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Deep Blue (chess computer)",
+      "url": "https://en.wikipedia.org/wiki/Deep_Blue_(chess_computer)",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "IBM Watson",
+      "url": "https://en.wikipedia.org/wiki/IBM_Watson",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "AlphaGo",
+      "url": "https://en.wikipedia.org/wiki/AlphaGo",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "AlphaFold",
+      "url": "https://en.wikipedia.org/wiki/AlphaFold",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Chinese room",
+      "url": "https://en.wikipedia.org/wiki/Chinese_room",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Turing test",
+      "url": "https://en.wikipedia.org/wiki/Turing_test",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Marvin Minsky",
+      "url": "https://en.wikipedia.org/wiki/Marvin_Minsky",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Geoffrey Hinton",
+      "url": "https://en.wikipedia.org/wiki/Geoffrey_Hinton",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Artificial intelligence",
+      "url": "https://en.wikipedia.org/wiki/Artificial_intelligence",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "History of artificial intelligence",
+      "url": "https://en.wikipedia.org/wiki/History_of_artificial_intelligence",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Large language model",
+      "url": "https://en.wikipedia.org/wiki/Large_language_model",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Mechanical Turk",
+      "url": "https://en.wikipedia.org/wiki/Mechanical_Turk",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Cybernetics",
+      "url": "https://en.wikipedia.org/wiki/Cybernetics",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Robot",
+      "url": "https://en.wikipedia.org/wiki/Robot",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Adobe Illustrator",
+      "url": "https://en.wikipedia.org/wiki/Adobe_Illustrator",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Artificial insemination",
+      "url": "https://en.wikipedia.org/wiki/Artificial_insemination",
+      "grade": 0,
+      "hard_negative": true
+    }
   ]
 }
