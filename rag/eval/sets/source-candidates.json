@@ -2278,5 +2278,643 @@
       "grade": 0,
       "hard_negative": true
     }
+  ],
+  "science": [
+    {
+      "title": "Discovery of penicillin",
+      "url": "https://en.wikipedia.org/wiki/Discovery_of_penicillin",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Barry Marshall",
+      "url": "https://en.wikipedia.org/wiki/Barry_Marshall",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Henrietta Lacks",
+      "url": "https://en.wikipedia.org/wiki/Henrietta_Lacks",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Dolly (sheep)",
+      "url": "https://en.wikipedia.org/wiki/Dolly_(sheep)",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Tardigrade",
+      "url": "https://en.wikipedia.org/wiki/Tardigrade",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Mary Anning",
+      "url": "https://en.wikipedia.org/wiki/Mary_Anning",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Pitch drop experiment",
+      "url": "https://en.wikipedia.org/wiki/Pitch_drop_experiment",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Mpemba effect",
+      "url": "https://en.wikipedia.org/wiki/Mpemba_effect",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Schrödinger's cat",
+      "url": "https://en.wikipedia.org/wiki/Schrödinger's_cat",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Higgs boson",
+      "url": "https://en.wikipedia.org/wiki/Higgs_boson",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Pale Blue Dot",
+      "url": "https://en.wikipedia.org/wiki/Pale_Blue_Dot",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Voyager Golden Record",
+      "url": "https://en.wikipedia.org/wiki/Voyager_Golden_Record",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Piltdown Man",
+      "url": "https://en.wikipedia.org/wiki/Piltdown_Man",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "N-ray",
+      "url": "https://en.wikipedia.org/wiki/N-ray",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Great Moon Hoax",
+      "url": "https://en.wikipedia.org/wiki/Great_Moon_Hoax",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Eureka effect",
+      "url": "https://en.wikipedia.org/wiki/Eureka_effect",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Science",
+      "url": "https://en.wikipedia.org/wiki/Science",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Scientific method",
+      "url": "https://en.wikipedia.org/wiki/Scientific_method",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Royal Institution Christmas Lectures",
+      "url": "https://en.wikipedia.org/wiki/Royal_Institution_Christmas_Lectures",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Clifton Suspension Bridge",
+      "url": "https://en.wikipedia.org/wiki/Clifton_Suspension_Bridge",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "We The Curious",
+      "url": "https://en.wikipedia.org/wiki/We_The_Curious",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Science fiction",
+      "url": "https://en.wikipedia.org/wiki/Science_fiction",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Christian Science",
+      "url": "https://en.wikipedia.org/wiki/Christian_Science",
+      "grade": 0,
+      "hard_negative": true
+    }
+  ],
+  "octopus-intelligence": [
+    {
+      "title": "Cephalopod intelligence",
+      "url": "https://en.wikipedia.org/wiki/Cephalopod_intelligence",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Inky (octopus)",
+      "url": "https://en.wikipedia.org/wiki/Inky_(octopus)",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Octopolis and Octlantis",
+      "url": "https://en.wikipedia.org/wiki/Octopolis_and_Octlantis",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Amphioctopus marginatus",
+      "url": "https://en.wikipedia.org/wiki/Amphioctopus_marginatus",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Mimic octopus",
+      "url": "https://en.wikipedia.org/wiki/Mimic_octopus",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Chromatophore",
+      "url": "https://en.wikipedia.org/wiki/Chromatophore",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Peter Godfrey-Smith",
+      "url": "https://en.wikipedia.org/wiki/Peter_Godfrey-Smith",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "My Octopus Teacher",
+      "url": "https://en.wikipedia.org/wiki/My_Octopus_Teacher",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Octopus",
+      "url": "https://en.wikipedia.org/wiki/Octopus",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Cephalopod eye",
+      "url": "https://en.wikipedia.org/wiki/Cephalopod_eye",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Pain in cephalopods",
+      "url": "https://en.wikipedia.org/wiki/Pain_in_cephalopods",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Animal Welfare (Sentience) Act 2022",
+      "url": "https://en.wikipedia.org/wiki/Animal_Welfare_(Sentience)_Act_2022",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Common octopus",
+      "url": "https://en.wikipedia.org/wiki/Common_octopus",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Giant Pacific octopus",
+      "url": "https://en.wikipedia.org/wiki/Giant_Pacific_octopus",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Blue-ringed octopus",
+      "url": "https://en.wikipedia.org/wiki/Blue-ringed_octopus",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Cuttlefish",
+      "url": "https://en.wikipedia.org/wiki/Cuttlefish",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Nautilus",
+      "url": "https://en.wikipedia.org/wiki/Nautilus",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Cephalopod ink",
+      "url": "https://en.wikipedia.org/wiki/Cephalopod_ink",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Animal cognition",
+      "url": "https://en.wikipedia.org/wiki/Animal_cognition",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Tool use by non-human animals",
+      "url": "https://en.wikipedia.org/wiki/Tool_use_by_non-human_animals",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Mirror test",
+      "url": "https://en.wikipedia.org/wiki/Mirror_test",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Corvidae",
+      "url": "https://en.wikipedia.org/wiki/Corvidae",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Paul the Octopus",
+      "url": "https://en.wikipedia.org/wiki/Paul_the_Octopus",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "National Marine Aquarium",
+      "url": "https://en.wikipedia.org/wiki/National_Marine_Aquarium",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Convergent evolution",
+      "url": "https://en.wikipedia.org/wiki/Convergent_evolution",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Evolution of the eye",
+      "url": "https://en.wikipedia.org/wiki/Evolution_of_the_eye",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Cetacean intelligence",
+      "url": "https://en.wikipedia.org/wiki/Cetacean_intelligence",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Bird intelligence",
+      "url": "https://en.wikipedia.org/wiki/Bird_intelligence",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Primate cognition",
+      "url": "https://en.wikipedia.org/wiki/Primate_cognition",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "List of animals by number of neurons",
+      "url": "https://en.wikipedia.org/wiki/List_of_animals_by_number_of_neurons",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Brain size",
+      "url": "https://en.wikipedia.org/wiki/Brain_size",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Encephalization quotient",
+      "url": "https://en.wikipedia.org/wiki/Encephalization_quotient",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Animal consciousness",
+      "url": "https://en.wikipedia.org/wiki/Animal_consciousness",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Pain in invertebrates",
+      "url": "https://en.wikipedia.org/wiki/Pain_in_invertebrates",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Camouflage",
+      "url": "https://en.wikipedia.org/wiki/Camouflage",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Octopus as food",
+      "url": "https://en.wikipedia.org/wiki/Octopus_as_food",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Takoyaki",
+      "url": "https://en.wikipedia.org/wiki/Takoyaki",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Polbo á feira",
+      "url": "https://en.wikipedia.org/wiki/Polbo_á_feira",
+      "grade": 0,
+      "hard_negative": true
+    }
+  ],
+  "history": [
+    {
+      "title": "Library of Alexandria",
+      "url": "https://en.wikipedia.org/wiki/Library_of_Alexandria",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Rosetta Stone",
+      "url": "https://en.wikipedia.org/wiki/Rosetta_Stone",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Cadaver Synod",
+      "url": "https://en.wikipedia.org/wiki/Cadaver_Synod",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Dancing plague of 1518",
+      "url": "https://en.wikipedia.org/wiki/Dancing_plague_of_1518",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Defenestrations of Prague",
+      "url": "https://en.wikipedia.org/wiki/Defenestrations_of_Prague",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Tulip mania",
+      "url": "https://en.wikipedia.org/wiki/Tulip_mania",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Year Without a Summer",
+      "url": "https://en.wikipedia.org/wiki/Year_Without_a_Summer",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Great Stink",
+      "url": "https://en.wikipedia.org/wiki/Great_Stink",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Pig War (1859)",
+      "url": "https://en.wikipedia.org/wiki/Pig_War_(1859)",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Great Molasses Flood",
+      "url": "https://en.wikipedia.org/wiki/Great_Molasses_Flood",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Radium Girls",
+      "url": "https://en.wikipedia.org/wiki/Radium_Girls",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Emu War",
+      "url": "https://en.wikipedia.org/wiki/Emu_War",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "History",
+      "url": "https://en.wikipedia.org/wiki/History",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Historiography",
+      "url": "https://en.wikipedia.org/wiki/Historiography",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "York Minster",
+      "url": "https://en.wikipedia.org/wiki/York_Minster",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Jorvik Viking Centre",
+      "url": "https://en.wikipedia.org/wiki/Jorvik_Viking_Centre",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Coppergate Helmet",
+      "url": "https://en.wikipedia.org/wiki/Coppergate_Helmet",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Guy Fawkes",
+      "url": "https://en.wikipedia.org/wiki/Guy_Fawkes",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Dick Turpin",
+      "url": "https://en.wikipedia.org/wiki/Dick_Turpin",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Web browsing history",
+      "url": "https://en.wikipedia.org/wiki/Web_browsing_history",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "History Channel",
+      "url": "https://en.wikipedia.org/wiki/History_Channel",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "History (theatrical genre)",
+      "url": "https://en.wikipedia.org/wiki/History_(theatrical_genre)",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Medical history",
+      "url": "https://en.wikipedia.org/wiki/Medical_history",
+      "grade": 0,
+      "hard_negative": true
+    }
+  ],
+  "antikythera-mechanism": [
+    {
+      "title": "Antikythera mechanism",
+      "url": "https://en.wikipedia.org/wiki/Antikythera_mechanism",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Antikythera wreck",
+      "url": "https://en.wikipedia.org/wiki/Antikythera_wreck",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Derek J. de Solla Price",
+      "url": "https://en.wikipedia.org/wiki/Derek_J._de_Solla_Price",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Metonic cycle",
+      "url": "https://en.wikipedia.org/wiki/Metonic_cycle",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Saros (astronomy)",
+      "url": "https://en.wikipedia.org/wiki/Saros_(astronomy)",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Olympiad",
+      "url": "https://en.wikipedia.org/wiki/Olympiad",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Hipparchus",
+      "url": "https://en.wikipedia.org/wiki/Hipparchus",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Archimedes",
+      "url": "https://en.wikipedia.org/wiki/Archimedes",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "National Archaeological Museum, Athens",
+      "url": "https://en.wikipedia.org/wiki/National_Archaeological_Museum,_Athens",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Sponge diving",
+      "url": "https://en.wikipedia.org/wiki/Sponge_diving",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Astrolabe",
+      "url": "https://en.wikipedia.org/wiki/Astrolabe",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Orrery",
+      "url": "https://en.wikipedia.org/wiki/Orrery",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Astronomical clock",
+      "url": "https://en.wikipedia.org/wiki/Astronomical_clock",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Prague astronomical clock",
+      "url": "https://en.wikipedia.org/wiki/Prague_astronomical_clock",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Su Song",
+      "url": "https://en.wikipedia.org/wiki/Su_Song",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Ismail al-Jazari",
+      "url": "https://en.wikipedia.org/wiki/Ismail_al-Jazari",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Differential (mechanical device)",
+      "url": "https://en.wikipedia.org/wiki/Differential_(mechanical_device)",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Jaquet-Droz automata",
+      "url": "https://en.wikipedia.org/wiki/Jaquet-Droz_automata",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Patek Philippe Calibre 89",
+      "url": "https://en.wikipedia.org/wiki/Patek_Philippe_Calibre_89",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Watchmaker",
+      "url": "https://en.wikipedia.org/wiki/Watchmaker",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Antikythera",
+      "url": "https://en.wikipedia.org/wiki/Antikythera",
+      "grade": 0,
+      "hard_negative": true
+    }
   ]
 }

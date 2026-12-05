@@ -117,7 +117,7 @@
     "kind": "broad_vs_narrow",
     "split": "test",
     "profile": {"location": "Geneva, Switzerland", "interests": ["the Antikythera mechanism"], "format": "radio_script", "freshness": "timeless"},
-    "meanings": {"the Antikythera mechanism": {"means": "The ancient Greek geared device found in the Antikythera wreck", "not": []}},
+    "meanings": {"the Antikythera mechanism": {"means": "The ancient Greek geared device found in the Antikythera wreck", "not": ["the island of Antikythera today"]}},
     "tests": "Narrow: essentially one source, plus a few related ones."
   },
   {
