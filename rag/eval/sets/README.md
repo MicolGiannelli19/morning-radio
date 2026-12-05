@@ -17,4 +17,4 @@ When picking sources, favour story-sized articles (one event, person, animal or 
 
 Someone with an interest already knows its basics: a WW2 listener knows when the war happened. That is tested on facts, not sources, because one overview holds both the basics and the niche details. The retrieval eval's judge tags each fact a fan would already know as **common knowledge**, and the eval reports their share.
 
-`source-candidates.json` holds the Wikipedia articles picked for each interest and checked by hand, with these grades, ready to be fetched.
+`source-candidates.json` holds the Wikipedia articles picked for each case and checked by hand, with these grades, ready to be fetched through the connector (Epic 2). In a case with several interests, each source names the interest it is graded for, so coverage can be scored per interest. A case for a recent show reuses the timeless list: every source is outside its window. Read by `load_source_candidates` in `eval/interests.py`.

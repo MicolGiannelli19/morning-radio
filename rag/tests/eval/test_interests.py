@@ -6,10 +6,12 @@ from typing import Any
 import pytest
 
 from eval.interests import (
+    CANDIDATES_PATH,
     EXAMPLES_DIR,
     INTERESTS_PATH,
     Kind,
     load_interests,
+    load_source_candidates,
     parse_interest_case,
 )
 
@@ -153,3 +155,51 @@ def test_an_unknown_kind_is_refused() -> None:
 def test_a_missing_file_is_reported(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         load_interests(tmp_path / "nope.json")
+
+
+# The source candidates
+
+
+def test_every_case_has_its_source_candidates() -> None:
+    candidates = load_source_candidates(CANDIDATES_PATH)
+
+    assert set(candidates) == {case.id for case in load_interests(INTERESTS_PATH)}
+
+
+def test_a_hard_negative_is_always_grade_0() -> None:
+    for case_id, sources in load_source_candidates(CANDIDATES_PATH).items():
+        for source in sources:
+            assert not (source.hard_negative and source.grade), (case_id, source.title)
+
+
+def test_a_mixed_profile_source_names_one_of_the_profiles_interests() -> None:
+    candidates = load_source_candidates(CANDIDATES_PATH)
+
+    for case in load_interests(INTERESTS_PATH):
+        if case.kind is Kind.MIXED_PROFILE:
+            interests = {source.interest for source in candidates[case.id]}
+            assert interests == set(case.profile.interests), case.id
+
+
+def test_a_case_with_one_interest_leaves_the_interest_out() -> None:
+    candidates = load_source_candidates(CANDIDATES_PATH)
+
+    for case in load_interests(INTERESTS_PATH):
+        if len(case.profile.interests) == 1:
+            assert all(s.interest is None for s in candidates[case.id]), case.id
+
+
+def test_a_source_appears_once_per_interest_in_a_case() -> None:
+    for case_id, sources in load_source_candidates(CANDIDATES_PATH).items():
+        keys = [(source.interest, source.title) for source in sources]
+        assert len(keys) == len(set(keys)), case_id
+
+
+def test_a_candidate_with_a_grade_outside_0_to_2_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "candidates.json"
+    path.write_text(
+        '{"c": [{"title": "T", "url": "u", "grade": 5, "hard_negative": false}]}'
+    )
+
+    with pytest.raises(ValueError, match="grade"):
+        load_source_candidates(path)

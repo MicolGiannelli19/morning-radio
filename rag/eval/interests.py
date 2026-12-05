@@ -3,7 +3,9 @@
 `sets/interests.json` is the list itself, with no labels yet. Once sources can be
 fetched and facts extracted (Epics 2-4), each case gets its graded sources and
 becomes a case of the retrieval eval. `sets/examples/retrieval.json` shows that
-labelled shape with made-up sources. Neither file holds real listener details.
+labelled shape with made-up sources. `sets/source-candidates.json` holds the
+hand-picked, graded Wikipedia articles for each case, to be fetched once the connector
+exists. None of these files holds real listener details.
 """
 
 import json
@@ -17,6 +19,7 @@ from typing import Any, Literal
 from eval.sets import SETS_DIR
 
 INTERESTS_PATH = SETS_DIR / "interests.json"
+CANDIDATES_PATH = SETS_DIR / "source-candidates.json"
 EXAMPLES_DIR = SETS_DIR / "examples"
 
 FORMATS = ("radio_script", "written_briefing")
@@ -86,6 +89,26 @@ class InterestCase:
     """The graded sources for the case. Empty until the set is labelled."""
 
 
+@dataclass(frozen=True, slots=True)
+class SourceCandidate:
+    """A source picked by hand for a case, graded, and waiting to be fetched through its connector."""
+
+    title: str
+    url: str
+    grade: int
+    hard_negative: bool
+    interest: str | None
+    """The profile interest it is graded for, in a case with several. None when the case has one."""
+
+
+def load_source_candidates(path: Path) -> dict[str, tuple[SourceCandidate, ...]]:
+    """Each case's source candidates, by case id."""
+    return {
+        case_id: tuple(_parse_candidate(case_id, raw) for raw in sources)
+        for case_id, sources in json.loads(path.read_text()).items()
+    }
+
+
 def load_interests(path: Path) -> list[InterestCase]:
     return [parse_interest_case(raw) for raw in json.loads(path.read_text())]
 
@@ -140,4 +163,16 @@ def _parse_label(case_id: str, raw: Mapping[str, Any]) -> SourceLabel:
         source_id=raw["source_id"],
         grade=raw["grade"],
         hard_negative=raw["hard_negative"],
+    )
+
+
+def _parse_candidate(case_id: str, raw: Mapping[str, Any]) -> SourceCandidate:
+    if raw["grade"] not in GRADES:
+        raise ValueError(f"{case_id}: grade {raw['grade']!r} is not 0, 1 or 2.")
+    return SourceCandidate(
+        title=raw["title"],
+        url=raw["url"],
+        grade=raw["grade"],
+        hard_negative=raw["hard_negative"],
+        interest=raw.get("interest"),
     )
