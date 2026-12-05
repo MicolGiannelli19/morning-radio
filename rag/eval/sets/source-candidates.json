@@ -3336,5 +3336,1976 @@
       "grade": 1,
       "hard_negative": false
     }
+  ],
+  "roman-history": [
+    {
+      "title": "Crossing the Rubicon",
+      "url": "https://en.wikipedia.org/wiki/Crossing_the_Rubicon",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Assassination of Julius Caesar",
+      "url": "https://en.wikipedia.org/wiki/Assassination_of_Julius_Caesar",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Incitatus",
+      "url": "https://en.wikipedia.org/wiki/Incitatus",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Caligula",
+      "url": "https://en.wikipedia.org/wiki/Caligula",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Spartacus",
+      "url": "https://en.wikipedia.org/wiki/Spartacus",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Battle of Cannae",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Cannae",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Hannibal",
+      "url": "https://en.wikipedia.org/wiki/Hannibal",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Eruption of Mount Vesuvius in 79 AD",
+      "url": "https://en.wikipedia.org/wiki/Eruption_of_Mount_Vesuvius_in_79_AD",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Great Fire of Rome",
+      "url": "https://en.wikipedia.org/wiki/Great_Fire_of_Rome",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Year of the Four Emperors",
+      "url": "https://en.wikipedia.org/wiki/Year_of_the_Four_Emperors",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Vestal Virgin",
+      "url": "https://en.wikipedia.org/wiki/Vestal_Virgin",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Vindolanda tablets",
+      "url": "https://en.wikipedia.org/wiki/Vindolanda_tablets",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Roman concrete",
+      "url": "https://en.wikipedia.org/wiki/Roman_concrete",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Cursus publicus",
+      "url": "https://en.wikipedia.org/wiki/Cursus_publicus",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Romulus and Remus",
+      "url": "https://en.wikipedia.org/wiki/Romulus_and_Remus",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Roman Republic",
+      "url": "https://en.wikipedia.org/wiki/Roman_Republic",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Roman Empire",
+      "url": "https://en.wikipedia.org/wiki/Roman_Empire",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Fall of the Western Roman Empire",
+      "url": "https://en.wikipedia.org/wiki/Fall_of_the_Western_Roman_Empire",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Pompeii",
+      "url": "https://en.wikipedia.org/wiki/Pompeii",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Roman Forum",
+      "url": "https://en.wikipedia.org/wiki/Roman_Forum",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Gladiator",
+      "url": "https://en.wikipedia.org/wiki/Gladiator",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Cleopatra",
+      "url": "https://en.wikipedia.org/wiki/Cleopatra",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Hadrian's Wall",
+      "url": "https://en.wikipedia.org/wiki/Hadrian's_Wall",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Rome",
+      "url": "https://en.wikipedia.org/wiki/Rome",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Tourism in Rome",
+      "url": "https://en.wikipedia.org/wiki/Tourism_in_Rome",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "AS Roma",
+      "url": "https://en.wikipedia.org/wiki/AS_Roma",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "SS Lazio",
+      "url": "https://en.wikipedia.org/wiki/SS_Lazio",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Vatican City",
+      "url": "https://en.wikipedia.org/wiki/Vatican_City",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Trevi Fountain",
+      "url": "https://en.wikipedia.org/wiki/Trevi_Fountain",
+      "grade": 0,
+      "hard_negative": true
+    }
+  ],
+  "egyptology": [
+    {
+      "title": "Discovery of the tomb of Tutankhamun",
+      "url": "https://en.wikipedia.org/wiki/Discovery_of_the_tomb_of_Tutankhamun",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Howard Carter",
+      "url": "https://en.wikipedia.org/wiki/Howard_Carter",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Curse of the pharaohs",
+      "url": "https://en.wikipedia.org/wiki/Curse_of_the_pharaohs",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Jean-François Champollion",
+      "url": "https://en.wikipedia.org/wiki/Jean-François_Champollion",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Royal Cache",
+      "url": "https://en.wikipedia.org/wiki/Royal_Cache",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Deir el-Medina",
+      "url": "https://en.wikipedia.org/wiki/Deir_el-Medina",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Merit-Ptah",
+      "url": "https://en.wikipedia.org/wiki/Merit-Ptah",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Khufu ship",
+      "url": "https://en.wikipedia.org/wiki/Khufu_ship",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Hatshepsut",
+      "url": "https://en.wikipedia.org/wiki/Hatshepsut",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Akhenaten",
+      "url": "https://en.wikipedia.org/wiki/Akhenaten",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Amarna letters",
+      "url": "https://en.wikipedia.org/wiki/Amarna_letters",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Nebamun",
+      "url": "https://en.wikipedia.org/wiki/Nebamun",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Tutankhamun",
+      "url": "https://en.wikipedia.org/wiki/Tutankhamun",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Ramesses II",
+      "url": "https://en.wikipedia.org/wiki/Ramesses_II",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Egyptology",
+      "url": "https://en.wikipedia.org/wiki/Egyptology",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Ancient Egypt",
+      "url": "https://en.wikipedia.org/wiki/Ancient_Egypt",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Egyptian hieroglyphs",
+      "url": "https://en.wikipedia.org/wiki/Egyptian_hieroglyphs",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Ancient Egyptian funerary practices",
+      "url": "https://en.wikipedia.org/wiki/Ancient_Egyptian_funerary_practices",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Great Pyramid of Giza",
+      "url": "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Great Sphinx of Giza",
+      "url": "https://en.wikipedia.org/wiki/Great_Sphinx_of_Giza",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Valley of the Kings",
+      "url": "https://en.wikipedia.org/wiki/Valley_of_the_Kings",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Abu Simbel",
+      "url": "https://en.wikipedia.org/wiki/Abu_Simbel",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Egyptian Museum",
+      "url": "https://en.wikipedia.org/wiki/Egyptian_Museum",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Grand Egyptian Museum",
+      "url": "https://en.wikipedia.org/wiki/Grand_Egyptian_Museum",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Egyptomania",
+      "url": "https://en.wikipedia.org/wiki/Egyptomania",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Politics of Egypt",
+      "url": "https://en.wikipedia.org/wiki/Politics_of_Egypt",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "2011 Egyptian revolution",
+      "url": "https://en.wikipedia.org/wiki/2011_Egyptian_revolution",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Tourism in Egypt",
+      "url": "https://en.wikipedia.org/wiki/Tourism_in_Egypt",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Cairo Metro",
+      "url": "https://en.wikipedia.org/wiki/Cairo_Metro",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Al Ahly SC",
+      "url": "https://en.wikipedia.org/wiki/Al_Ahly_SC",
+      "grade": 0,
+      "hard_negative": true
+    }
+  ],
+  "history-of-chess": [
+    {
+      "title": "History of chess",
+      "url": "https://en.wikipedia.org/wiki/History_of_chess",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Chaturanga",
+      "url": "https://en.wikipedia.org/wiki/Chaturanga",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Shatranj",
+      "url": "https://en.wikipedia.org/wiki/Shatranj",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Lewis chessmen",
+      "url": "https://en.wikipedia.org/wiki/Lewis_chessmen",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Mechanical Turk",
+      "url": "https://en.wikipedia.org/wiki/Mechanical_Turk",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Immortal Game",
+      "url": "https://en.wikipedia.org/wiki/Immortal_Game",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Opera Game",
+      "url": "https://en.wikipedia.org/wiki/Opera_Game",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Paul Morphy",
+      "url": "https://en.wikipedia.org/wiki/Paul_Morphy",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Ruy López de Segura",
+      "url": "https://en.wikipedia.org/wiki/Ruy_López_de_Segura",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Philidor",
+      "url": "https://en.wikipedia.org/wiki/Philidor",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Wheat and chessboard problem",
+      "url": "https://en.wikipedia.org/wiki/Wheat_and_chessboard_problem",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Chess in early literature",
+      "url": "https://en.wikipedia.org/wiki/Chess_in_early_literature",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Lucena position",
+      "url": "https://en.wikipedia.org/wiki/Lucena_position",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Kriegspiel (chess)",
+      "url": "https://en.wikipedia.org/wiki/Kriegspiel_(chess)",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Shogi",
+      "url": "https://en.wikipedia.org/wiki/Shogi",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Xiangqi",
+      "url": "https://en.wikipedia.org/wiki/Xiangqi",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Go (game)",
+      "url": "https://en.wikipedia.org/wiki/Go_(game)",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Chess boxing",
+      "url": "https://en.wikipedia.org/wiki/Chess_boxing",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Magnus Carlsen",
+      "url": "https://en.wikipedia.org/wiki/Magnus_Carlsen",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "World Chess Championship 2024",
+      "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_2024",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Chess Olympiad",
+      "url": "https://en.wikipedia.org/wiki/Chess_Olympiad",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Chess engine",
+      "url": "https://en.wikipedia.org/wiki/Chess_engine",
+      "grade": 0,
+      "hard_negative": true
+    },
+    {
+      "title": "Stockfish (chess)",
+      "url": "https://en.wikipedia.org/wiki/Stockfish_(chess)",
+      "grade": 0,
+      "hard_negative": true
+    }
+  ],
+  "octopus-jazz-rome": [
+    {
+      "title": "Cephalopod intelligence",
+      "url": "https://en.wikipedia.org/wiki/Cephalopod_intelligence",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Inky (octopus)",
+      "url": "https://en.wikipedia.org/wiki/Inky_(octopus)",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Octopolis and Octlantis",
+      "url": "https://en.wikipedia.org/wiki/Octopolis_and_Octlantis",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Amphioctopus marginatus",
+      "url": "https://en.wikipedia.org/wiki/Amphioctopus_marginatus",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Mimic octopus",
+      "url": "https://en.wikipedia.org/wiki/Mimic_octopus",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Chromatophore",
+      "url": "https://en.wikipedia.org/wiki/Chromatophore",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Peter Godfrey-Smith",
+      "url": "https://en.wikipedia.org/wiki/Peter_Godfrey-Smith",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "My Octopus Teacher",
+      "url": "https://en.wikipedia.org/wiki/My_Octopus_Teacher",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Octopus",
+      "url": "https://en.wikipedia.org/wiki/Octopus",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Cephalopod eye",
+      "url": "https://en.wikipedia.org/wiki/Cephalopod_eye",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Pain in cephalopods",
+      "url": "https://en.wikipedia.org/wiki/Pain_in_cephalopods",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Animal Welfare (Sentience) Act 2022",
+      "url": "https://en.wikipedia.org/wiki/Animal_Welfare_(Sentience)_Act_2022",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Common octopus",
+      "url": "https://en.wikipedia.org/wiki/Common_octopus",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Giant Pacific octopus",
+      "url": "https://en.wikipedia.org/wiki/Giant_Pacific_octopus",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Blue-ringed octopus",
+      "url": "https://en.wikipedia.org/wiki/Blue-ringed_octopus",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Cuttlefish",
+      "url": "https://en.wikipedia.org/wiki/Cuttlefish",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Nautilus",
+      "url": "https://en.wikipedia.org/wiki/Nautilus",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Cephalopod ink",
+      "url": "https://en.wikipedia.org/wiki/Cephalopod_ink",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Animal cognition",
+      "url": "https://en.wikipedia.org/wiki/Animal_cognition",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Tool use by non-human animals",
+      "url": "https://en.wikipedia.org/wiki/Tool_use_by_non-human_animals",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Mirror test",
+      "url": "https://en.wikipedia.org/wiki/Mirror_test",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Corvidae",
+      "url": "https://en.wikipedia.org/wiki/Corvidae",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Paul the Octopus",
+      "url": "https://en.wikipedia.org/wiki/Paul_the_Octopus",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "National Marine Aquarium",
+      "url": "https://en.wikipedia.org/wiki/National_Marine_Aquarium",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Convergent evolution",
+      "url": "https://en.wikipedia.org/wiki/Convergent_evolution",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Evolution of the eye",
+      "url": "https://en.wikipedia.org/wiki/Evolution_of_the_eye",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Cetacean intelligence",
+      "url": "https://en.wikipedia.org/wiki/Cetacean_intelligence",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Bird intelligence",
+      "url": "https://en.wikipedia.org/wiki/Bird_intelligence",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Primate cognition",
+      "url": "https://en.wikipedia.org/wiki/Primate_cognition",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "List of animals by number of neurons",
+      "url": "https://en.wikipedia.org/wiki/List_of_animals_by_number_of_neurons",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Brain size",
+      "url": "https://en.wikipedia.org/wiki/Brain_size",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Encephalization quotient",
+      "url": "https://en.wikipedia.org/wiki/Encephalization_quotient",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Animal consciousness",
+      "url": "https://en.wikipedia.org/wiki/Animal_consciousness",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Pain in invertebrates",
+      "url": "https://en.wikipedia.org/wiki/Pain_in_invertebrates",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Camouflage",
+      "url": "https://en.wikipedia.org/wiki/Camouflage",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Octopus as food",
+      "url": "https://en.wikipedia.org/wiki/Octopus_as_food",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Takoyaki",
+      "url": "https://en.wikipedia.org/wiki/Takoyaki",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Polbo á feira",
+      "url": "https://en.wikipedia.org/wiki/Polbo_á_feira",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "octopuses"
+    },
+    {
+      "title": "Jazz piano",
+      "url": "https://en.wikipedia.org/wiki/Jazz_piano",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Stride (music)",
+      "url": "https://en.wikipedia.org/wiki/Stride_(music)",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Art Tatum",
+      "url": "https://en.wikipedia.org/wiki/Art_Tatum",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Thelonious Monk",
+      "url": "https://en.wikipedia.org/wiki/Thelonious_Monk",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Bill Evans",
+      "url": "https://en.wikipedia.org/wiki/Bill_Evans",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Oscar Peterson",
+      "url": "https://en.wikipedia.org/wiki/Oscar_Peterson",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Fats Waller",
+      "url": "https://en.wikipedia.org/wiki/Fats_Waller",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Herbie Hancock",
+      "url": "https://en.wikipedia.org/wiki/Herbie_Hancock",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Keith Jarrett",
+      "url": "https://en.wikipedia.org/wiki/Keith_Jarrett",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "The Köln Concert",
+      "url": "https://en.wikipedia.org/wiki/The_Köln_Concert",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Hazel Scott",
+      "url": "https://en.wikipedia.org/wiki/Hazel_Scott",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Mary Lou Williams",
+      "url": "https://en.wikipedia.org/wiki/Mary_Lou_Williams",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Bud Powell",
+      "url": "https://en.wikipedia.org/wiki/Bud_Powell",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Piano",
+      "url": "https://en.wikipedia.org/wiki/Piano",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Classical music",
+      "url": "https://en.wikipedia.org/wiki/Classical_music",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Jazz",
+      "url": "https://en.wikipedia.org/wiki/Jazz",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Bebop",
+      "url": "https://en.wikipedia.org/wiki/Bebop",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Kind of Blue",
+      "url": "https://en.wikipedia.org/wiki/Kind_of_Blue",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "jazz piano"
+    },
+    {
+      "title": "Crossing the Rubicon",
+      "url": "https://en.wikipedia.org/wiki/Crossing_the_Rubicon",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Assassination of Julius Caesar",
+      "url": "https://en.wikipedia.org/wiki/Assassination_of_Julius_Caesar",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Incitatus",
+      "url": "https://en.wikipedia.org/wiki/Incitatus",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Caligula",
+      "url": "https://en.wikipedia.org/wiki/Caligula",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Spartacus",
+      "url": "https://en.wikipedia.org/wiki/Spartacus",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Battle of Cannae",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Cannae",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Hannibal",
+      "url": "https://en.wikipedia.org/wiki/Hannibal",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Eruption of Mount Vesuvius in 79 AD",
+      "url": "https://en.wikipedia.org/wiki/Eruption_of_Mount_Vesuvius_in_79_AD",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Great Fire of Rome",
+      "url": "https://en.wikipedia.org/wiki/Great_Fire_of_Rome",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Year of the Four Emperors",
+      "url": "https://en.wikipedia.org/wiki/Year_of_the_Four_Emperors",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Vestal Virgin",
+      "url": "https://en.wikipedia.org/wiki/Vestal_Virgin",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Vindolanda tablets",
+      "url": "https://en.wikipedia.org/wiki/Vindolanda_tablets",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Roman concrete",
+      "url": "https://en.wikipedia.org/wiki/Roman_concrete",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Cursus publicus",
+      "url": "https://en.wikipedia.org/wiki/Cursus_publicus",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Romulus and Remus",
+      "url": "https://en.wikipedia.org/wiki/Romulus_and_Remus",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Roman Republic",
+      "url": "https://en.wikipedia.org/wiki/Roman_Republic",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Roman Empire",
+      "url": "https://en.wikipedia.org/wiki/Roman_Empire",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Fall of the Western Roman Empire",
+      "url": "https://en.wikipedia.org/wiki/Fall_of_the_Western_Roman_Empire",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Pompeii",
+      "url": "https://en.wikipedia.org/wiki/Pompeii",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Roman Forum",
+      "url": "https://en.wikipedia.org/wiki/Roman_Forum",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Gladiator",
+      "url": "https://en.wikipedia.org/wiki/Gladiator",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Cleopatra",
+      "url": "https://en.wikipedia.org/wiki/Cleopatra",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Hadrian's Wall",
+      "url": "https://en.wikipedia.org/wiki/Hadrian's_Wall",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Rome",
+      "url": "https://en.wikipedia.org/wiki/Rome",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Tourism in Rome",
+      "url": "https://en.wikipedia.org/wiki/Tourism_in_Rome",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "Roman history"
+    },
+    {
+      "title": "AS Roma",
+      "url": "https://en.wikipedia.org/wiki/AS_Roma",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "Roman history"
+    },
+    {
+      "title": "SS Lazio",
+      "url": "https://en.wikipedia.org/wiki/SS_Lazio",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Vatican City",
+      "url": "https://en.wikipedia.org/wiki/Vatican_City",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "Roman history"
+    },
+    {
+      "title": "Trevi Fountain",
+      "url": "https://en.wikipedia.org/wiki/Trevi_Fountain",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "Roman history"
+    }
+  ],
+  "science-sagas": [
+    {
+      "title": "Discovery of penicillin",
+      "url": "https://en.wikipedia.org/wiki/Discovery_of_penicillin",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Barry Marshall",
+      "url": "https://en.wikipedia.org/wiki/Barry_Marshall",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Henrietta Lacks",
+      "url": "https://en.wikipedia.org/wiki/Henrietta_Lacks",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Dolly (sheep)",
+      "url": "https://en.wikipedia.org/wiki/Dolly_(sheep)",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Tardigrade",
+      "url": "https://en.wikipedia.org/wiki/Tardigrade",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Mary Anning",
+      "url": "https://en.wikipedia.org/wiki/Mary_Anning",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Pitch drop experiment",
+      "url": "https://en.wikipedia.org/wiki/Pitch_drop_experiment",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Mpemba effect",
+      "url": "https://en.wikipedia.org/wiki/Mpemba_effect",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Schrödinger's cat",
+      "url": "https://en.wikipedia.org/wiki/Schrödinger's_cat",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Higgs boson",
+      "url": "https://en.wikipedia.org/wiki/Higgs_boson",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Pale Blue Dot",
+      "url": "https://en.wikipedia.org/wiki/Pale_Blue_Dot",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Voyager Golden Record",
+      "url": "https://en.wikipedia.org/wiki/Voyager_Golden_Record",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Piltdown Man",
+      "url": "https://en.wikipedia.org/wiki/Piltdown_Man",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "N-ray",
+      "url": "https://en.wikipedia.org/wiki/N-ray",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Great Moon Hoax",
+      "url": "https://en.wikipedia.org/wiki/Great_Moon_Hoax",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Eureka effect",
+      "url": "https://en.wikipedia.org/wiki/Eureka_effect",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Science",
+      "url": "https://en.wikipedia.org/wiki/Science",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Scientific method",
+      "url": "https://en.wikipedia.org/wiki/Scientific_method",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Royal Institution Christmas Lectures",
+      "url": "https://en.wikipedia.org/wiki/Royal_Institution_Christmas_Lectures",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Clifton Suspension Bridge",
+      "url": "https://en.wikipedia.org/wiki/Clifton_Suspension_Bridge",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "We The Curious",
+      "url": "https://en.wikipedia.org/wiki/We_The_Curious",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "science"
+    },
+    {
+      "title": "Science fiction",
+      "url": "https://en.wikipedia.org/wiki/Science_fiction",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "science"
+    },
+    {
+      "title": "Christian Science",
+      "url": "https://en.wikipedia.org/wiki/Christian_Science",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "science"
+    },
+    {
+      "title": "Sagas of Icelanders",
+      "url": "https://en.wikipedia.org/wiki/Sagas_of_Icelanders",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Njáls saga",
+      "url": "https://en.wikipedia.org/wiki/Njáls_saga",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Egil's Saga",
+      "url": "https://en.wikipedia.org/wiki/Egil's_Saga",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Laxdæla saga",
+      "url": "https://en.wikipedia.org/wiki/Laxdæla_saga",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Grettis saga",
+      "url": "https://en.wikipedia.org/wiki/Grettis_saga",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Eyrbyggja saga",
+      "url": "https://en.wikipedia.org/wiki/Eyrbyggja_saga",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Vinland sagas",
+      "url": "https://en.wikipedia.org/wiki/Vinland_sagas",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Gudrid Thorbjarnardóttir",
+      "url": "https://en.wikipedia.org/wiki/Gudrid_Thorbjarnardóttir",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Snorri Sturluson",
+      "url": "https://en.wikipedia.org/wiki/Snorri_Sturluson",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Codex Regius",
+      "url": "https://en.wikipedia.org/wiki/Codex_Regius",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Árni Magnússon",
+      "url": "https://en.wikipedia.org/wiki/Árni_Magnússon",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Prose Edda",
+      "url": "https://en.wikipedia.org/wiki/Prose_Edda",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Poetic Edda",
+      "url": "https://en.wikipedia.org/wiki/Poetic_Edda",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Heimskringla",
+      "url": "https://en.wikipedia.org/wiki/Heimskringla",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Árni Magnússon Institute for Icelandic Studies",
+      "url": "https://en.wikipedia.org/wiki/Árni_Magnússon_Institute_for_Icelandic_Studies",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Icelandic Commonwealth",
+      "url": "https://en.wikipedia.org/wiki/Icelandic_Commonwealth",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Althing",
+      "url": "https://en.wikipedia.org/wiki/Althing",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Þingvellir",
+      "url": "https://en.wikipedia.org/wiki/Þingvellir",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Leif Erikson",
+      "url": "https://en.wikipedia.org/wiki/Leif_Erikson",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Erik the Red",
+      "url": "https://en.wikipedia.org/wiki/Erik_the_Red",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Old Norse",
+      "url": "https://en.wikipedia.org/wiki/Old_Norse",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Skald",
+      "url": "https://en.wikipedia.org/wiki/Skald",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Berserker",
+      "url": "https://en.wikipedia.org/wiki/Berserker",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Norse mythology",
+      "url": "https://en.wikipedia.org/wiki/Norse_mythology",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Halldór Laxness",
+      "url": "https://en.wikipedia.org/wiki/Halldór_Laxness",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    },
+    {
+      "title": "Vikings (TV series)",
+      "url": "https://en.wikipedia.org/wiki/Vikings_(TV_series)",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "medieval Icelandic sagas"
+    }
+  ],
+  "football-mercury-baking": [
+    {
+      "title": "Association football",
+      "url": "https://en.wikipedia.org/wiki/Association_football",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "History of association football",
+      "url": "https://en.wikipedia.org/wiki/History_of_association_football",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "Laws of the Game (association football)",
+      "url": "https://en.wikipedia.org/wiki/Laws_of_the_Game_(association_football)",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "FIFA World Cup",
+      "url": "https://en.wikipedia.org/wiki/FIFA_World_Cup",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "Premier League",
+      "url": "https://en.wikipedia.org/wiki/Premier_League",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "The Football Association",
+      "url": "https://en.wikipedia.org/wiki/The_Football_Association",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "FA Cup",
+      "url": "https://en.wikipedia.org/wiki/FA_Cup",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "Offside (association football)",
+      "url": "https://en.wikipedia.org/wiki/Offside_(association_football)",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "Wembley Stadium",
+      "url": "https://en.wikipedia.org/wiki/Wembley_Stadium",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "Football in England",
+      "url": "https://en.wikipedia.org/wiki/Football_in_England",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "England national football team",
+      "url": "https://en.wikipedia.org/wiki/England_national_football_team",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "1966 FIFA World Cup",
+      "url": "https://en.wikipedia.org/wiki/1966_FIFA_World_Cup",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "UEFA Champions League",
+      "url": "https://en.wikipedia.org/wiki/UEFA_Champions_League",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "Women's association football",
+      "url": "https://en.wikipedia.org/wiki/Women's_association_football",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "Arsenal F.C.",
+      "url": "https://en.wikipedia.org/wiki/Arsenal_F.C.",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "Tottenham Hotspur F.C.",
+      "url": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_F.C.",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "Chelsea F.C.",
+      "url": "https://en.wikipedia.org/wiki/Chelsea_F.C.",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "Pelé",
+      "url": "https://en.wikipedia.org/wiki/Pelé",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "Ballon d'Or",
+      "url": "https://en.wikipedia.org/wiki/Ballon_d'Or",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "Sport in London",
+      "url": "https://en.wikipedia.org/wiki/Sport_in_London",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "football"
+    },
+    {
+      "title": "American football",
+      "url": "https://en.wikipedia.org/wiki/American_football",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "football"
+    },
+    {
+      "title": "Super Bowl",
+      "url": "https://en.wikipedia.org/wiki/Super_Bowl",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "football"
+    },
+    {
+      "title": "Rugby football",
+      "url": "https://en.wikipedia.org/wiki/Rugby_football",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "football"
+    },
+    {
+      "title": "Australian rules football",
+      "url": "https://en.wikipedia.org/wiki/Australian_rules_football",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "football"
+    },
+    {
+      "title": "Freddie Mercury",
+      "url": "https://en.wikipedia.org/wiki/Freddie_Mercury",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "mercury"
+    },
+    {
+      "title": "Queen (band)",
+      "url": "https://en.wikipedia.org/wiki/Queen_(band)",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "mercury"
+    },
+    {
+      "title": "Bohemian Rhapsody",
+      "url": "https://en.wikipedia.org/wiki/Bohemian_Rhapsody",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "mercury"
+    },
+    {
+      "title": "Live Aid",
+      "url": "https://en.wikipedia.org/wiki/Live_Aid",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "mercury"
+    },
+    {
+      "title": "Barcelona (Freddie Mercury and Montserrat Caballé song)",
+      "url": "https://en.wikipedia.org/wiki/Barcelona_(Freddie_Mercury_and_Montserrat_Caballé_song)",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "mercury"
+    },
+    {
+      "title": "Under Pressure",
+      "url": "https://en.wikipedia.org/wiki/Under_Pressure",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "mercury"
+    },
+    {
+      "title": "We Will Rock You",
+      "url": "https://en.wikipedia.org/wiki/We_Will_Rock_You",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "mercury"
+    },
+    {
+      "title": "Mercury Phoenix Trust",
+      "url": "https://en.wikipedia.org/wiki/Mercury_Phoenix_Trust",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "mercury"
+    },
+    {
+      "title": "Brian May",
+      "url": "https://en.wikipedia.org/wiki/Brian_May",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "mercury"
+    },
+    {
+      "title": "Montserrat Caballé",
+      "url": "https://en.wikipedia.org/wiki/Montserrat_Caballé",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "mercury"
+    },
+    {
+      "title": "Zanzibar",
+      "url": "https://en.wikipedia.org/wiki/Zanzibar",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "mercury"
+    },
+    {
+      "title": "Bohemian Rhapsody (film)",
+      "url": "https://en.wikipedia.org/wiki/Bohemian_Rhapsody_(film)",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "mercury"
+    },
+    {
+      "title": "Mercury (planet)",
+      "url": "https://en.wikipedia.org/wiki/Mercury_(planet)",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "mercury"
+    },
+    {
+      "title": "Mercury (element)",
+      "url": "https://en.wikipedia.org/wiki/Mercury_(element)",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "mercury"
+    },
+    {
+      "title": "Mercury (mythology)",
+      "url": "https://en.wikipedia.org/wiki/Mercury_(mythology)",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "mercury"
+    },
+    {
+      "title": "Mercury Prize",
+      "url": "https://en.wikipedia.org/wiki/Mercury_Prize",
+      "grade": 0,
+      "hard_negative": true,
+      "interest": "mercury"
+    },
+    {
+      "title": "Baking",
+      "url": "https://en.wikipedia.org/wiki/Baking",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "baking"
+    },
+    {
+      "title": "Bread",
+      "url": "https://en.wikipedia.org/wiki/Bread",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "baking"
+    },
+    {
+      "title": "Sourdough",
+      "url": "https://en.wikipedia.org/wiki/Sourdough",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "baking"
+    },
+    {
+      "title": "Sponge cake",
+      "url": "https://en.wikipedia.org/wiki/Sponge_cake",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "baking"
+    },
+    {
+      "title": "Croissant",
+      "url": "https://en.wikipedia.org/wiki/Croissant",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "baking"
+    },
+    {
+      "title": "Bakewell tart",
+      "url": "https://en.wikipedia.org/wiki/Bakewell_tart",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "baking"
+    },
+    {
+      "title": "Eccles cake",
+      "url": "https://en.wikipedia.org/wiki/Eccles_cake",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "baking"
+    },
+    {
+      "title": "Thomas Farriner",
+      "url": "https://en.wikipedia.org/wiki/Thomas_Farriner",
+      "grade": 2,
+      "hard_negative": false,
+      "interest": "baking"
+    },
+    {
+      "title": "The Great British Bake Off",
+      "url": "https://en.wikipedia.org/wiki/The_Great_British_Bake_Off",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "baking"
+    },
+    {
+      "title": "Yeast",
+      "url": "https://en.wikipedia.org/wiki/Yeast",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "baking"
+    },
+    {
+      "title": "Maillard reaction",
+      "url": "https://en.wikipedia.org/wiki/Maillard_reaction",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "baking"
+    },
+    {
+      "title": "Gluten",
+      "url": "https://en.wikipedia.org/wiki/Gluten",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "baking"
+    },
+    {
+      "title": "Pudding Lane",
+      "url": "https://en.wikipedia.org/wiki/Pudding_Lane",
+      "grade": 1,
+      "hard_negative": false,
+      "interest": "baking"
+    }
+  ],
+  "recent-sagas": [
+    {
+      "title": "Sagas of Icelanders",
+      "url": "https://en.wikipedia.org/wiki/Sagas_of_Icelanders",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Njáls saga",
+      "url": "https://en.wikipedia.org/wiki/Njáls_saga",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Egil's Saga",
+      "url": "https://en.wikipedia.org/wiki/Egil's_Saga",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Laxdæla saga",
+      "url": "https://en.wikipedia.org/wiki/Laxdæla_saga",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Grettis saga",
+      "url": "https://en.wikipedia.org/wiki/Grettis_saga",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Eyrbyggja saga",
+      "url": "https://en.wikipedia.org/wiki/Eyrbyggja_saga",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Vinland sagas",
+      "url": "https://en.wikipedia.org/wiki/Vinland_sagas",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Gudrid Thorbjarnardóttir",
+      "url": "https://en.wikipedia.org/wiki/Gudrid_Thorbjarnardóttir",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Snorri Sturluson",
+      "url": "https://en.wikipedia.org/wiki/Snorri_Sturluson",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Codex Regius",
+      "url": "https://en.wikipedia.org/wiki/Codex_Regius",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Árni Magnússon",
+      "url": "https://en.wikipedia.org/wiki/Árni_Magnússon",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Prose Edda",
+      "url": "https://en.wikipedia.org/wiki/Prose_Edda",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Poetic Edda",
+      "url": "https://en.wikipedia.org/wiki/Poetic_Edda",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Heimskringla",
+      "url": "https://en.wikipedia.org/wiki/Heimskringla",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Árni Magnússon Institute for Icelandic Studies",
+      "url": "https://en.wikipedia.org/wiki/Árni_Magnússon_Institute_for_Icelandic_Studies",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Icelandic Commonwealth",
+      "url": "https://en.wikipedia.org/wiki/Icelandic_Commonwealth",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Althing",
+      "url": "https://en.wikipedia.org/wiki/Althing",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Þingvellir",
+      "url": "https://en.wikipedia.org/wiki/Þingvellir",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Leif Erikson",
+      "url": "https://en.wikipedia.org/wiki/Leif_Erikson",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Erik the Red",
+      "url": "https://en.wikipedia.org/wiki/Erik_the_Red",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Old Norse",
+      "url": "https://en.wikipedia.org/wiki/Old_Norse",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Skald",
+      "url": "https://en.wikipedia.org/wiki/Skald",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Berserker",
+      "url": "https://en.wikipedia.org/wiki/Berserker",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Norse mythology",
+      "url": "https://en.wikipedia.org/wiki/Norse_mythology",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Halldór Laxness",
+      "url": "https://en.wikipedia.org/wiki/Halldór_Laxness",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Vikings (TV series)",
+      "url": "https://en.wikipedia.org/wiki/Vikings_(TV_series)",
+      "grade": 1,
+      "hard_negative": false
+    }
   ]
 }
