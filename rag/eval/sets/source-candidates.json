@@ -2916,5 +2916,425 @@
       "grade": 0,
       "hard_negative": true
     }
+  ],
+  "icelandic-sagas": [
+    {
+      "title": "Sagas of Icelanders",
+      "url": "https://en.wikipedia.org/wiki/Sagas_of_Icelanders",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Njáls saga",
+      "url": "https://en.wikipedia.org/wiki/Njáls_saga",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Egil's Saga",
+      "url": "https://en.wikipedia.org/wiki/Egil's_Saga",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Laxdæla saga",
+      "url": "https://en.wikipedia.org/wiki/Laxdæla_saga",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Grettis saga",
+      "url": "https://en.wikipedia.org/wiki/Grettis_saga",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Eyrbyggja saga",
+      "url": "https://en.wikipedia.org/wiki/Eyrbyggja_saga",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Vinland sagas",
+      "url": "https://en.wikipedia.org/wiki/Vinland_sagas",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Gudrid Thorbjarnardóttir",
+      "url": "https://en.wikipedia.org/wiki/Gudrid_Thorbjarnardóttir",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Snorri Sturluson",
+      "url": "https://en.wikipedia.org/wiki/Snorri_Sturluson",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Codex Regius",
+      "url": "https://en.wikipedia.org/wiki/Codex_Regius",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Árni Magnússon",
+      "url": "https://en.wikipedia.org/wiki/Árni_Magnússon",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Prose Edda",
+      "url": "https://en.wikipedia.org/wiki/Prose_Edda",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Poetic Edda",
+      "url": "https://en.wikipedia.org/wiki/Poetic_Edda",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Heimskringla",
+      "url": "https://en.wikipedia.org/wiki/Heimskringla",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Árni Magnússon Institute for Icelandic Studies",
+      "url": "https://en.wikipedia.org/wiki/Árni_Magnússon_Institute_for_Icelandic_Studies",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Icelandic Commonwealth",
+      "url": "https://en.wikipedia.org/wiki/Icelandic_Commonwealth",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Althing",
+      "url": "https://en.wikipedia.org/wiki/Althing",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Þingvellir",
+      "url": "https://en.wikipedia.org/wiki/Þingvellir",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Leif Erikson",
+      "url": "https://en.wikipedia.org/wiki/Leif_Erikson",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Erik the Red",
+      "url": "https://en.wikipedia.org/wiki/Erik_the_Red",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Old Norse",
+      "url": "https://en.wikipedia.org/wiki/Old_Norse",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Skald",
+      "url": "https://en.wikipedia.org/wiki/Skald",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Berserker",
+      "url": "https://en.wikipedia.org/wiki/Berserker",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Norse mythology",
+      "url": "https://en.wikipedia.org/wiki/Norse_mythology",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Halldór Laxness",
+      "url": "https://en.wikipedia.org/wiki/Halldór_Laxness",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Vikings (TV series)",
+      "url": "https://en.wikipedia.org/wiki/Vikings_(TV_series)",
+      "grade": 1,
+      "hard_negative": false
+    }
+  ],
+  "byzantine-coinage": [
+    {
+      "title": "Byzantine coinage",
+      "url": "https://en.wikipedia.org/wiki/Byzantine_coinage",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Solidus",
+      "url": "https://en.wikipedia.org/wiki/Solidus",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Bezant",
+      "url": "https://en.wikipedia.org/wiki/Bezant",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Hyperpyron",
+      "url": "https://en.wikipedia.org/wiki/Hyperpyron",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Histamenon",
+      "url": "https://en.wikipedia.org/wiki/Histamenon",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Follis",
+      "url": "https://en.wikipedia.org/wiki/Follis",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Debasement",
+      "url": "https://en.wikipedia.org/wiki/Debasement",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Roman currency",
+      "url": "https://en.wikipedia.org/wiki/Roman_currency",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Dirham",
+      "url": "https://en.wikipedia.org/wiki/Dirham",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Florin",
+      "url": "https://en.wikipedia.org/wiki/Florin",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Hoxne Hoard",
+      "url": "https://en.wikipedia.org/wiki/Hoxne_Hoard",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Hoard",
+      "url": "https://en.wikipedia.org/wiki/Hoard",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Numismatics",
+      "url": "https://en.wikipedia.org/wiki/Numismatics",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Constantine the Great",
+      "url": "https://en.wikipedia.org/wiki/Constantine_the_Great",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Justinian I",
+      "url": "https://en.wikipedia.org/wiki/Justinian_I",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Byzantine Empire",
+      "url": "https://en.wikipedia.org/wiki/Byzantine_Empire",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Hagia Sophia",
+      "url": "https://en.wikipedia.org/wiki/Hagia_Sophia",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Thessaloniki",
+      "url": "https://en.wikipedia.org/wiki/Thessaloniki",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Greek euro coins",
+      "url": "https://en.wikipedia.org/wiki/Greek_euro_coins",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Byzantine fault",
+      "url": "https://en.wikipedia.org/wiki/Byzantine_fault",
+      "grade": 0,
+      "hard_negative": true
+    }
+  ],
+  "sheepdog-trials": [
+    {
+      "title": "Sheepdog trial",
+      "url": "https://en.wikipedia.org/wiki/Sheepdog_trial",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Bala, Gwynedd",
+      "url": "https://en.wikipedia.org/wiki/Bala,_Gwynedd",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Old Hemp",
+      "url": "https://en.wikipedia.org/wiki/Old_Hemp",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "International Sheep Dog Society",
+      "url": "https://en.wikipedia.org/wiki/International_Sheep_Dog_Society",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "One Man and His Dog",
+      "url": "https://en.wikipedia.org/wiki/One_Man_and_His_Dog",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Border Collie",
+      "url": "https://en.wikipedia.org/wiki/Border_Collie",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Welsh Sheepdog",
+      "url": "https://en.wikipedia.org/wiki/Welsh_Sheepdog",
+      "grade": 2,
+      "hard_negative": false
+    },
+    {
+      "title": "Herding dog",
+      "url": "https://en.wikipedia.org/wiki/Herding_dog",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Working dog",
+      "url": "https://en.wikipedia.org/wiki/Working_dog",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Chaser (dog)",
+      "url": "https://en.wikipedia.org/wiki/Chaser_(dog)",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Rico (dog)",
+      "url": "https://en.wikipedia.org/wiki/Rico_(dog)",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Dog agility",
+      "url": "https://en.wikipedia.org/wiki/Dog_agility",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Crufts",
+      "url": "https://en.wikipedia.org/wiki/Crufts",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Shepherd",
+      "url": "https://en.wikipedia.org/wiki/Shepherd",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Hill farming",
+      "url": "https://en.wikipedia.org/wiki/Hill_farming",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Sheep farming in Wales",
+      "url": "https://en.wikipedia.org/wiki/Sheep_farming_in_Wales",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Welsh Mountain sheep",
+      "url": "https://en.wikipedia.org/wiki/Welsh_Mountain_sheep",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Sheep",
+      "url": "https://en.wikipedia.org/wiki/Sheep",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Royal Welsh Show",
+      "url": "https://en.wikipedia.org/wiki/Royal_Welsh_Show",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Powys",
+      "url": "https://en.wikipedia.org/wiki/Powys",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Gelert",
+      "url": "https://en.wikipedia.org/wiki/Gelert",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Greyfriars Bobby",
+      "url": "https://en.wikipedia.org/wiki/Greyfriars_Bobby",
+      "grade": 1,
+      "hard_negative": false
+    },
+    {
+      "title": "Hachikō",
+      "url": "https://en.wikipedia.org/wiki/Hachikō",
+      "grade": 1,
+      "hard_negative": false
+    }
   ]
 }
