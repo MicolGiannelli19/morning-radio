@@ -72,6 +72,8 @@ class Article:
     url: str
     revision_id: int
     text: str
+    disambiguation: bool = False
+    """A "may refer to" page that lists other articles, not an article itself."""
 
 
 def article_titles(candidates: Mapping[str, Iterable[Mapping[str, Any]]]) -> list[str]:
@@ -94,17 +96,19 @@ def strip_trailing_sections(text: str) -> str:
 
 
 def fetch_article(title: str, get_json: GetJson) -> Article | None:
-    """The article's plain text at its current revision, or None if it doesn't exist."""
+    """The article's plain text at its current revision, or None if it doesn't exist.
+    A disambiguation page comes back marked, so the run can report it."""
     response = get_json(
         {
             "action": "query",
             "format": "json",
             "formatversion": "2",
-            "prop": "extracts|revisions|info",
+            "prop": "extracts|revisions|info|pageprops",
             "explaintext": "1",
             "exsectionformat": "wiki",
             "rvprop": "ids",
             "inprop": "url",
+            "ppprop": "disambiguation",
             "titles": title,
         }
     )
@@ -116,6 +120,7 @@ def fetch_article(title: str, get_json: GetJson) -> Article | None:
         url=page["fullurl"],
         revision_id=page["revisions"][0]["revid"],
         text=strip_trailing_sections(page["extract"]),
+        disambiguation="disambiguation" in page.get("pageprops", {}),
     )
 
 
@@ -170,6 +175,7 @@ def main(
     sys.stderr.write(f"{len(have)} articles already fetched, {len(todo)} to go.\n")
     missing: list[str] = []
     failed: list[str] = []
+    disambiguations: list[str] = []
     for n, title in enumerate(todo, start=1):
         sys.stderr.write(f"[{n}/{len(todo)}] {title}\n")
         # One request at a time, with a pause, which is what Wikipedia asks of clients.
@@ -183,12 +189,15 @@ def main(
         if article is None:
             missing.append(title)
             continue
+        if article.disambiguation:
+            disambiguations.append(title)
+            continue
         sources[f"wikipedia:{article.title}"] = _source(article, fetched_at)
         if n % save_every == 0:
             _save(out_path, sources)
     _save(out_path, sources)
-    _report(len(sources), missing, failed)
-    return 1 if missing or failed else 0
+    _report(len(sources), missing, failed, disambiguations)
+    return 1 if missing or failed or disambiguations else 0
 
 
 def _saved_sources(path: Path) -> dict[str, dict[str, Any]]:
@@ -222,12 +231,21 @@ def _source(article: Article, fetched_at: str) -> dict[str, Any]:
     }
 
 
-def _report(fetched: int, missing: Sequence[str], failed: Sequence[str]) -> None:
+def _report(
+    fetched: int,
+    missing: Sequence[str],
+    failed: Sequence[str],
+    disambiguations: Sequence[str],
+) -> None:
     sys.stderr.write(f"Fetched {fetched} articles.\n")
     for title in missing:
         sys.stderr.write(f"Missing: {title}\n")
     for title in failed:
         sys.stderr.write(f"Failed: {title}\n")
+    for title in disambiguations:
+        sys.stderr.write(
+            f"Disambiguation page: {title} (pick one of the articles it lists)\n"
+        )
 
 
 if __name__ == "__main__":

@@ -37,8 +37,11 @@ Bears in war
 class FakeWikipedia:
     """Answers like the MediaWiki query API, from a dict of title to text."""
 
-    def __init__(self, articles: Mapping[str, str]) -> None:
+    def __init__(
+        self, articles: Mapping[str, str], disambiguations: frozenset[str] = frozenset()
+    ) -> None:
         self.articles = dict(articles)
+        self.disambiguations = disambiguations
         self.asked: list[str] = []
 
     def __call__(self, params: Mapping[str, str]) -> Any:
@@ -53,6 +56,8 @@ class FakeWikipedia:
             "extract": self.articles[title],
             "revisions": [{"revid": 1234}],
         }
+        if title in self.disambiguations:
+            page["pageprops"] = {"disambiguation": ""}
         return {"query": {"pages": [page]}}
 
 
@@ -106,6 +111,42 @@ def test_an_article_is_fetched_with_its_revision_and_url() -> None:
 
 def test_a_missing_article_is_none() -> None:
     assert fetch_article("Nope", FakeWikipedia({})) is None
+
+
+def test_a_disambiguation_page_is_marked() -> None:
+    wikipedia = FakeWikipedia(
+        {"Mercury": "Mercury may refer to:\n\nMercury (planet)"},
+        disambiguations=frozenset({"Mercury"}),
+    )
+
+    article = fetch_article("Mercury", wikipedia)
+
+    assert article is not None
+    assert article.disambiguation
+
+
+def test_an_article_is_not_marked_as_a_disambiguation_page() -> None:
+    article = fetch_article("Wojtek", FakeWikipedia({"Wojtek": ARTICLE_TEXT}))
+
+    assert article is not None
+    assert not article.disambiguation
+
+
+def test_a_disambiguation_page_is_reported_not_saved_and_fails_the_run(
+    tmp_path: Path, capsys: Any
+) -> None:
+    candidates, out = tmp_path / "candidates.json", tmp_path / "sources.json"
+    write_candidates(candidates, {"bears": ["Wojtek", "Mercury"]})
+    wikipedia = FakeWikipedia(
+        {"Wojtek": ARTICLE_TEXT, "Mercury": "Mercury may refer to:"},
+        disambiguations=frozenset({"Mercury"}),
+    )
+
+    code = main(candidates, out, get_json=wikipedia, now=NOW)
+
+    assert code == 1
+    assert "Disambiguation page: Mercury" in capsys.readouterr().err
+    assert list(json.loads(out.read_text())["reference_by_id"]) == ["wikipedia:Wojtek"]
 
 
 def test_the_user_agent_names_no_person() -> None:
