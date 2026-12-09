@@ -53,4 +53,7 @@ def test_an_unknown_eval_is_refused_with_the_names_it_knows(
         main(["retrieval"], evals={"toy": toy_eval}, sets_dir=sets_dir)
 
     assert exit.value.code == 2
-    assert "invalid choice: 'retrieval' (choose from 'toy')" in capsys.readouterr().err
+    # Python versions differ on whether argparse quotes the choices, so match either.
+    assert re.search(
+        r"invalid choice: 'retrieval' \(choose from '?toy'?\)", capsys.readouterr().err
+    )
