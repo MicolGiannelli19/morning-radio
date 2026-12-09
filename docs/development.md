@@ -13,6 +13,7 @@ Commands, settings and fixes for working on the project. To run the demo, see th
 | `make demo`, `make demo-clean` | Index day 1, write the briefings and run the app (paid). Delete the demo |
 | `make demo-brief PROFILE='...'` | Print one briefing for a profile you type, saving nothing (paid) |
 | `make stores`, `make migrate` | Start the index's Postgres and Qdrant, and create their tables |
+| `cd rag && uv run python -m eval <name>` | Run one eval and print its scores and outputs. `-h` lists the evals |
 | `make test`, `make check` | Tests, or lint, type-check and tests (what CI runs). Need Docker, no key |
 
 Ports: `BACKEND_PORT`, `FRONTEND_PORT`, `INDEX_DB_PORT` and `QDRANT_PORT` override the defaults, for example `make dev BACKEND_PORT=8011`.

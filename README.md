@@ -11,6 +11,7 @@ The code is the **morning-brief** news-briefing pipeline, which runs end to end.
 - **Index** (`rag/rag/index/`): load → clean → date → enrich → chunk and embed → group → store, once per source
 - **Generate** (`rag/rag/generate/`): retrieve → write → render, once per person
 - **App** (`backend/`, FastAPI, and `frontend/`, React): serves each person their own briefings
+- **Eval** (`rag/eval/`): scores a pipeline stage over a labelled set, so changes are judged by numbers
 
 The plan is in [decisions/requirements.md](decisions/requirements.md) (what it is, and the epics) and [CONTEXT.md](CONTEXT.md) (the terms). How it works today: [docs/architecture.md](docs/architecture.md).
 
@@ -34,5 +35,17 @@ To index later days into the same demo (paid):
 make demo-index SOURCE=sample-data/day2_07-05-25.json AS_OF=2025-05-07
 make demo-index SOURCE=sample-data/day3_08-05-25.json AS_OF=2025-05-08
 ```
+
+## Run an eval
+
+An eval runs one pipeline stage over a labelled set and prints its scores, the settings it ran with, and every output, so you can read them. Run it from `rag/`:
+
+```bash
+cd rag
+uv run python -m eval <name>      # for example: uv run python -m eval retrieval
+uv run python -m eval -h          # the evals you can run
+```
+
+No eval is registered yet, so for now `-h` lists none and any name is refused. The first will be the retrieval eval (MIC-67). Until then, the harness runs end to end on a toy eval in the tests: `uv run pytest tests/eval`. The labelled set it will read is in [rag/eval/sets/](rag/eval/sets/README.md). How an eval is built: [docs/rag/rag.md](docs/rag/rag.md#run).
 
 Commands, settings and troubleshooting: [docs/development.md](docs/development.md).
