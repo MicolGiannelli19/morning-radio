@@ -1,6 +1,6 @@
 # Ingestion
 
-How a raw source becomes something Generate can search: the **Index pipeline** (`rag/rag/index/`), run as `brief index`, once per source. Each step is shown in its notebook, starting from [overview.ipynb](../../rag/notebooks/index/overview.ipynb).
+How a raw source becomes something Generate can search: the **Index pipeline** (`rag/rag/index/`), run as `brief index`, once per source. Each step is walked through in [index.ipynb](../../rag/notebooks/index.ipynb).
 
 ```mermaid
 flowchart LR

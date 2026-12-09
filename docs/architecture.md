@@ -19,6 +19,7 @@ flowchart LR
 - **Index** runs once per source, as the `brief index` command: load → clean → date → enrich → chunk and embed → group → store. Each source is checked by the checks package and ends with one status ([ADR 0003](adr/0003-checks-package.md)).
 - **Generate** runs once per user, as `brief generate`: retrieve (one query per interest) → write → render and check. It never touches the database itself.
 - **`brief`** (in `rag/`) is the only bridge between the pipeline and the App DB. The app (`backend/`) and the pipeline share no code ([ADR 0006](adr/0006-pipeline-is-its-own-project.md)).
+- **`eval`** (in `rag/`) runs one stage over a labelled set and prints its scores and outputs. Nothing is stored yet.
 - **Storage:** source records in Postgres and vectors in Qdrant ([ADR 0001](adr/0001-postgres-records-qdrant-vectors.md)), profiles and briefings in files for now ([ADR 0005](adr/0005-storage-behind-interfaces.md)).
 
 ## 2. Decided

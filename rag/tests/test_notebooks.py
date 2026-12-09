@@ -1,48 +1,18 @@
-"""The notebooks run, and the outputs saved in them are what the code gives now.
+"""The walkthrough notebooks run from top to bottom, offline.
 
-Cells tagged `live` call the real models, which are paid for and don't answer the same
-way twice, so they are left out: the tests stay offline and free.
+Each one starts with `REAL_MODELS = True`. The test sets it to False, so the
+stand-ins are used and nothing is paid for. Their outputs aren't compared: the
+input is there to be edited, and the real models answer differently each time.
 """
 
-from copy import deepcopy
 from pathlib import Path
-from typing import Any
 
 import nbformat
 import pytest
 from nbclient import NotebookClient
 
-PROJECT = Path(__file__).parents[1]
-NOTEBOOKS = sorted((PROJECT / "notebooks").rglob("*.ipynb"))
-
-
-def outputs(notebook: nbformat.NotebookNode) -> list[Any]:
-    """What each code cell shows, without execution counts, timings and log messages.
-
-    The pixels of a picture differ between machines, so only its size counts. The
-    cell that draws it also shows the values.
-    """
-    return [
-        [
-            {
-                kind: kind if kind == "image/png" else shown
-                for kind, shown in out.data.items()
-            }
-            for out in cell.outputs
-            if out.output_type != "stream"
-        ]
-        for cell in notebook.cells
-        if cell.cell_type == "code"
-    ]
-
-
-def offline(notebook: nbformat.NotebookNode) -> nbformat.NotebookNode:
-    """The notebook without its `live` cells."""
-    kept = deepcopy(notebook)
-    kept.cells = [
-        cell for cell in kept.cells if "live" not in cell.metadata.get("tags", [])
-    ]
-    return kept
+NOTEBOOKS = sorted((Path(__file__).parents[1] / "notebooks").glob("*.ipynb"))
+REAL = "REAL_MODELS = True"
 
 
 def test_there_are_notebooks_to_check() -> None:
@@ -50,14 +20,12 @@ def test_there_are_notebooks_to_check() -> None:
 
 
 @pytest.mark.parametrize("path", NOTEBOOKS, ids=lambda path: path.name)
-def test_a_notebook_shows_what_its_code_gives(path: Path) -> None:
-    saved = offline(nbformat.read(path, as_version=4))  # type: ignore[no-untyped-call]
-    fresh = deepcopy(saved)
+def test_a_notebook_runs_offline(path: Path) -> None:
+    notebook = nbformat.read(path, as_version=4)  # type: ignore[no-untyped-call]
+    first = next(cell for cell in notebook.cells if cell.cell_type == "code")
+    assert REAL in first.source, f"the first code cell should set {REAL}"
+    first.source = first.source.replace(REAL, "REAL_MODELS = False")
 
     NotebookClient(
-        fresh, timeout=60, resources={"metadata": {"path": str(path.parent)}}
+        notebook, timeout=120, resources={"metadata": {"path": str(path.parent)}}
     ).execute()
-
-    assert outputs(saved) == outputs(fresh), (
-        "stale: run `uv run jupyter execute --inplace notebooks/*/*.ipynb`"
-    )

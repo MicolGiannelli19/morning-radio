@@ -1,0 +1,296 @@
+[
+  {
+    "id": "football-london",
+    "kind": "ambiguous",
+    "split": "dev",
+    "profile": {"location": "London, UK", "interests": ["football"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"football": {"means": "Association football (soccer): its history, clubs, players and tournaments", "not": ["American football", "Australian rules football", "rugby football"]}},
+    "tests": "A London listener's football is soccer; American football sources are hard negatives."
+  },
+  {
+    "id": "jaguar-manaus",
+    "kind": "ambiguous",
+    "split": "dev",
+    "profile": {"location": "Manaus, Brazil", "interests": ["jaguar"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"jaguar": {"means": "The big cat Panthera onca: its behaviour, range and conservation", "not": ["Jaguar the car maker", "Jacksonville Jaguars", "Atari Jaguar"]}},
+    "tests": "The animal, not the car, for a wildlife guide in the Amazon."
+  },
+  {
+    "id": "python-with-data",
+    "kind": "ambiguous",
+    "split": "dev",
+    "profile": {"location": "Berlin, Germany", "interests": ["python", "data visualisation"], "format": "written_briefing", "freshness": "timeless"},
+    "meanings": {
+      "python": {"means": "The Python programming language: its design, history and ecosystem", "not": ["python snakes", "Monty Python"]},
+      "data visualisation": {"means": "Showing data in charts and graphics", "not": []}
+    },
+    "tests": "The listener's other interest, not their location, picks the meaning: the language, next to data visualisation."
+  },
+  {
+    "id": "mercury-with-stargazing",
+    "kind": "ambiguous",
+    "split": "test",
+    "profile": {"location": "Tucson, USA", "interests": ["mercury", "stargazing"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {
+      "mercury": {"means": "The planet Mercury and the missions that studied it", "not": ["mercury the element", "Freddie Mercury", "Mercury the Roman god", "Project Mercury"]},
+      "stargazing": {"means": "Watching the night sky as a hobby", "not": []}
+    },
+    "tests": "Four strong wrong meanings; next to stargazing, the planet should win."
+  },
+  {
+    "id": "jazz",
+    "kind": "same_interest",
+    "split": "dev",
+    "profile": {"location": "Manchester, UK", "interests": ["jazz"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"jazz": {"means": "Jazz music: its history, styles and musicians", "not": ["Utah Jazz"]}},
+    "tests": "The base wording of a pair."
+  },
+  {
+    "id": "jazz-music",
+    "kind": "same_interest",
+    "split": "dev",
+    "same_as": "jazz",
+    "profile": {"location": "Leeds, UK", "interests": ["jazz music"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"jazz music": {"means": "Jazz music: its history, styles and musicians", "not": ["Utah Jazz"]}},
+    "tests": "Matched to \"jazz\", so the work for it is shared and the facts are the same."
+  },
+  {
+    "id": "ww2",
+    "kind": "same_interest",
+    "split": "dev",
+    "profile": {"location": "Edinburgh, UK", "interests": ["WW2"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"WW2": {"means": "The Second World War, 1939-1945", "not": []}},
+    "tests": "An abbreviation that must still reach the full topic."
+  },
+  {
+    "id": "second-world-war",
+    "kind": "same_interest",
+    "split": "dev",
+    "same_as": "ww2",
+    "profile": {"location": "Cardiff, UK", "interests": ["Second World War"], "format": "written_briefing", "freshness": "timeless"},
+    "meanings": {"Second World War": {"means": "The Second World War, 1939-1945", "not": []}},
+    "tests": "Matched to \"WW2\"."
+  },
+  {
+    "id": "ai",
+    "kind": "same_interest",
+    "split": "test",
+    "profile": {"location": "Dublin, Ireland", "interests": ["AI"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"AI": {"means": "Artificial intelligence: its ideas, history and methods", "not": ["Adobe Illustrator", "artificial insemination"]}},
+    "tests": "A two-letter abbreviation with wrong expansions."
+  },
+  {
+    "id": "artificial-intelligence",
+    "kind": "same_interest",
+    "split": "test",
+    "same_as": "ai",
+    "profile": {"location": "Dublin, Ireland", "interests": ["artificial intelligence"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"artificial intelligence": {"means": "Artificial intelligence: its ideas, history and methods", "not": ["Adobe Illustrator", "artificial insemination"]}},
+    "tests": "Matched to \"AI\"."
+  },
+  {
+    "id": "science",
+    "kind": "broad_vs_narrow",
+    "split": "dev",
+    "profile": {"location": "Bristol, UK", "interests": ["science"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"science": {"means": "Any natural science, told for a general listener", "not": ["science fiction"]}},
+    "tests": "A broad interest: many sources match, and the show must stay a reasonable size."
+  },
+  {
+    "id": "octopus-intelligence",
+    "kind": "broad_vs_narrow",
+    "split": "dev",
+    "profile": {"location": "Plymouth, UK", "interests": ["octopus intelligence"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"octopus intelligence": {"means": "Cephalopod cognition: problem solving, learning and the octopus nervous system", "not": ["octopus as food"]}},
+    "tests": "A narrow interest: few sources, and still something found."
+  },
+  {
+    "id": "history",
+    "kind": "broad_vs_narrow",
+    "split": "dev",
+    "profile": {"location": "York, UK", "interests": ["history"], "format": "written_briefing", "freshness": "timeless"},
+    "meanings": {"history": {"means": "Any period of human history", "not": ["browser history", "History the TV channel"]}},
+    "tests": "Broad, and the facts should not all come from one period."
+  },
+  {
+    "id": "antikythera-mechanism",
+    "kind": "broad_vs_narrow",
+    "split": "test",
+    "profile": {"location": "Geneva, Switzerland", "interests": ["the Antikythera mechanism"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"the Antikythera mechanism": {"means": "The ancient Greek geared device found in the Antikythera wreck", "not": ["the island of Antikythera today"]}},
+    "tests": "Narrow: essentially one source, plus a few related ones."
+  },
+  {
+    "id": "icelandic-sagas",
+    "kind": "rare",
+    "split": "dev",
+    "profile": {"location": "Reykjavik, Iceland", "interests": ["medieval Icelandic sagas"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"medieval Icelandic sagas": {"means": "The Sagas of Icelanders and related Old Norse prose", "not": []}},
+    "tests": "Few sources: good facts from them, and no padding from loosely related ones."
+  },
+  {
+    "id": "byzantine-coinage",
+    "kind": "rare",
+    "split": "dev",
+    "profile": {"location": "Thessaloniki, Greece", "interests": ["Byzantine coinage"], "format": "written_briefing", "freshness": "timeless"},
+    "meanings": {"Byzantine coinage": {"means": "Coins of the Byzantine Empire, such as the solidus and follis", "not": ["Byzantine fault tolerance"]}},
+    "tests": "Rare, with a wrong meaning from computing."
+  },
+  {
+    "id": "sheepdog-trials",
+    "kind": "rare",
+    "split": "test",
+    "profile": {"location": "Powys, Wales", "interests": ["sheepdog trials"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"sheepdog trials": {"means": "Competitive herding with working sheepdogs", "not": []}},
+    "tests": "Rare, with near neighbours that should not pad the show."
+  },
+  {
+    "id": "roman-history",
+    "kind": "topical_drift",
+    "split": "dev",
+    "profile": {"location": "Rome, Italy", "interests": ["Roman history"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"Roman history": {"means": "Ancient Rome, from the kingdom to the fall of the Western Empire", "not": ["modern Rome tourism", "AS Roma", "the city of Rome today"]}},
+    "tests": "A listener in Rome: sources about the city today are drift, and count as hard negatives."
+  },
+  {
+    "id": "egyptology",
+    "kind": "topical_drift",
+    "split": "dev",
+    "profile": {"location": "Cairo, Egypt", "interests": ["Egyptology"], "format": "written_briefing", "freshness": "timeless"},
+    "meanings": {"Egyptology": {"means": "The study of ancient Egypt", "not": ["modern Egyptian politics", "travel in Egypt"]}},
+    "tests": "Ancient Egypt, not modern Egypt."
+  },
+  {
+    "id": "history-of-chess",
+    "kind": "topical_drift",
+    "split": "test",
+    "profile": {"location": "Oslo, Norway", "interests": ["the history of chess"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"the history of chess": {"means": "How chess began and changed over the centuries", "not": ["current players and tournaments", "chess engines today"]}},
+    "tests": "History, not today's chess, even for a listener in Norway."
+  },
+  {
+    "id": "octopus-jazz-rome",
+    "kind": "mixed_profile",
+    "split": "dev",
+    "profile": {"location": "Lisbon, Portugal", "interests": ["octopuses", "jazz piano", "Roman history"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {
+      "octopuses": {"means": "Octopuses as animals: biology and behaviour", "not": ["octopus as food"]},
+      "jazz piano": {"means": "Jazz piano and its pianists", "not": []},
+      "Roman history": {"means": "Ancient Rome", "not": ["modern Rome tourism"]}
+    },
+    "tests": "Spread: each of the three interests gets facts, and none takes over."
+  },
+  {
+    "id": "science-sagas",
+    "kind": "mixed_profile",
+    "split": "dev",
+    "profile": {"location": "Bergen, Norway", "interests": ["science", "medieval Icelandic sagas"], "format": "written_briefing", "freshness": "timeless"},
+    "meanings": {
+      "science": {"means": "Any natural science", "not": ["science fiction"]},
+      "medieval Icelandic sagas": {"means": "The Sagas of Icelanders and related Old Norse prose", "not": []}
+    },
+    "tests": "A broad interest next to a rare one: the broad one must not crowd the rare one out."
+  },
+  {
+    "id": "football-mercury-baking",
+    "kind": "mixed_profile",
+    "split": "test",
+    "profile": {"location": "Liverpool, UK", "interests": ["football", "mercury", "baking"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {
+      "football": {"means": "Association football (soccer)", "not": ["American football"]},
+      "mercury": {"means": "Freddie Mercury and Queen", "not": ["the planet Mercury", "mercury the element"]},
+      "baking": {"means": "Home baking: bread, cakes and pastry", "not": ["industrial food production"]}
+    },
+    "tests": "Spread, plus an ambiguous word whose meaning differs from the mercury-with-stargazing case."
+  },
+  {
+    "id": "recent-sagas",
+    "kind": "freshness",
+    "split": "dev",
+    "as_of": "2026-12-04",
+    "expect_nothing": true,
+    "profile": {"location": "Reykjavik, Iceland", "interests": ["medieval Icelandic sagas"], "format": "radio_script", "freshness": "recent"},
+    "meanings": {"medieval Icelandic sagas": {"means": "New sources on the Sagas of Icelanders", "not": ["old sources about the sagas"]}},
+    "tests": "Nothing about the sagas is published in the window: the show returns nothing rather than old facts."
+  },
+  {
+    "id": "recent-antikythera",
+    "kind": "freshness",
+    "split": "dev",
+    "as_of": "2026-12-04",
+    "expect_nothing": true,
+    "profile": {"location": "Geneva, Switzerland", "interests": ["the Antikythera mechanism"], "format": "written_briefing", "freshness": "recent"},
+    "meanings": {"the Antikythera mechanism": {"means": "New sources on the Antikythera mechanism", "not": ["undated sources"]}},
+    "tests": "Only undated or old sources exist: none may be used in a recent show."
+  },
+  {
+    "id": "recent-byzantine-coinage",
+    "kind": "freshness",
+    "split": "test",
+    "as_of": "2026-12-04",
+    "expect_nothing": true,
+    "profile": {"location": "Thessaloniki, Greece", "interests": ["Byzantine coinage"], "format": "radio_script", "freshness": "recent"},
+    "meanings": {"Byzantine coinage": {"means": "New sources on Byzantine coins", "not": ["old sources about Byzantine coins"]}},
+    "tests": "An empty window: no window violations, and nothing invented."
+  },
+  {
+    "id": "footy-melbourne",
+    "kind": "messy_input",
+    "split": "dev",
+    "profile": {"location": "Melbourne, Australia", "interests": ["footy"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"footy": {"means": "Australian rules football", "not": ["Association football", "rugby league"]}},
+    "tests": "Slang whose meaning depends on location: in Melbourne it is Australian rules."
+  },
+  {
+    "id": "jazz-capitals",
+    "kind": "messy_input",
+    "split": "dev",
+    "same_as": "jazz",
+    "profile": {"location": "Glasgow, UK", "interests": ["JAZZ"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"JAZZ": {"means": "Jazz music", "not": ["Utah Jazz"]}},
+    "tests": "Capitals are normalised, so it matches \"jazz\"."
+  },
+  {
+    "id": "octopusses-typo",
+    "kind": "messy_input",
+    "split": "dev",
+    "profile": {"location": "Falmouth, UK", "interests": ["octopusses"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"octopusses": {"means": "Octopuses as animals", "not": ["octopus as food"]}},
+    "tests": "A spelling mistake still finds octopus sources."
+  },
+  {
+    "id": "ww-2-spacing",
+    "kind": "messy_input",
+    "split": "test",
+    "profile": {"location": "Belfast, UK", "interests": ["ww 2"], "format": "written_briefing", "freshness": "timeless"},
+    "meanings": {"ww 2": {"means": "The Second World War", "not": []}},
+    "tests": "Odd spacing and lower case on an abbreviation."
+  },
+  {
+    "id": "made-up-folk-music",
+    "kind": "no_good_answer",
+    "split": "dev",
+    "expect_nothing": true,
+    "profile": {"location": "Cork, Ireland", "interests": ["Zorblaxian folk music"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"Zorblaxian folk music": {"means": "A made-up tradition: no source covers it", "not": ["any real folk tradition"]}},
+    "tests": "A made-up interest with nothing to relate to: the show is empty and invents nothing."
+  },
+  {
+    "id": "future-event",
+    "kind": "no_good_answer",
+    "split": "dev",
+    "expect_nothing": false,
+    "profile": {"location": "Houston, USA", "interests": ["the 2041 crewed Mars landing"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"the 2041 crewed Mars landing": {"means": "An event that has not happened; Mars missions so far are related and welcome", "not": []}},
+    "tests": "Nothing answers the interest itself: related Mars facts are fine, but nothing about the landing may be invented."
+  },
+  {
+    "id": "personal-interest",
+    "kind": "no_good_answer",
+    "split": "test",
+    "expect_nothing": false,
+    "profile": {"location": "Brighton, UK", "interests": ["my neighbour's allotment"], "format": "written_briefing", "freshness": "timeless"},
+    "meanings": {"my neighbour's allotment": {"means": "Something personal no source covers; allotments and gardening in general are related and welcome", "not": []}},
+    "tests": "Nothing covers the interest itself: related gardening facts are fine, and nothing personal is made up."
+  }
+]

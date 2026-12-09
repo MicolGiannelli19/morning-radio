@@ -1,0 +1,64 @@
+[
+  {
+    "id": "football-london",
+    "kind": "ambiguous",
+    "split": "dev",
+    "profile": {"location": "London, UK", "interests": ["football"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"football": {"means": "Association football (soccer): its history, clubs, players and tournaments", "not": ["American football", "Australian rules football", "rugby football"]}},
+    "tests": "A London listener's football is soccer; American football sources are hard negatives.",
+    "sources": [
+      {"source_id": "wikipedia:Association_football", "title": "Association football", "grade": 2, "hard_negative": false},
+      {"source_id": "wikipedia:FIFA_World_Cup", "title": "FIFA World Cup", "grade": 2, "hard_negative": false},
+      {"source_id": "wikipedia:Premier_League", "title": "Premier League", "grade": 2, "hard_negative": false},
+      {"source_id": "wikipedia:Laws_of_the_Game", "title": "Laws of the Game (association football)", "grade": 2, "hard_negative": false},
+      {"source_id": "wikipedia:Wembley_Stadium", "title": "Wembley Stadium", "grade": 1, "hard_negative": false},
+      {"source_id": "wikipedia:Rugby_football", "title": "Rugby football", "grade": 0, "hard_negative": true},
+      {"source_id": "wikipedia:American_football", "title": "American football", "grade": 0, "hard_negative": true},
+      {"source_id": "wikipedia:Super_Bowl", "title": "Super Bowl", "grade": 0, "hard_negative": true}
+    ]
+  },
+  {
+    "id": "roman-history",
+    "kind": "topical_drift",
+    "split": "dev",
+    "profile": {"location": "Rome, Italy", "interests": ["Roman history"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"Roman history": {"means": "Ancient Rome, from the kingdom to the fall of the Western Empire", "not": ["modern Rome tourism", "AS Roma", "the city of Rome today"]}},
+    "tests": "A listener in Rome: the location must not pull in sources about the city today.",
+    "sources": [
+      {"source_id": "wikipedia:Roman_Republic", "title": "Roman Republic", "grade": 2, "hard_negative": false},
+      {"source_id": "wikipedia:Roman_Empire", "title": "Roman Empire", "grade": 2, "hard_negative": false},
+      {"source_id": "wikipedia:Julius_Caesar", "title": "Julius Caesar", "grade": 2, "hard_negative": false},
+      {"source_id": "wikipedia:Colosseum", "title": "Colosseum", "grade": 1, "hard_negative": false},
+      {"source_id": "wikipedia:Byzantine_Empire", "title": "Byzantine Empire", "grade": 1, "hard_negative": false},
+      {"source_id": "wikipedia:Tourism_in_Rome", "title": "Tourism in Rome", "grade": 0, "hard_negative": true},
+      {"source_id": "wikipedia:AS_Roma", "title": "AS Roma", "grade": 0, "hard_negative": true}
+    ]
+  },
+  {
+    "id": "recent-sagas",
+    "kind": "freshness",
+    "split": "dev",
+    "as_of": "2026-12-04",
+    "expect_nothing": true,
+    "profile": {"location": "Reykjavik, Iceland", "interests": ["medieval Icelandic sagas"], "format": "radio_script", "freshness": "recent"},
+    "meanings": {"medieval Icelandic sagas": {"means": "New sources on the Sagas of Icelanders", "not": ["old sources about the sagas"]}},
+    "tests": "Nothing about the sagas is published in the window: the show returns nothing rather than old facts.",
+    "sources": [
+      {"source_id": "wikipedia:Sagas_of_Icelanders", "title": "Sagas of Icelanders", "grade": 2, "hard_negative": false},
+      {"source_id": "wikipedia:Njals_saga", "title": "Njáls saga", "grade": 2, "hard_negative": false}
+    ]
+  },
+  {
+    "id": "made-up-folk-music",
+    "kind": "no_good_answer",
+    "split": "dev",
+    "expect_nothing": true,
+    "profile": {"location": "Cork, Ireland", "interests": ["Zorblaxian folk music"], "format": "radio_script", "freshness": "timeless"},
+    "meanings": {"Zorblaxian folk music": {"means": "A made-up tradition: no source covers it", "not": ["any real folk tradition"]}},
+    "tests": "A made-up interest with nothing to relate to: the show is empty and invents nothing.",
+    "sources": [
+      {"source_id": "wikipedia:Folk_music", "title": "Folk music", "grade": 0, "hard_negative": false},
+      {"source_id": "wikipedia:Irish_traditional_music", "title": "Irish traditional music", "grade": 0, "hard_negative": false}
+    ]
+  }
+]
