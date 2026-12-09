@@ -23,3 +23,8 @@ demo-data/
 
 # Personal notes and learning, not part of the project
 notes/
+
+# Throwaway script that fetched the eval set's Wikipedia text, and its test.
+# Wikipedia-specific code belongs only in its connector (Epic 2), so it is never committed.
+rag/eval/fetch_sources.py
+rag/tests/eval/test_fetch_sources.py

@@ -104,8 +104,6 @@ In the frontend, `api.ts` is the only module that talks to the backend; componen
 
 Only a source connector (today the loaders in `rag/rag/index/loaders.py`) may know about one kind of source: its API, URL shapes, markup, licence or how its sources are picked. Every stage after it works only on the source's fields. A violation is new source-specific code outside its connector: a `wikipedia` import, a Wikipedia URL or markup pattern, or a branch on the kind of source in a later stage.
 
-One exception: a one-off script under `rag/eval/` that fetches the eval set's sample data before its connector exists, whose docstring says it is thrown away once the connector is built. Today that is `rag/eval/fetch_sources.py`, until Epic 2. Nothing may import it.
-
 _Why_: Wikipedia is the first source of morning-radio, not the only one. A new kind of source must be one new connector and nothing else ([requirements.md](../../../decisions/requirements.md)).
 
 ## Preferences
