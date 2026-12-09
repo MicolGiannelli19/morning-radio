@@ -9,7 +9,8 @@ started again and fetches only what is left. Each source keeps the revision it w
 at and its licence.
 
 This is sample data for the eval, not a source connector. Wikipedia-specific code
-belongs in its connector, so this is thrown away once Epic 2 builds one.
+belongs in its connector, so this is thrown away once Epic 2 builds one: the one
+exception to that rule (R9 in the design review, and `docs/rag/rag.md`).
 """
 
 import json
@@ -67,7 +68,9 @@ class RateLimited(Exception):
 
 
 @dataclass(frozen=True, slots=True)
-class Article:
+class FetchedSource:
+    """One Wikipedia article as fetched, before it is written out as a source."""
+
     title: str
     url: str
     revision_id: int
@@ -76,7 +79,7 @@ class Article:
     """A "may refer to" page that lists other articles, not an article itself."""
 
 
-def article_titles(candidates: Mapping[str, Iterable[Mapping[str, Any]]]) -> list[str]:
+def source_titles(candidates: Mapping[str, Iterable[Mapping[str, Any]]]) -> list[str]:
     """Every article the cases name, once each, in the order first named."""
     return list(dict.fromkeys(c["title"] for cs in candidates.values() for c in cs))
 
@@ -95,7 +98,7 @@ def strip_trailing_sections(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
-def fetch_article(title: str, get_json: GetJson) -> Article | None:
+def fetch_source(title: str, get_json: GetJson) -> FetchedSource | None:
     """The article's plain text at its current revision, or None if it doesn't exist.
     A disambiguation page comes back marked, so the run can report it."""
     response = get_json(
@@ -115,7 +118,7 @@ def fetch_article(title: str, get_json: GetJson) -> Article | None:
     page = response["query"]["pages"][0]
     if page.get("missing") or "extract" not in page:
         return None
-    return Article(
+    return FetchedSource(
         title=page["title"],
         url=page["fullurl"],
         revision_id=page["revisions"][0]["revid"],
@@ -168,7 +171,7 @@ def main(
     """Fetch every article not already in `out_path`, saving as it goes, so a stopped
     run picks up where it left off."""
     fetched_at = (now or datetime.now(UTC)).isoformat()
-    titles = article_titles(json.loads(candidates_path.read_text()))
+    titles = source_titles(json.loads(candidates_path.read_text()))
     sources = _saved_sources(out_path)
     have = {source["title"] for source in sources.values()}
     todo = [title for title in titles if title not in have]
@@ -181,18 +184,18 @@ def main(
         # One request at a time, with a pause, which is what Wikipedia asks of clients.
         sleep(pause)
         try:
-            article = fetch_article(title, get_json)
+            fetched = fetch_source(title, get_json)
         except (RateLimited, OSError, ValueError, KeyError) as error:
             sys.stderr.write(f"  failed: {error}\n")
             failed.append(title)
             continue
-        if article is None:
+        if fetched is None:
             missing.append(title)
             continue
-        if article.disambiguation:
+        if fetched.disambiguation:
             disambiguations.append(title)
             continue
-        sources[f"wikipedia:{article.title}"] = _source(article, fetched_at)
+        sources[f"wikipedia:{fetched.title}"] = _source(fetched, fetched_at)
         if n % save_every == 0:
             _save(out_path, sources)
     _save(out_path, sources)
@@ -216,17 +219,17 @@ def _save(path: Path, sources: Mapping[str, Mapping[str, Any]]) -> None:
     temporary.replace(path)
 
 
-def _source(article: Article, fetched_at: str) -> dict[str, Any]:
+def _source(fetched: FetchedSource, fetched_at: str) -> dict[str, Any]:
     return {
-        "url": article.url,
-        "title": article.title,
+        "url": fetched.url,
+        "title": fetched.title,
         "description": "",
-        "text": article.text,
+        "text": fetched.text,
         "source_type": "wikipedia",
-        "revision_id": article.revision_id,
+        "revision_id": fetched.revision_id,
         "fetched_at": fetched_at,
         "licence": LICENCE,
-        "attribution": f'From the Wikipedia article "{article.title}", '
+        "attribution": f'From the Wikipedia article "{fetched.title}", '
         f"by its contributors, under {LICENCE}.",
     }
 

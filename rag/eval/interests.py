@@ -4,8 +4,9 @@
 fetched and facts extracted (Epics 2-4), each case gets its graded sources and
 becomes a case of the retrieval eval. `sets/examples/retrieval.json` shows that
 labelled shape with made-up sources. `sets/source-candidates.json` holds the
-hand-picked, graded Wikipedia articles for each case, to be fetched once the connector
-exists. None of these files holds real listener details.
+hand-picked, graded Wikipedia sources for each case, and `sets/sources.json` their
+text, fetched once by `eval/fetch_sources.py` until the connector exists. None of
+these files holds real listener details.
 """
 
 import json

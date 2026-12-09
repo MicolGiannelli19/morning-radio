@@ -9,9 +9,9 @@ import pytest
 from eval.fetch_sources import (
     USER_AGENT,
     RateLimited,
-    article_titles,
-    fetch_article,
+    fetch_source,
     main,
+    source_titles,
     strip_trailing_sections,
     with_retries,
 )
@@ -50,7 +50,7 @@ class FakeWikipedia:
         if title not in self.articles:
             return {"query": {"pages": [{"title": title, "missing": True}]}}
         url = "https://en.wikipedia.org/wiki/" + title.replace(" ", "_")
-        page = {
+        page: dict[str, Any] = {
             "title": title,
             "fullurl": url,
             "extract": self.articles[title],
@@ -81,7 +81,7 @@ def test_each_article_is_listed_once_even_when_cases_share_it() -> None:
         "b": [{"title": "Jazz"}, {"title": "Blues"}],
     }
 
-    assert article_titles(candidates) == ["Jazz", "Bebop", "Blues"]
+    assert source_titles(candidates) == ["Jazz", "Bebop", "Blues"]
 
 
 def test_the_trailing_clutter_sections_are_dropped() -> None:
@@ -100,7 +100,7 @@ def test_the_body_keeps_its_headings_as_plain_lines() -> None:
 
 
 def test_an_article_is_fetched_with_its_revision_and_url() -> None:
-    article = fetch_article("Wojtek", FakeWikipedia({"Wojtek": ARTICLE_TEXT}))
+    article = fetch_source("Wojtek", FakeWikipedia({"Wojtek": ARTICLE_TEXT}))
 
     assert article is not None
     assert article.revision_id == 1234
@@ -110,7 +110,7 @@ def test_an_article_is_fetched_with_its_revision_and_url() -> None:
 
 
 def test_a_missing_article_is_none() -> None:
-    assert fetch_article("Nope", FakeWikipedia({})) is None
+    assert fetch_source("Nope", FakeWikipedia({})) is None
 
 
 def test_a_disambiguation_page_is_marked() -> None:
@@ -119,14 +119,14 @@ def test_a_disambiguation_page_is_marked() -> None:
         disambiguations=frozenset({"Mercury"}),
     )
 
-    article = fetch_article("Mercury", wikipedia)
+    article = fetch_source("Mercury", wikipedia)
 
     assert article is not None
     assert article.disambiguation
 
 
 def test_an_article_is_not_marked_as_a_disambiguation_page() -> None:
-    article = fetch_article("Wojtek", FakeWikipedia({"Wojtek": ARTICLE_TEXT}))
+    article = fetch_source("Wojtek", FakeWikipedia({"Wojtek": ARTICLE_TEXT}))
 
     assert article is not None
     assert not article.disambiguation
